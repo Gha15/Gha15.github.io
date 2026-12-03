@@ -1,0 +1,114 @@
+/* Matix 3D avatar on the website (same avatar as the app, saved in /profiles/<you>).
+   The Account page shows it with a Customize button; parts are unlocked by chests in the app's Math Learn. */
+(function(){
+'use strict';
+var W=window,D=document;
+function S(){return W.mxSite;}
+function T(s){try{return typeof W.tr==='function'?W.tr(s):s;}catch(e){return s;}}
+function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+/* ---------- 🎮 3D avatar builder (My User); Math Learn chests unlock new parts ---------- */
+function A3(){return W.mxAvatar3D;}
+var START={skin:[0,1,2,3,4,5],hair:[0,1,2,7,8],hairColor:[0,1,2],shirt:[0,1,2],shirtStyle:[0,1],pants:[0,1],pantsStyle:[0,1],shoes:[0,1],hat:[0],extra:[0]};
+var AV={b:null,own:null};
+function cfg(){return AV.b||(A3()?JSON.parse(JSON.stringify(A3().DEF)):{});}
+function ownedDefault(){return JSON.parse(JSON.stringify(START));}
+function loadAv(){
+  if(!S()||!S().me())return;
+  S().fbGet('/profiles/'+encodeURIComponent(S().me())).then(function(pr){pr=pr||{};
+    if(pr.avatar3d)AV.b=Object.assign({},A3()?A3().DEF:{},pr.avatar3d);AV.own=pr.avatarItems3d||ownedDefault();
+    Object.keys(START).forEach(function(k){if(!AV.own[k])AV.own[k]=START[k].slice();});
+    var c=D.getElementById('content'),card=c&&c.querySelector('#mhAvCard');if(card){card.remove();addCard(c);}
+    var cb=D.getElementById('mhCBody');if(cb&&cb.querySelector('#mhAvp')){cb.querySelector('#mhAvp').remove();addPicker(cb);}
+  });
+}
+W.mxGameAvatar=function(){var src=A3()?A3().snapshot(cfg()):'';return src?{html:'<img class="mh-av3" alt="" src="'+src+'">',img:src}:{e:'🦉'};};
+function save(){try{S().fbPatch('/profiles/'+encodeURIComponent(S().me()),{avatar3d:cfg(),avatarItems3d:AV.own});}catch(e){}}
+var lastU=null;setInterval(function(){var u=S()&&S().me();if(u!==lastU){lastU=u;loadAv();}},2000);
+var CAT=[['skin','🧑','Skin'],['hair','💇','Hair'],['hairColor','🎨','Hair colour'],['shirtStyle','🧥','Top'],['shirt','👕','Top colour'],['pantsStyle','👖','Bottoms'],['pants','🎨','Bottoms colour'],['shoes','👟','Shoes'],['hat','🎩','Hat'],['extra','🕶️','Extra']],cur='hair',VIEW=null;
+var NAMES={none:'None',short:'Short',spiky:'Spiky',long:'Long',bun:'Bun',curly:'Curly',mohawk:'Mohawk',cap:'Cap',tophat:'Top hat',crown:'Crown',party:'Party',wizard:'Wizard',beanie:'Beanie',helmet:'Helmet',glasses:'Glasses',headphones:'Headphones',cape:'Cape',backpack:'Backpack',star:'Star',afro:'Afro',ponytail:'Ponytail',pigtails:'Pigtails',buzz:'Buzz cut',sidepart:'Side part',tshirt:'T-shirt',hoodie:'Hoodie',jacket:'Jacket',striped:'Striped',tank:'Tank top',sweater:'Sweater',long:'Long',shorts:'Shorts',skirt:'Skirt',cowboy:'Cowboy',pirate:'Pirate',headband:'Headband',bunny:'Bunny ears',scarf:'Scarf',wings:'Wings',sunglasses:'Sunglasses',bowtie:'Bow tie'};
+function pickerHtml(){
+  var own=AV.own||(AV.own=ownedDefault()),opts=A3()?A3().OPT[cur]:[],c=cfg();
+  return '<div class="mh-avp" id="mhAvp"><div class="mh-avtop"><div class="mh-3d" id="mh3d"></div><div><h3>🎮 '+E(T('Your avatar'))+'</h3><p>'+E(T('You in every Matix game. Win 🎁 chests in Math Learn to unlock more.'))+'</p><small>'+E(T('Drag to turn it around'))+'</small></div></div>'
+    +'<div class="mh-cats">'+CAT.map(function(k){return '<button type="button" data-cat="'+k[0]+'" class="'+(k[0]===cur?'on':'')+'">'+k[1]+' '+E(T(k[2]))+'</button>';}).join('')+'</div>'
+    +'<div class="mh-avs">'+opts.map(function(v,i){var have=own[cur].indexOf(i)>-1,col=v.charAt(0)==='#';
+      return '<button type="button" data-i="'+i+'" class="'+(c[cur]===i?'on':'')+(have?'':' lock')+(col?' sw':'')+'"'+(col?' style="background:'+v+'"':'')+'>'+(have?(col?'':E(T(NAMES[v]||v))):'🔒')+'</button>';}).join('')+'</div></div>';
+}
+function addCard(c){
+  if(!c||c.querySelector('#mhAvCard')||!A3())return;
+  var d=D.createElement('div');d.innerHTML='<div class="mh-avcard" id="mhAvCard"><img alt="" src="'+A3().snapshot(cfg())+'"><div><h3>🎮 '+E(T('Your avatar'))+'</h3><p>'+E(T('You in every Matix game.'))+'</p></div><button type="button" class="mh-go" id="mhCust">🎨 '+E(T('Customize'))+'</button></div>';
+  var card=d.firstChild;c.insertBefore(card,c.firstChild);card.querySelector('#mhCust').onclick=openCustom;
+}
+function openCustom(){
+  var pg=D.getElementById('mhCustom');if(pg)pg.remove();
+  pg=D.createElement('div');pg.id='mhCustom';pg.className='mh-custom';
+  pg.innerHTML='<div class="mh-ctop"><button type="button" class="mh-back" id="mhBack">← '+E(T('Account'))+'</button><b>🎨 '+E(T('Customize'))+'</b></div><div class="mh-cbody" id="mhCBody"></div>';
+  D.body.appendChild(pg);addPicker(pg.querySelector('#mhCBody'));
+  pg.querySelector('#mhBack').onclick=function(){if(VIEW){VIEW.stop();VIEW=null;}pg.remove();var c=D.getElementById('content'),old=c&&c.querySelector('#mhAvCard');if(old){old.remove();addCard(c);}};
+}
+W.mxOpenCustomize=openCustom;
+function addPicker(c){
+  if(!c||c.querySelector('#mhAvp')||!A3())return;
+  var d=D.createElement('div');d.innerHTML=pickerHtml();var box=d.firstChild;c.insertBefore(box,c.firstChild);
+  if(VIEW)VIEW.stop();VIEW=A3().mount(box.querySelector('#mh3d'),cfg());
+  box.querySelectorAll('[data-cat]').forEach(function(b){b.onclick=function(){cur=b.dataset.cat;box.remove();addPicker(c);};});
+  box.querySelectorAll('[data-i]').forEach(function(b){b.onclick=function(){
+    if(b.classList.contains('lock')){try{S().toast('🔒 '+T('Win a chest in Math Learn (in the app) to unlock this'));}catch(e){}return;}
+    var nc=cfg();nc[cur]=+b.dataset.i;AV.b=nc;save();VIEW.set(nc);box.querySelectorAll('[data-i]').forEach(function(x){x.classList.toggle('on',x===b);});};});
+}
+
+function onRoute(){if(/^#\/account/.test(location.hash)&&S()&&S().me())setTimeout(function(){var c=D.getElementById('content');if(c)addCard(c);},400);}
+W.addEventListener('hashchange',onRoute);setTimeout(onRoute,1200);
+var css=D.createElement('style');
+css.textContent='.mh{max-width:760px;margin:0 auto;padding:16px 16px 120px}'
+ +'.mh-hero{padding:26px 22px;border-radius:28px;color:#fff;background:linear-gradient(135deg,#f97316,#ec4899 60%,#8b5cf6);box-shadow:0 18px 40px -18px rgba(236,72,153,.6)}'
+ +'.mh-hi{opacity:.9;font-weight:700}.mh-hero h1{margin:6px 0 10px;font-size:clamp(1.6rem,6vw,2.2rem);line-height:1.15}.mh-hero p{margin:0 0 14px;opacity:.92;line-height:1.45}'
+ +'.mh-prog{display:flex;align-items:center;gap:12px;margin:6px 0}.mh-bar{flex:1;height:12px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}.mh-bar i{display:block;height:100%;background:#fff;border-radius:99px;transition:width .6s ease}'
+ +'.mh-prog span{font-weight:800;white-space:nowrap}.mh-stats{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 14px;font-weight:700}'
+ +'.mh-go{width:100%;min-height:60px;border:0;border-radius:999px;background:#fff;color:#c2410c;font:inherit;font-size:1.2rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.15);transition:transform .18s cubic-bezier(.3,1.4,.5,1)}'
+ +'.mh-go:hover{transform:translateY(-2px)}.mh-go:active{transform:scale(.97)}'
+ +'.mh-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:18px}'
+ +'.mh-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:16px;border-radius:22px;border:1px solid var(--border,rgba(0,0,0,.08));background:var(--card,#fff);color:var(--text,inherit);font:inherit;text-align:left;cursor:pointer;transition:transform .18s cubic-bezier(.3,1.4,.5,1),box-shadow .2s}'
+ +'.mh-tile:hover{transform:translateY(-3px);box-shadow:0 12px 24px -14px rgba(0,0,0,.35)}.mh-tile:active{transform:scale(.97)}'
+ +'.mh-ic{font-size:2rem}.mh-tile small{opacity:.65}.mh-foot{text-align:center;opacity:.6;margin-top:22px}';
+css.textContent+='.mh-avcard{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:16px;border-radius:24px;background:linear-gradient(135deg,rgba(139,92,246,.18),rgba(236,72,153,.14))}.mh-avcard img{width:96px;height:96px}.mh-avcard h3{margin:0}.mh-avcard p{margin:4px 0 0;opacity:.75}.mh-avcard .mh-go{width:auto;margin-left:auto;padding:0 24px;min-height:52px;background:linear-gradient(135deg,#f97316,#ec4899);color:#fff}'
+ +'.mh-custom{position:fixed;inset:0;z-index:100006;overflow:auto;background:var(--bg,#f8f6f2);color:var(--text,#14151a);padding:calc(12px + env(safe-area-inset-top,0px)) 16px 40px}.mh-ctop{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto 12px}.mh-ctop b{font-size:1.3rem}.mh-back{border:0;border-radius:999px;padding:10px 16px;background:var(--card,#fff);font:inherit;font-weight:800;cursor:pointer}.mh-cbody{max-width:760px;margin:0 auto}'
+ +'.mh-custom .mh-3d{width:min(320px,80vw);height:min(320px,80vw)}.mh-custom .mh-avtop{flex-direction:column;text-align:center}'
+ +'.mh-3d{width:180px;height:180px;flex:none;border-radius:24px;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.7),rgba(139,92,246,.15));touch-action:none}.mh-avs button.sw{border:3px solid rgba(255,255,255,.7)}.mh-avs button.sw.on{border-color:#8b5cf6}.mh-avs button{font-size:.85rem!important;font-weight:800}.mh-av3{width:100%;height:100%;object-fit:contain}'
+ +'.mh-av{position:relative;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:none;transform-style:preserve-3d;animation:mhTilt 4s ease-in-out infinite;background-image:radial-gradient(circle at 32% 26%,rgba(255,255,255,.75) 0,rgba(255,255,255,.18) 22%,transparent 45%),radial-gradient(circle at 70% 85%,rgba(0,0,0,.35),transparent 60%)!important;box-shadow:inset -6px -10px 18px rgba(0,0,0,.35),inset 6px 8px 14px rgba(255,255,255,.35),0 14px 18px -8px rgba(0,0,0,.45);text-shadow:0 4px 6px rgba(0,0,0,.3)}'
+ +'.mh-av::after{content:"";position:absolute;left:15%;right:15%;bottom:-18%;height:12%;border-radius:50%;background:rgba(0,0,0,.25);filter:blur(4px);transform:translateZ(-1px)}'
+ +'.mh-av i{text-shadow:0 3px 4px rgba(0,0,0,.35)}@keyframes mhTilt{0%,100%{transform:perspective(300px) rotateY(-10deg) rotateX(4deg)}50%{transform:perspective(300px) rotateY(10deg) rotateX(-4deg)}}'+'.mh-av i{position:absolute;font-style:normal;font-size:.55em}.mh-av i.h{top:-.35em;left:50%;transform:translateX(-50%)}.mh-av i.a{right:-.15em;bottom:-.1em}'
+ +'.mh-avtop{display:flex;gap:16px;align-items:center;margin-bottom:12px}.mh-cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.mh-cats button{border:0;border-radius:999px;padding:8px 14px;background:var(--card,#fff);font:inherit;font-weight:800;cursor:pointer}.mh-cats button.on{background:#8b5cf6;color:#fff}'
+ +'.mh-avs button.lock{opacity:.45}'
+ +'.mh-chest{position:fixed;inset:0;z-index:100005;display:flex;align-items:center;justify-content:center;background:rgba(10,8,30,.7);padding:16px}.mh-chbox{width:min(380px,100%);padding:26px;border-radius:28px;text-align:center;background:linear-gradient(160deg,#fde68a,#f97316);color:#3b1a00}'
+ +'.mh-chi{font-size:5rem}.mh-chi.shake{animation:tgOops .8s ease infinite}.mh-reveal{display:flex;flex-direction:column;align-items:center;gap:8px;margin:8px 0}.mh-later{display:block;margin:10px auto 0;border:0;background:none;font:inherit;font-weight:800;cursor:pointer;color:#3b1a00}'
+ +'.mh-avp{margin:0 0 16px;padding:18px;border-radius:22px;background:linear-gradient(135deg,rgba(139,92,246,.16),rgba(236,72,153,.14))}.mh-avp h3{margin:0}.mh-avp p{margin:4px 0 12px;opacity:.75}'
+ +'.mh-avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}.mh-avs button{height:64px;border-radius:18px;border:2px solid transparent;background:var(--card,#fff);font-size:1.8rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .15s}'
+ +'.mh-avs button small{font-size:.6rem;font-weight:800}.mh-avs button.on{border-color:#8b5cf6;transform:scale(1.06)}'
+ /* Math Learn: the "Find your level" screen, modern */
+ +'.mlv-intro .mlv-hero{border-radius:28px!important;background:linear-gradient(135deg,#f97316,#ec4899 60%,#8b5cf6)!important;color:#fff!important;box-shadow:0 18px 40px -18px rgba(236,72,153,.6)}'
+ +'.mlv-intro .mlv-hero *{color:#fff!important}.mlv-lvb{border-radius:20px!important;transition:transform .18s cubic-bezier(.3,1.4,.5,1)}.mlv-lvb:hover{transform:translateY(-3px)}.mlv-lvb.on{box-shadow:0 0 0 3px #f97316}'
+ +'.mlv-chip{border-radius:999px!important;transition:transform .15s}.mlv-chip.on{background:#f97316!important;color:#fff!important}.mlv-go{border-radius:999px!important;background:linear-gradient(135deg,#f97316,#ec4899)!important;color:#fff!important;min-height:56px}'
+ +'.mh-h{margin:26px 4px 10px;font-size:1.2rem;display:flex;align-items:center;gap:8px}.mh-h small{font-size:.8rem;opacity:.6;font-weight:600}.mh-add{margin-left:auto;border:0;background:var(--card,#fff);border-radius:999px;width:36px;height:36px;cursor:pointer}'
+ +'.mh-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}.mh-q{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border:0;border-radius:20px;background:var(--card,#fff);color:var(--text,inherit);font:inherit;cursor:pointer;box-shadow:inset 0 0 0 2px var(--qc);transition:transform .18s cubic-bezier(.3,1.4,.5,1)}'
+ +'.mh-q span{width:48px;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;background:var(--qc)}.mh-q b{font-size:.85rem;text-align:center}.mh-q:hover{transform:translateY(-3px)}'
+ +'.mh-club{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}'
+ +'.mh-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}'
+ +'.mh-unit{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:16px;border:0;border-radius:22px;color:#fff;font:inherit;text-align:left;cursor:pointer;background:var(--uc);box-shadow:0 10px 22px -14px var(--uc);transition:transform .18s cubic-bezier(.3,1.4,.5,1)}'
+ +'.mh-unit:hover{transform:translateY(-3px)}.mh-uic{font-size:1.8rem}.mh-unit small{opacity:.85}.mh-ubar{width:100%;height:8px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden;margin-top:6px}.mh-ubar i{display:block;height:100%;background:#fff}'
+ +'.mh-row{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory;scrollbar-width:none}.mh-row::-webkit-scrollbar{display:none}'
+ +'.mh-game{flex:0 0 140px;height:150px;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between;padding:14px;border:0;border-radius:22px;color:#fff;font:inherit;text-align:left;cursor:pointer;transition:transform .18s cubic-bezier(.3,1.4,.5,1)}'
+ +'.mh-game span{font-size:2.4rem}.mh-game:hover{transform:translateY(-3px) rotate(-1deg)}'
+ +'.mh-vid{flex:0 0 220px;scroll-snap-align:start;padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--card,#fff);color:var(--text,inherit);font:inherit;text-align:left;cursor:pointer;box-shadow:0 8px 20px -14px rgba(0,0,0,.4);transition:transform .18s}'
+ +'.mh-vid img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}.mh-vid b{display:block;padding:10px 12px}.mh-vid:hover{transform:translateY(-3px)}'
+ +'.mh-tip{display:flex;gap:14px;align-items:flex-start;margin-top:22px;padding:18px;border-radius:22px;background:linear-gradient(135deg,rgba(250,204,21,.25),rgba(249,115,22,.18))}.mh-tip>span{font-size:2rem}.mh-tip p{margin:4px 0 0;opacity:.85}'
+ /* modern look for every page */
+ +'#content .card,#content .lx-card,#content .mlv-card,#content .ds-card,#content .pg-card{border-radius:22px!important;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}'
+ +'#content button,#content .btn,.mxm-btn{transition:transform .18s cubic-bezier(.3,1.4,.5,1),box-shadow .2s,background-color .2s,filter .2s}'
+ +'#content .btn:hover,.mxm-btn:hover{transform:translateY(-2px)}#content button:active,#content .btn:active,.mxm-btn:active{transform:scale(.97)}'
+ +'#content .btn,.mxm-btn{border-radius:999px}'
+ +'#content input:not([type=checkbox]):not([type=radio]),#content textarea,#content select{border-radius:14px}'
+ +'#content input:focus,#content textarea:focus,#content select:focus{outline:none;box-shadow:0 0 0 3px rgba(249,115,22,.35)}'
+ +'#content h1{letter-spacing:-.02em}'
+ +'#content{animation:mhIn .25s ease}@keyframes mhIn{from{opacity:.6;transform:translateY(6px)}}';
+D.head.appendChild(css);
+})();
