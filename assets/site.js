@@ -308,7 +308,7 @@ function paintAuth() {
     + (isAdmin() ? '<a href="#/school" data-r="school">🏫 <span>School</span></a>' : '')
     + '<a href="/join/" data-r="join">🎯 <span>Join a game</span></a>'
     + '<a href="https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app" rel="noopener" target="_blank">📲 <span>Get the app</span></a>'
-    + (ME ? '' : '<a href="/signin/" data-r="signin" class="menu-signin">🔑 <span>Sign in</span></a>');
+    + (ME ? '' : '<a href="/sign-in/" class="menu-signin">🔑 <span>Sign in</span></a>');
   menu.hidden = false;
   if (ME) {
     who.innerHTML = '<a class="chip" href="#/account" title="My account"><span class="av" aria-hidden="true">' + esc(ME.charAt(0).toUpperCase()) + '</span><span class="nm">@' + esc(ME) + '</span>'
@@ -321,7 +321,7 @@ function paintAuth() {
     }
   } else {
     who.innerHTML = '<button type="button" class="btn ghost" id="signInBtn">Sign in</button>';
-    $('signInBtn').onclick = function () { openAuth('signin'); };
+    $('signInBtn').onclick = function () { location.href='/sign-in/'; };
   }
   route();
 }
@@ -388,7 +388,7 @@ function feat(bg, img, title, text, emoji) {
 }
 function needSignIn(c, what) {
   c.innerHTML = '<div class="gate"><div style="font-size:3rem">🔐</div><h1>Sign in to use ' + esc(what) + '</h1><p class="sub">Use your Matix account, or create one in a few seconds.</p><button type="button" class="btn pri" id="gateIn">Sign in</button></div>';
-  $('gateIn').onclick = function () { openAuth('signin'); };
+  $('gateIn').onclick = function () { location.href='/sign-in/'; };
 }
 
 /* ---------- my account: email + password ---------- */
@@ -716,7 +716,7 @@ function route() {
   else if (r === 'teacher' || r === 'live') { if (!ME) needSignIn(c, 'the Teacher tools'); else if (!isTeacher() && !TEACH_OK) c.innerHTML = '<div class="page"><p class="sub">Loading…</p></div>'; else if (!isTeacher()) teacherGate(c); else teacher(c, parts, Q); }
   else if (r === 'school') { if (!ME) needSignIn(c, 'your school'); else if (!isAdmin()) { c.innerHTML = '<div class="gate"><div style="font-size:3rem">🏫</div><h1>School administrators</h1><p class="sub">This page is for the person who makes the school. Ask the club owner if you need it.</p></div>'; } else if (W.mxSchool) W.mxSchool.admin(c, parts); }
   else if (r === 'present') present(c, parts);
-  else if (r === 'signin') { home(c); if (ME) { location.hash = '#/'; } else setTimeout(function () { openAuth('signin'); }, 50); }
+  else if (r === 'signin') { home(c); if (ME) { location.href = '/'; } else setTimeout(function () { openAuth('signin'); }, 50); }
   else if (r === 'account') { if (!ME) needSignIn(c, 'your account'); else account(c); }
   else if (r === 'owner') owner(c, parts[1]);
   else { r = 'home'; home(c); }

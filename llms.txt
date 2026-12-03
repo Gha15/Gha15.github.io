@@ -20,7 +20,7 @@
 - No ads, no paid features, no in-app purchases.
 
 ## Pages
-- Sign in: https://www.matixthemathclub.com/signin/
+- Sign in: https://www.matixthemathclub.com/sign-in/
 - Get the app: https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app (install buttons are also on the homepage)
 - Privacy policy: https://www.matixthemathclub.com/privacy/
 - Delete your account: https://www.matixthemathclub.com/delete-account/
