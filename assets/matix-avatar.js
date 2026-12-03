@@ -8,7 +8,7 @@ function T(s){try{return typeof W.tr==='function'?W.tr(s):s;}catch(e){return s;}
 function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 /* ---------- 🎮 3D avatar builder (My User); Math Learn chests unlock new parts ---------- */
 function A3(){return W.mxAvatar3D;}
-var START={skin:[0,1,2,3,4,5],hair:[0,1,2,7,8],hairColor:[0,1,2],shirt:[0,1,2],shirtStyle:[0,1],pants:[0,1],pantsStyle:[0,1],shoes:[0,1],hat:[0],extra:[0]};
+var START={face:[0,1,2],skin:[0,1,2,3,4,5],hair:[0,1,2,7,8],hairColor:[0,1,2],shirt:[0,1,2],shirtStyle:[0,1],pants:[0,1],pantsStyle:[0,1],shoes:[0,1],hat:[0],extra:[0]};
 var AV={b:null,own:null};
 function cfg(){return AV.b||(A3()?JSON.parse(JSON.stringify(A3().DEF)):{});}
 function ownedDefault(){return JSON.parse(JSON.stringify(START));}
@@ -24,8 +24,8 @@ function loadAv(){
 W.mxGameAvatar=function(){var src=A3()?A3().snapshot(cfg()):'';return src?{html:'<img class="mh-av3" alt="" src="'+src+'">',img:src}:{e:'🦉'};};
 function save(){try{S().fbPatch('/profiles/'+encodeURIComponent(S().me()),{avatar3d:cfg(),avatarItems3d:AV.own});}catch(e){}}
 var lastU=null;setInterval(function(){var u=S()&&S().me();if(u!==lastU){lastU=u;loadAv();}},2000);
-var CAT=[['skin','🧑','Skin'],['hair','💇','Hair'],['hairColor','🎨','Hair colour'],['shirtStyle','🧥','Top'],['shirt','👕','Top colour'],['pantsStyle','👖','Bottoms'],['pants','🎨','Bottoms colour'],['shoes','👟','Shoes'],['hat','🎩','Hat'],['extra','🕶️','Extra']],cur='hair',VIEW=null;
-var NAMES={none:'None',short:'Short',spiky:'Spiky',long:'Long',bun:'Bun',curly:'Curly',mohawk:'Mohawk',cap:'Cap',tophat:'Top hat',crown:'Crown',party:'Party',wizard:'Wizard',beanie:'Beanie',helmet:'Helmet',glasses:'Glasses',headphones:'Headphones',cape:'Cape',backpack:'Backpack',star:'Star',afro:'Afro',ponytail:'Ponytail',pigtails:'Pigtails',buzz:'Buzz cut',sidepart:'Side part',tshirt:'T-shirt',hoodie:'Hoodie',jacket:'Jacket',striped:'Striped',tank:'Tank top',sweater:'Sweater',long:'Long',shorts:'Shorts',skirt:'Skirt',cowboy:'Cowboy',pirate:'Pirate',headband:'Headband',bunny:'Bunny ears',scarf:'Scarf',wings:'Wings',sunglasses:'Sunglasses',bowtie:'Bow tie'};
+var CAT=[['face','😀','Face'],['skin','🧑','Skin'],['hair','💇','Hair'],['hairColor','🎨','Hair colour'],['shirtStyle','🧥','Top'],['shirt','👕','Top colour'],['pantsStyle','👖','Bottoms'],['pants','🎨','Bottoms colour'],['shoes','👟','Shoes'],['hat','🎩','Hat'],['extra','🕶️','Extra']],cur='hair',VIEW=null;
+var NAMES={none:'None',short:'Short',spiky:'Spiky',long:'Long',bun:'Bun',curly:'Curly',mohawk:'Mohawk',cap:'Cap',tophat:'Top hat',crown:'Crown',party:'Party',wizard:'Wizard',beanie:'Beanie',helmet:'Helmet',glasses:'Glasses',headphones:'Headphones',cape:'Cape',backpack:'Backpack',star:'Star',smile:'Smile',happy:'Happy',wink:'Wink',cool:'Cool',surprised:'Surprised',tongue:'Silly',afro:'Afro',ponytail:'Ponytail',pigtails:'Pigtails',buzz:'Buzz cut',sidepart:'Side part',tshirt:'T-shirt',hoodie:'Hoodie',jacket:'Jacket',striped:'Striped',tank:'Tank top',sweater:'Sweater',long:'Long',shorts:'Shorts',skirt:'Skirt',cowboy:'Cowboy',pirate:'Pirate',headband:'Headband',bunny:'Bunny ears',scarf:'Scarf',wings:'Wings',sunglasses:'Sunglasses',bowtie:'Bow tie'};
 function withOpt(c,i){var o=JSON.parse(JSON.stringify(c));o[cur]=i;return o;}
 function pickerHtml(){
   var own=AV.own||(AV.own=ownedDefault()),opts=A3()?A3().OPT[cur]:[],c=cfg();
