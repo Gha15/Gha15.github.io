@@ -24,7 +24,7 @@
        /teacher                Teacher tab        /live/<PIN>  the board
        /present/<user>/<set>   a slideshow (diaporama), open to anybody
        /join                   join a Matix Present game
-   - The previous site lives on, inactive, at /temp/.
+   - The previous site (/temp) was removed in Dec 2026.
    ===================================================================== */
 (function () {
 'use strict';
