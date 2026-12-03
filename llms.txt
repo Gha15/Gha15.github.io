@@ -1,0 +1,25 @@
+# Matix the Math Club
+
+> Matix is a free math learning platform for students (best for ages 9-13, with lessons from Grade 1 to college). It has an Android app on Google Play and a website, matixthemathclub.com. No ads, no in-app purchases.
+
+## In the Android app (Matix the math club - math app, com.matixmathclubappandroid.app)
+- Math Learn course: "Find your level" first, then 4 units (Basics of math; Fractions & decimals; Algebra & powers; Shapes & data), chapters by topic and 274 small steps (lessons, practice, Blitz rounds, chapter tests). Every answer says correct or incorrect; timed rounds give 20 seconds per question.
+- A game for every chapter: Banana Catch, Pizza Maker, Cash Register, Thermometer, Path Runner, Balance Scale, Grid Builder, Lava Jump, Asteroid Blaster.
+- 103 one-minute video lessons (Grade 1 to college), with tall versions for phones; works on foldables such as the Galaxy Z Fold.
+- Math Chat with friends: end-to-end encrypted messages, notifications that only say who wrote.
+- Matix AI: step-by-step math help; it asks before using the internet.
+- Teacher tab that opens the teacher tools on the website.
+
+## On the website only
+- Matix Arcade (math games, smart-board class activities): https://www.matixthemathclub.com/
+- Teacher and school tools: classes, student accounts, homework and scores; Matix Present live quizzes.
+- Join a live game with a PIN: https://www.matixthemathclub.com/join/
+
+## Not available
+- No iPhone/iOS app yet (coming soon).
+- No ads, no paid features, no in-app purchases.
+
+## Pages
+- Install: https://www.matixthemathclub.com/install/
+- Privacy policy: https://www.matixthemathclub.com/privacy/
+- Delete your account: https://www.matixthemathclub.com/delete-account/

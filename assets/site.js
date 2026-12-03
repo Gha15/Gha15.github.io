@@ -356,20 +356,21 @@ function home(c) {
     + '<img class="hero-logo" src="/assets/matix-logo-light.svg" alt="MATIX" height="44">'
     + '<span class="eyebrow">📲 The Matix app</span>'
     + '<h1>Math you can <em>watch, play</em> and share.</h1>'
-    + '<p class="lead">103 one-minute video lessons from Grade 1 to college, 21 math games you can play at home or in class, end-to-end encrypted chat and friends. Made by and for the Matix math club.</p>'
+    + '<p class="lead">Find your level, then follow a real course: units, chapters and small lessons, with a game for every chapter, 103 one-minute videos made for phones, encrypted chat and friends. Made by and for the Matix math club.</p>'
     + storeButtons()
     + '</div>'
-    + '<div class="phone" aria-hidden="true"><div class="scr"><div class="ph-h">🦉 Math Learn</div><img src="/assets/posters/pythagoras.jpg" alt=""><div class="ph-tag">Grade 8 · Pythagoras · 1:01</div>'
+    + '<div class="phone" aria-hidden="true"><div class="scr"><div class="ph-h">🦉 Math Learn · Unit 2: Fractions</div><img src="/assets/posters/pythagoras.jpg" alt=""><div class="ph-tag">Grade 8 · Pythagoras · 1:01</div>'
     + '<div class="ph-row"><img src="/assets/posters/fractions_intro.jpg" alt=""><img src="/assets/posters/derivative.jpg" alt=""></div><div class="ph-tag">Grade 3 · Fractions &nbsp; Grade 12 · Derivatives</div>'
     + '<div class="ph-dock"><span>⌂</span><span>🦉</span><span>🎮</span><span>🔔</span><span>👤</span></div></div></div>'
     + '</div></section>'
     + '<section class="sec"><h2>Everything in one app</h2><p class="sub">Free, made for students, and it works offline once installed.</p><div class="feats">'
-    + feat('/assets/posters/add_intro.jpg', '', '🎬 Grade 1 to college', 'One-minute animated lessons: from how to add, through fractions and equations, to derivatives, integrals and matrices. Each one ends with a quiz.')
-    + feat('/arcade/img/bg_space.jpg', '/arcade/img/ship.png', '🎮 Matix Arcade', '21 games + smart-board class exercises: Castle Defense, Owl Flight, Bomb Defuse, Math Race, Number Snake, Asteroid Answers and more. Play at home, or in class with two teams.')
-    + feat('', '', '🔒 Encrypted Math Chat', 'Chat with the club, send equations and stickers. Messages are end-to-end encrypted: only you and your friend can read them.', '💬')
+    + feat('/assets/posters/fractions_intro.jpg', '', '🧭 A real math course', 'Start with Find your level. Then follow 4 units, chapters and 274 small steps: lessons, practice, a 20-second timer, Blitz rounds and chapter tests. Every answer says correct or incorrect.')
+    + feat('/arcade/img/bg_space.jpg', '/arcade/img/ship.png', '🎮 A game for every chapter', 'Banana Catch, Pizza Maker, Cash Register, Thermometer, Path Runner, Balance Scale, Grid Builder, Lava Jump and Asteroid Blaster, each made for its topic.')
+    + feat('/assets/posters/add_intro.jpg', '', '🎬 103 videos for phones', 'One-minute lessons from Grade 1 to college that fill a phone screen, and switch when you unfold a foldable like the Galaxy Z Fold.')
+    + feat('', '', '🔒 Encrypted Math Chat', 'Chat with friends, send equations and stickers, and get a notification when a friend writes. Messages are end-to-end encrypted: only you and your friend can read them.', '💬')
     + feat('/arcade/img/bg_sky.jpg', '/arcade/img/owl0.png', '🤝 Friends & points', 'Add friends, earn points, climb the leaderboard and share ideas with the club.')
     + feat('', '', '♿ Easy for everyone', 'Bigger text, high contrast, bigger buttons, dark mode and reduced motion, plus Arabic, French and Spanish.', '🧭')
-    + feat('/assets/posters/matrices.jpg', '', '✨ Matix AI', 'Stuck? Ask Matix AI. It shows its working step by step, like a patient tutor.')
+    + feat('/assets/posters/matrices.jpg', '', '✨ Matix AI', 'Stuck? Ask Matix AI. It shows its working step by step, and asks before it uses the internet.')
     + '</div></section>'
     + '<section class="sec"><h2>From counting to calculus</h2><p class="sub">A peek at the video course.</p><div class="strip">'
     + [['count_10', 'Grade 1 · Counting to 10'], ['times_6_7', 'Grade 4 · 6 and 7 times tables'], ['probability', 'Grade 7 · Probability'], ['slope', 'Grade 8 · Slope'], ['unit_circle', 'Grade 11 · The unit circle'], ['integral', 'Grade 12 · The integral'], ['matrices', 'College · Matrices']]

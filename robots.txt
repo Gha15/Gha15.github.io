@@ -1,6 +1,19 @@
 User-agent: *
 Allow: /
 Disallow: /tools/
+Disallow: /temp/
 Disallow: /dev-server.js
+
+# AI search and assistants are welcome; /llms.txt says what is in the app and what is not
+User-agent: GPTBot
+Allow: /
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
 
 Sitemap: https://www.matixthemathclub.com/sitemap.xml
