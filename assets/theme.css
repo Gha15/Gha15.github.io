@@ -45,3 +45,11 @@ html.light .pill.ok,html.light .urow .rl.tch{color:#15803d}
 html.light .urow .rl.stu{color:#0369a1}
 html.light .btn.del,html.light button.del{color:#dc2626}
 html.light .mxt-cover span{color:#fff}
+
+/* 1.2.2 smoother buttons and menu */
+.btn,.menu a,.mxm-btn,.store,.chip,.langbtn,.themebtn,.mxr-card,.mxs-card,.opt{transition:transform .18s cubic-bezier(.3,1.4,.5,1),box-shadow .2s ease,background-color .2s ease,color .2s ease,border-color .2s ease}
+.btn:hover,.mxm-btn:hover,.store:hover,.langbtn:hover,.themebtn:hover{transform:translateY(-2px)}
+.btn:active,.mxm-btn:active,.menu a:active,.store:active,.opt:active{transform:scale(.96)}
+.menu{gap:6px}.menu a{border-radius:999px}
+.menu a.menu-signin{background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff}
+.menu a[aria-current="page"]{box-shadow:0 6px 18px -6px rgba(139,92,246,.6)}

@@ -301,11 +301,14 @@ function paintAuth() {
   W.mxUser = ME; /* the arcade syncs best scores for the signed-in player */
   var who = $('who'), menu = $('menu');
   /* the menu: Join is always there (students need no account) */
-  menu.innerHTML = (ME ? (STUDENT ? '<a href="#/games" data-r="games">🎒 <span>My class</span></a>' : '<a href="#/games" data-r="games">🎮 <span>Interactive games</span></a>') : '')
+  /* 1.2.2 menu: Home, the games (or My class), roles, Join a game, Get the app; Sign in when signed out */
+  menu.innerHTML = '<a href="#/" data-r="home">🏠 <span>Home</span></a>'
+    + (ME ? (STUDENT ? '<a href="#/games" data-r="games">🎒 <span>My class</span></a>' : '<a href="#/games" data-r="games">🎮 <span>Games</span></a>') : '')
     + (isTeacher() ? '<a href="#/teacher" data-r="teacher">🍎 <span>Teacher</span></a>' : '')
     + (isAdmin() ? '<a href="#/school" data-r="school">🏫 <span>School</span></a>' : '')
     + '<a href="/join/" data-r="join">🎯 <span>Join a game</span></a>'
-    + '<a href="#/" data-r="home">📲 <span>Download app</span></a>';
+    + '<a href="https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app" rel="noopener" target="_blank">📲 <span>Get the app</span></a>'
+    + (ME ? '' : '<a href="/signin/" data-r="signin" class="menu-signin">🔑 <span>Sign in</span></a>');
   menu.hidden = false;
   if (ME) {
     who.innerHTML = '<a class="chip" href="#/account" title="My account"><span class="av" aria-hidden="true">' + esc(ME.charAt(0).toUpperCase()) + '</span><span class="nm">@' + esc(ME) + '</span>'
@@ -314,7 +317,7 @@ function paintAuth() {
     /* the owner tab is only ever created for the owner */
     if (isOwner()) {
       var a = D.createElement('a'); a.id = 'menuOwner'; a.href = '#/owner'; a.dataset.r = 'owner'; a.innerHTML = '👑 <span>Owner</span>';
-      menu.insertBefore(a, menu.lastElementChild);
+      menu.appendChild(a);
     }
   } else {
     who.innerHTML = '<button type="button" class="btn ghost" id="signInBtn">Sign in</button>';
