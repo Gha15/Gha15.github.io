@@ -364,32 +364,19 @@ function storeButtons() {
 }
 
 /* ---------------- pages ---------------- */
-/* signed-in home: the same layout as the Matix app's home screen */
-var CH_GAMES = [['banana', 'Banana Catch', 'banana'], ['pizzamaker', 'Pizza Maker', 'pizza'], ['cashregister', 'Cash Register', 'till'], ['thermometer', 'Thermometer', 'thermo'], ['pathrunner', 'Path Runner', 'path'], ['balancescale', 'Balance Scale', 'scale'], ['gridbuilder', 'Grid Builder', 'grid'], ['lavajump', 'Lava Jump', 'lava'], ['asteroidblaster', 'Asteroid Blaster', 'space']];
-var TIPS = ['To add 9, add 10 and take 1 away.', 'A fraction’s bottom number says how many equal parts there are.', 'Multiply or divide both sides of an equation by the same number.', 'Area is in square units, perimeter in plain units.', 'Subtracting a negative is the same as adding.', 'Brackets first, then × and ÷, then + and −.'];
-function appHome(c) {
-  var h = new Date().getHours(), greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-  var tiles = [['#/games', '🎮', STUDENT ? 'My class' : 'Games', 'Play and practise'], ['/join/', '🎯', 'Join a game', 'Enter a Game PIN'], ['#/account', '👤', 'My account', 'Profile and settings']];
-  if (isTeacher()) tiles.push(['#/teacher', '🍎', 'Teacher', 'Classes and homework']);
-  if (isAdmin()) tiles.push(['#/school', '🏫', 'School', 'Your school']);
-  c.innerHTML = '<div class="ah">'
-    + '<section class="ah-hero"><div class="ah-hi">' + esc(greet) + ', @' + esc(ME) + '!</div><h1>Learn, play and chat math</h1>'
-    + '<p>Pick a game for your grade, join a live quiz, or open your account. The full course, chat and friends are in the Matix app.</p>'
-    + '<a class="ah-go" href="#/games">🎮 ' + (STUDENT ? 'Open my class' : 'Play games') + ' →</a></section>'
-    + '<div class="ah-quick">' + [['#/games', '🎮', 'Games', '#22c55e'], ['/join/', '🎯', 'Join a game', '#0ea5e9'], ['#/account', '👤', 'Account', '#8b5cf6']].map(function (q) { return '<a class="ah-q" href="' + q[0] + '" style="--qc:' + q[3] + '"><span>' + q[1] + '</span><b>' + q[2] + '</b></a>'; }).join('') + '</div>'
-    + '<h2 class="ah-h">🎮 Chapter games</h2><div class="ah-row">' + CH_GAMES.map(function (g) { return '<a class="ah-game" href="#/games/' + g[0] + '" style="background-image:url(/arcade/img/cg_' + g[2] + '_bg.jpg)"><img src="/arcade/img/cg_' + g[2] + '.png" alt=""><b>' + esc(g[1]) + '</b></a>'; }).join('') + '</div>'
-    + '<h2 class="ah-h">🎬 Watch a lesson</h2><div class="ah-row">' + [['count_10', 'Counting to 10'], ['times_6_7', '6 and 7 times tables'], ['probability', 'Probability'], ['slope', 'Slope'], ['unit_circle', 'The unit circle'], ['integral', 'The integral']].map(function (p) { return '<div class="ah-vid"><img loading="lazy" src="/assets/posters/' + p[0] + '.jpg" alt="' + esc(p[1]) + ' lesson"><b>' + esc(p[1]) + '</b></div>'; }).join('') + '</div>'
-    + '<div class="ah-tip"><span>💡</span><div><b>Tip of the day</b><p>' + esc(TIPS[new Date().getDate() % TIPS.length]) + '</p></div></div>'
-    + '<h2 class="ah-h">🧭 Everything else</h2><div class="ah-tiles">' + tiles.map(function (t) { return '<a class="ah-tile" href="' + t[0] + '"><span>' + t[1] + '</span><b>' + esc(t[2]) + '</b><small>' + esc(t[3]) + '</small></a>'; }).join('') + '</div></div>';
-}
 function home(c) {
-  if (ME) { appHome(c); return; }
-  c.innerHTML = '<div class="ah">'
-    + '<section class="ah-hero"><img class="hero-logo" src="/assets/matix-logo-light.svg" alt="MATIX" height="36"><div class="ah-hi">Sign in and math!</div><h1>Learn, play and chat math</h1>'
-    + '<p>Find your level, then follow a real course: units, chapters and small lessons, with a game for every chapter, 103 one-minute videos, encrypted chat and friends. Free, made by and for the Matix math club.</p>'
-    + '<a class="ah-go" href="/sign-in/">🔑 Sign in</a> <a class="ah-go ah-alt" href="/join/">🎯 Join a game</a></section>'
-    + '<div class="ah-quick">' + [['/sign-in/', '🔑', 'Sign in', '#8b5cf6'], ['/join/', '🎯', 'Join a game', '#0ea5e9'], ['https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app', '📲', 'Android app', '#22c55e']].map(function (q) { return '<a class="ah-q" href="' + q[0] + '" style="--qc:' + q[3] + '"><span>' + q[1] + '</span><b>' + q[2] + '</b></a>'; }).join('') + '</div>'
-    + '<h2 class="ah-h">🎮 Chapter games</h2><div class="ah-row">' + CH_GAMES.map(function (g) { return '<a class="ah-game" href="#/games/' + g[0] + '" style="background-image:url(/arcade/img/cg_' + g[2] + '_bg.jpg)"><img src="/arcade/img/cg_' + g[2] + '.png" alt=""><b>' + esc(g[1]) + '</b></a>'; }).join('') + '</div></div>'
+  c.innerHTML =
+    '<section class="hero"><div class="hero-in"><div>'
+    + '<img class="hero-logo" src="/assets/matix-logo-light.svg" alt="MATIX" height="44">'
+    + '<span class="eyebrow">📲 The Matix app</span>'
+    + '<h1>Math you can <em>watch, play</em> and share.</h1>'
+    + '<p class="lead">Find your level, then follow a real course: units, chapters and small lessons, with a game for every chapter, 103 one-minute videos made for phones, encrypted chat and friends. Made by and for the Matix math club.</p>'
+    + storeButtons()
+    + '</div>'
+    + '<div class="phone" aria-hidden="true"><div class="scr"><div class="ph-h">🦉 Math Learn · Unit 2: Fractions</div><img src="/assets/posters/pythagoras.jpg" alt=""><div class="ph-tag">Grade 8 · Pythagoras · 1:01</div>'
+    + '<div class="ph-row"><img src="/assets/posters/fractions_intro.jpg" alt=""><img src="/assets/posters/derivative.jpg" alt=""></div><div class="ph-tag">Grade 3 · Fractions &nbsp; Grade 12 · Derivatives</div>'
+    + '<div class="ph-dock"><span>⌂</span><span>🦉</span><span>🎮</span><span>🔔</span><span>👤</span></div></div></div>'
+    + '</div></section>'
     + '<section class="sec"><h2>Everything in one app</h2><p class="sub">Free, made for students, and it works offline once installed.</p><div class="feats">'
     + feat('/assets/posters/fractions_intro.jpg', '', '🧭 A real math course', 'Start with Find your level. Then follow 4 units, chapters and 274 small steps: lessons, practice, a 20-second timer, Blitz rounds and chapter tests. Every answer says correct or incorrect.')
     + feat('/arcade/img/bg_space.jpg', '/arcade/img/ship.png', '🎮 A game for every chapter', 'Banana Catch, Pizza Maker, Cash Register, Thermometer, Path Runner, Balance Scale, Grid Builder, Lava Jump and Asteroid Blaster, each made for its topic.')
