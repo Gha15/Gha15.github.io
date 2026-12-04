@@ -303,7 +303,8 @@ function paintPfp(n) {
   if (!ME || !el) return;
   if (!A || !A.snapshot) { if (n < 8) setTimeout(function () { paintPfp(n + 1); }, 700); return; }
   fbGet('/profiles/' + enc(ME)).then(function (pr) {
-    var src = A.snapshot(Object.assign({}, A.DEF, (pr && pr.avatar3d) || {}));
+    /* the picture the member chose in the app (My User → Profile picture) comes first */
+    var src = (pr && (pr.profileImage || pr.photo)) || A.snapshot(Object.assign({}, A.DEF, (pr && pr.avatar3d) || {}));
     var e2 = D.querySelector('#who .av');
     if (src && e2) e2.innerHTML = '<img alt="" src="' + src + '">';
   }).catch(function () {});
@@ -314,7 +315,7 @@ function paintAuth() {
   /* the menu: Join is always there (students need no account) */
   /* 1.2.2 menu: Home, the games (or My class), roles, Join a game, Get the app; Sign in when signed out */
   menu.innerHTML = '<a href="#/" data-r="home">🏠 <span>Home</span></a>'
-    + (ME ? (STUDENT ? '<a href="#/games" data-r="games">🎒 <span>My class</span></a>' : '<a href="#/games" data-r="games">🎮 <span>Math Learn</span></a>') : '')
+    + (ME ? (STUDENT ? '<a href="#/games" data-r="games">🎒 <span>My class</span></a>' : '<a href="#/games" data-r="games">🎮 <span>Games</span></a>') : '')
     + (isTeacher() ? '<a href="#/teacher" data-r="teacher">🍎 <span>Teacher</span></a>' : '')
     + (isAdmin() ? '<a href="#/school" data-r="school">🏫 <span>School</span></a>' : '')
     + '<a href="/join/" data-r="join">🎯 <span>Join a game</span></a>'
@@ -736,7 +737,7 @@ function route() {
   var onHome = r === 'home';
   ['about', 'siteFoot'].forEach(function (id) { var e = $(id); if (e) e.hidden = !onHome; });
   D.querySelectorAll('#menu .menu-app').forEach(function (a) { a.hidden = !onHome; });
-  D.title = { games: 'Math Learn · Matix', account: 'My account · Matix', owner: 'Owner · Matix', school: 'School · Matix', teacher: 'Teacher · Matix', live: 'Matix Present', present: 'Slideshow · Matix' }[r] || 'Matix the Math Club';
+  D.title = { games: 'Games · Matix', account: 'My account · Matix', owner: 'Owner · Matix', school: 'School · Matix', teacher: 'Teacher · Matix', live: 'Matix Present', present: 'Slideshow · Matix' }[r] || 'Matix the Math Club';
   if (r !== 'home') { try { c.focus({ preventScroll: true }); } catch (e) {} W.scrollTo(0, 0); }
 }
 
