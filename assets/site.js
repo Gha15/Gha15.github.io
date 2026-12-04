@@ -315,7 +315,6 @@ function paintAuth() {
   /* the menu: Join is always there (students need no account) */
   /* 1.2.2 menu: Home, the games (or My class), roles, Join a game, Get the app; Sign in when signed out */
   menu.innerHTML = '<a href="#/" data-r="home">🏠 <span>Home</span></a>'
-    + (ME ? (STUDENT ? '<a href="#/games" data-r="games">🎒 <span>My class</span></a>' : '<a href="#/games" data-r="games">🎮 <span>Games</span></a>') : '')
     + (isTeacher() ? '<a href="#/teacher" data-r="teacher">🍎 <span>Teacher</span></a>' : '')
     + (isAdmin() ? '<a href="#/school" data-r="school">🏫 <span>School</span></a>' : '')
     + '<a href="/join/" data-r="join">🎯 <span>Join a game</span></a>'
@@ -385,18 +384,12 @@ function appHome(c) {
 }
 function home(c) {
   if (ME) { appHome(c); return; }
-  c.innerHTML =
-    '<section class="hero"><div class="hero-in"><div>'
-    + '<img class="hero-logo" src="/assets/matix-logo-light.svg" alt="MATIX" height="44">'
-    + '<span class="eyebrow">📲 The Matix app</span>'
-    + '<h1>Math you can <em>watch, play</em> and share.</h1>'
-    + '<p class="lead">Find your level, then follow a real course: units, chapters and small lessons, with a game for every chapter, 103 one-minute videos made for phones, encrypted chat and friends. Made by and for the Matix math club.</p>'
-    + storeButtons()
-    + '</div>'
-    + '<div class="phone" aria-hidden="true"><div class="scr"><div class="ph-h">🦉 Math Learn · Unit 2: Fractions</div><img src="/assets/posters/pythagoras.jpg" alt=""><div class="ph-tag">Grade 8 · Pythagoras · 1:01</div>'
-    + '<div class="ph-row"><img src="/assets/posters/fractions_intro.jpg" alt=""><img src="/assets/posters/derivative.jpg" alt=""></div><div class="ph-tag">Grade 3 · Fractions &nbsp; Grade 12 · Derivatives</div>'
-    + '<div class="ph-dock"><span>⌂</span><span>🦉</span><span>🎮</span><span>🔔</span><span>👤</span></div></div></div>'
-    + '</div></section>'
+  c.innerHTML = '<div class="ah">'
+    + '<section class="ah-hero"><img class="hero-logo" src="/assets/matix-logo-light.svg" alt="MATIX" height="36"><div class="ah-hi">Sign in and math!</div><h1>Learn, play and chat math</h1>'
+    + '<p>Find your level, then follow a real course: units, chapters and small lessons, with a game for every chapter, 103 one-minute videos, encrypted chat and friends. Free, made by and for the Matix math club.</p>'
+    + '<a class="ah-go" href="/sign-in/">🔑 Sign in</a> <a class="ah-go ah-alt" href="/join/">🎯 Join a game</a></section>'
+    + '<div class="ah-quick">' + [['/sign-in/', '🔑', 'Sign in', '#8b5cf6'], ['/join/', '🎯', 'Join a game', '#0ea5e9'], ['https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app', '📲', 'Android app', '#22c55e']].map(function (q) { return '<a class="ah-q" href="' + q[0] + '" style="--qc:' + q[3] + '"><span>' + q[1] + '</span><b>' + q[2] + '</b></a>'; }).join('') + '</div>'
+    + '<h2 class="ah-h">🎮 Chapter games</h2><div class="ah-row">' + CH_GAMES.map(function (g) { return '<a class="ah-game" href="#/games/' + g[0] + '" style="background-image:url(/arcade/img/cg_' + g[2] + '_bg.jpg)"><img src="/arcade/img/cg_' + g[2] + '.png" alt=""><b>' + esc(g[1]) + '</b></a>'; }).join('') + '</div></div>'
     + '<section class="sec"><h2>Everything in one app</h2><p class="sub">Free, made for students, and it works offline once installed.</p><div class="feats">'
     + feat('/assets/posters/fractions_intro.jpg', '', '🧭 A real math course', 'Start with Find your level. Then follow 4 units, chapters and 274 small steps: lessons, practice, a 20-second timer, Blitz rounds and chapter tests. Every answer says correct or incorrect.')
     + feat('/arcade/img/bg_space.jpg', '/arcade/img/ship.png', '🎮 A game for every chapter', 'Banana Catch, Pizza Maker, Cash Register, Thermometer, Path Runner, Balance Scale, Grid Builder, Lava Jump and Asteroid Blaster, each made for its topic.')

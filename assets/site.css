@@ -250,3 +250,5 @@ input.code{letter-spacing:.4em;font-size:1.4rem !important;text-align:center;fon
 .ah-tip{display:flex;gap:12px;align-items:center;margin:22px 0;padding:14px;border-radius:16px;background:rgba(250,204,21,.14)}.ah-tip span{font-size:1.6rem}.ah-tip p{margin:2px 0 0}
 .ah-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .ah-tile{display:flex;flex-direction:column;gap:2px;padding:14px;border-radius:16px;background:rgba(127,127,127,.12);text-decoration:none;color:inherit}.ah-tile span{font-size:1.5rem}.ah-tile small{opacity:.7}
+
+.ah-alt{background:rgba(255,255,255,.2);color:#fff;margin-left:6px}.ah-hero .hero-logo{display:block;margin-bottom:8px}
