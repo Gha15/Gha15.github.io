@@ -1,14 +1,15 @@
 """Draws the art for the Matix story games (matix-topicgames.js / matix-runner.js) with Pillow,
 so the games show Matix's own pictures instead of emojis.
-usage: python3 tools/make-story-art.py   ->  arcade/img/story/<name>.png  (128 x 128)
-Every sprite is drawn at 4x with a dark outline, flat colour, a soft shadow side and a highlight,
+usage: python3 tools/make-story-art.py   ->  arcade/img/story/<name>.png  (384 x 384)
+Every sprite is drawn at 1536 px with a dark outline, flat colour, a soft shadow side and a highlight,
 then downsampled so edges stay smooth. The app gets these files through tools/sync-arcade.sh."""
 import math, os
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'arcade', 'img', 'story')
 os.makedirs(OUT, exist_ok=True)
-K = 4; S = 128 * K
+K = 12; S = 128 * K; OUTPX = 384
 OL = (31, 26, 58, 255)   # outline colour
 LW = 5 * K // 2          # outline width
 
@@ -56,7 +57,12 @@ class Art:
         sh = Image.new('RGBA', (S, S), (0, 0, 0, 0))
         sh.paste((0, 0, 0, 70), (0, 0), self.im.split()[3]); sh = sh.filter(ImageFilter.GaussianBlur(K * 3))
         base = Image.new('RGBA', (S, S), (0, 0, 0, 0)); base.alpha_composite(sh, (K * 2, K * 4)); base.alpha_composite(self.im)
-        base.resize((128, 128), Image.LANCZOS).save(os.path.join(OUT, name + '.png'), optimize=True)
+        # soft light from the top left: brighten that side, deepen the far side (only inside the sprite)
+        a = np.array(base).astype(np.float32); yy, xx = np.mgrid[0:S, 0:S] / S
+        f = 1.12 - .26 * np.clip((xx * .45 + yy * .75), 0, 1.2)
+        a[..., :3] = np.clip(a[..., :3] * f[..., None], 0, 255)
+        base = Image.fromarray(a.astype(np.uint8), 'RGBA')
+        base.resize((OUTPX, OUTPX), Image.LANCZOS).save(os.path.join(OUT, name + '.png'), optimize=True)
 
 
 SPRITES = {}

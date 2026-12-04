@@ -68,7 +68,7 @@ function frame(opt,topic,game,help){
     +'<div class="mxrn-hp" id="tgHp"></div><div class="mxrn-sc">⭐ <b id="tgSc">0</b></div></div>'
     +'<div class="mxrn-q" id="tgQ" aria-live="polite"></div><div class="mxtg-stage" id="tgStage"></div>'
     +'<div class="mxrn-help">'+E(T(help))+'</div><div class="mxrn-msg" id="tgMsg" hidden></div>';
-  if(ART[game.id]){ov.style.background='linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.45)),url('+IMGB+ART[game.id]+') center/cover';ov.dataset.art=ART[game.id];}
+  if(ART[game.id]){var bg=bgOf(game.id);ov.style.background='linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.4)),url('+IMGB+bg+') center/cover';ov.dataset.art=bg;}
   D.body.appendChild(ov);D.body.classList.add('mxrn-on');ov.tabIndex=-1;try{ov.focus();}catch(e){}
   var G={ov:ov,stage:ov.querySelector('#tgStage'),round:0,hearts:HEARTS,score:0,right:0,busy:false,timers:[],raf:0,done:false,onDone:opt.onDone,L:Math.max(1,Math.min(3,opt.L||1)),topic:topic};
   CUR=G;
@@ -489,8 +489,9 @@ function playScenes(G,id,lore,done){
 /* real game art instead of emojis in the cutscenes, and a picture background for every world */
 var PIC={'🐒':'sp_jungle.png','🧺':'basket.png','🍌':'fruit_lemon.png','🍕':'pizza.png','💰':'coin.png','🛒':'fruit_watermelon.png','🐧':'sp_arctic.png','🏰':'castle.png','🔒':'gate.png',
   '🏗️':'sp_robot.png','🌋':'sp_volcano.png','🪨':'stone.png','☄️':'asteroid0.png','🚀':'ship.png','🛰️':'ship.png','🌴':'sp_jungle.png','⭐':'star.png','🔥':'bolt.png','💥':'bomb.png','🎈':'balloon_red.png','🐟':'fish_blue.png','🐠':'fish_orange.png','🦉':'owl1.png','💎':'gem.png','🐍':'snake.png','🍎':'fruit_apple.png','💣':'bomb.png','👾':'monster0.png','⛽':'coin.png'};
-var ART={catch:'bg_jungle_s.jpg',pizza:'bg_table.jpg',till:'bg_market.jpg',thermo:'bg_arctic_s.jpg',scale:'bg_haunted_s.jpg',grid:'bg_road.jpg',lava:'bg_volcano_s.jpg',space:'bg_space.jpg',
-  party:'bg_sky.jpg',fishing:'bg_ocean.jpg',chests:'bg_island_s.jpg',ski:'bg_arctic_s.jpg',defuse:'bg_robot_s.jpg',wizard:'bg_haunted_s.jpg',owlflight:'bg_forest.jpg',rocket:'bg_space.jpg',snake:'bg_jungle_s.jpg'};
+var ART={catch:'jungle',pizza:'kitchen',till:'market',thermo:'arctic',scale:'haunted',grid:'city',lava:'volcano',space:'space',
+  party:'party',fishing:'ocean',chests:'island',ski:'arctic',defuse:'lab',wizard:'haunted',owlflight:'forest',rocket:'space',snake:'jungle'};
+function bgOf(id,wide){var n=ART[id];return n?'story/bg/'+n+(!wide&&W.innerHeight>W.innerWidth?'_p':'_w')+'.webp':'';}
 var GAMES={arith:CATCH,frac:PIZZA,dec:TILL,neg:THERMO,alg:SCALE,geo:GRID,pow:LAVA,stat:SPACE};
 function start(opt){
   opt=opt||{};
@@ -504,7 +505,7 @@ W.mxRunner.games=GAMES;
 /* every story game (the chapter games first, then the 1.3.0 ones), for game lists in the app and on the website */
 var MORE=[PARTY,FISHING,CHESTS,SKI,DEFUSE,WIZARD,OWL,ROCKET,SNAKE],TOPIC_OF={catch:'arith',pizza:'frac',till:'dec',thermo:'neg',scale:'alg',grid:'geo',lava:'pow',space:'stat'};
 W.mxRunner.list=[CATCH,PIZZA,TILL,THERMO,{id:'runner',icon:'🧩',name:'Path Runner',topic:'ops'},SCALE,GRID,LAVA,SPACE].concat(MORE).map(function(g){var lo=LORE[g.id]||['Puzzle Temple','Run along the path and through the door with the right answer, then beat the boss!'];
-  return {id:g.id,icon:g.icon,img:emoSrc(g.icon),name:g.name,topic:g.topic||TOPIC_OF[g.id],world:lo[0],story:lo[1],art:ART[g.id]||'bg_road.jpg'};});
+  return {id:g.id,icon:g.icon,img:emoSrc(g.icon),name:g.name,topic:g.topic||TOPIC_OF[g.id],world:lo[0],story:lo[1],art:bgOf(g.id,1)||'bg_road.jpg'};});
 W.mxRunner.emoSrc=emoSrc;W.mxRunner.emoHtml=emoHtml;
 W.mxRunner.play=function(id,opt){opt=opt||{};var g=[CATCH,PIZZA,TILL,THERMO,SCALE,GRID,LAVA,SPACE].concat(MORE).filter(function(x){return x.id===id;})[0];
   if(!g)return RUN({topic:'ops',L:opt.L,onDone:opt.onDone});var tp=g.topic||TOPIC_OF[g.id];close();frame({topic:tp,L:opt.L,onDone:opt.onDone},tp,g,g.help);};
