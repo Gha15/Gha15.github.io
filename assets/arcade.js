@@ -19,7 +19,7 @@ function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(M
 function clamp(x,a,b){return x<a?a:(x>b?b:x);}
 /* ARCADE_VERSION: bump it whenever games change. The app compares it with the website's
    /arcade/version.json and loads the newer arcade straight from the website. */
-var ARCADE_VERSION=26;
+var ARCADE_VERSION=27;
 var IMG_DIR=(function(){try{var s=(D.currentScript&&D.currentScript.src)||'',m=s.match(/^(https?:\/\/[^\/]*matixthemathclub\.com)\//);if(m)return m[1]+'/arcade/img/';}catch(e){}
   return W.MX_ARCADE_IMG||'/arcade/img/';})();
 
@@ -240,8 +240,14 @@ function drawBanner(g){var ctx=g.ctx,w=g.w,bh=g.bh,t=g.qText||'',F='system-ui,-a
   ctx.shadowColor='rgba(251,191,36,.5)';ctx.shadowBlur=16;ctx.fillStyle='#fde68a';
   lines.forEach(function(l,i){ctx.fillText(l,0,lines.length===1?0:(i-.5)*size*1.08);});ctx.restore();}
 function flash(s,col){var m=$('mxgMsg');if(!m)return;m.textContent=s;m.style.color=col||'#fff';m.classList.remove('on');void m.offsetWidth;m.classList.add('on');}
-function addScore(n){G.score=Math.max(0,G.score+n);hud();if(n>0)G.pops.push({t:'+'+n,x:G.w/2+rnd(-60,60),y:G.h*.45,life:1});}
-function hurt(){G.lives--;hud();try{G.cv.classList.remove('shake');void G.cv.offsetWidth;G.cv.classList.add('shake');}catch(e){}if(navigator.vibrate)try{navigator.vibrate(60);}catch(e){}if(G.lives<=0)gameOver();}
+var AC=null;
+function sfx(kind){try{if(ls('mx_mute')==='1')return;AC=AC||new (W.AudioContext||W.webkitAudioContext)();var o=AC.createOscillator(),gn=AC.createGain(),t=AC.currentTime,f=kind==='ok'?[660,880]:kind==='combo'?[784,1047,1319]:[220,150];
+  o.type=kind==='bad'?'sawtooth':'triangle';f.forEach(function(v,i){o.frequency.setValueAtTime(v,t+i*.09);});gn.gain.setValueAtTime(.12,t);gn.gain.exponentialRampToValueAtTime(.001,t+.09*f.length+.1);o.connect(gn);gn.connect(AC.destination);o.start(t);o.stop(t+.09*f.length+.12);}catch(e){}}
+function addScore(n){
+  if(G.def.cg&&n>0){G.streak=(G.streak||0)+1;G.best=Math.max(G.best||0,G.streak);if(G.streak>=3)n+=Math.min(10,G.streak-2)*2;G.okAt=G.t;sfx(G.streak>=3?'combo':'ok');
+    for(var k=0;k<3;k++)burst(G.pops.conf||(G.pops.conf=[]),G.w/2,G.h*.4,['#fde047','#22d3ee','#f472b6','#a3e635'][k%4]);}
+  G.score=Math.max(0,G.score+n);hud();if(n>0)G.pops.push({t:'+'+n,x:G.w/2+rnd(-60,60),y:G.h*.45,life:1});}
+function hurt(){if(G.def.cg){G.streak=0;sfx('bad');}G.lives--;hud();try{G.cv.classList.remove('shake');void G.cv.offsetWidth;G.cv.classList.add('shake');}catch(e){}if(navigator.vibrate)try{navigator.vibrate(60);}catch(e){}if(G.lives<=0)gameOver();}
 function gameOver(){
   if(!G||G.over)return;G.over=true;G.paused=true;
   if(G.def.versus){var wd=G.def,wn=G.winner;if(wn){CLS[wn]+=1;saveCls();}
@@ -1328,7 +1334,16 @@ var CLASS_GAMES=[TUG,BUZZER,POTATO,TEAMRACE];
    Thermometer, Balance Scale, Grid Builder, Lava Jump, Asteroid Blaster and Path Runner.
    Remade for the website. All art is drawn by code (no emojis), the questions follow the player's grade.
    ===================================================================== */
-function cgSky(ctx,g,a,b){var gr=ctx.createLinearGradient(0,0,0,g.h);gr.addColorStop(0,a);gr.addColorStop(1,b);ctx.fillStyle=gr;ctx.fillRect(0,0,g.w,g.h);}
+function cgSky(ctx,g,a,b){var gr=ctx.createLinearGradient(0,0,0,g.h);gr.addColorStop(0,a);gr.addColorStop(1,b);ctx.fillStyle=gr;ctx.fillRect(0,0,g.w,g.h);
+  ctx.fillStyle='rgba(255,255,255,.10)';for(var i=0;i<5;i++){var cx=((i*211+g.t*(10+i*4))%(g.w+240))-120,cy=g.h*(.12+i*.07),r=26+i*7;ctx.beginPath();ctx.ellipse(cx,cy,r*2.1,r*.8,0,0,6.283);ctx.ellipse(cx+r,cy-r*.4,r*1.2,r*.8,0,0,6.283);ctx.fill();}
+  ctx.fillStyle='rgba(255,255,255,.35)';for(var j=0;j<14;j++){var px=(j*173)%g.w,py=(g.h-((g.t*(12+j%5*6)+j*97)%g.h));ctx.beginPath();ctx.arc(px,py,1.5+j%3,0,6.283);ctx.fill();}}
+function cgOverlay(g,ctx){
+  var c=g.pops.conf;if(c&&c.length){drawParts(ctx,c,1/60);}
+  if(g.okAt!=null&&g.t-g.okAt<.35){ctx.fillStyle='rgba(74,222,128,'+(.28*(1-(g.t-g.okAt)/.35))+')';ctx.fillRect(0,0,g.w,g.h);}
+  var st=g.streak||0;if(st>=2){var x=14,y=16,pulse=1+Math.sin(g.t*8)*.06;ctx.save();ctx.translate(x+16,y+18);ctx.scale(pulse,pulse);
+    ctx.fillStyle='#f97316';ctx.beginPath();ctx.moveTo(0,-18);ctx.bezierCurveTo(14,-6,16,8,0,18);ctx.bezierCurveTo(-16,8,-14,-6,0,-18);ctx.fill();ctx.fillStyle='#fde047';ctx.beginPath();ctx.moveTo(0,-6);ctx.bezierCurveTo(7,2,7,10,0,14);ctx.bezierCurveTo(-7,10,-7,2,0,-6);ctx.fill();ctx.restore();
+    label(ctx,'x'+st,x+48,y+20,22,'#fde68a');}
+  var v=ctx.createRadialGradient(g.w/2,g.h/2,Math.min(g.w,g.h)*.35,g.w/2,g.h/2,Math.max(g.w,g.h)*.8);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.28)');ctx.fillStyle=v;ctx.fillRect(0,0,g.w,g.h);}
 function cgBanana(ctx,x,y,s,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);ctx.scale(s,s);ctx.fillStyle='#facc15';ctx.strokeStyle='#a16207';ctx.lineWidth=2.5;
   ctx.beginPath();ctx.moveTo(-34,-14);ctx.bezierCurveTo(-22,26,22,30,38,-18);ctx.bezierCurveTo(30,-8,14,12,-4,12);ctx.bezierCurveTo(-18,12,-28,2,-34,-14);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.fillStyle='#713f12';ctx.fillRect(36,-24,6,10);ctx.fillRect(-38,-20,6,8);ctx.restore();}
@@ -1482,6 +1497,7 @@ var PATH2={id:'pathrunner',icon:'',name:'Path Runner',thumb:'cg_path.png',bg:'cg
   key:function(g,k){var s=g.state;if(k==='ArrowUp')s.lane=Math.max(0,s.lane-1);else if(k==='ArrowDown')s.lane=Math.min(2,s.lane+1);}
 };
 var CHAPTER=[BANANA,PIZZAM,TILL2,THERMO2,SCALE2,GRID2,LAVA2,BLASTER,PATH2];
+CHAPTER.forEach(function(d){d.cg=true;var dr=d.draw;d.draw=function(g,ctx){dr.call(d,g,ctx);cgOverlay(g,ctx);};});
 
 var GAMES=[FISH,STARS,GEMS,DUEL,ASTEROIDS,TRUEFALSE,CASTLE,FLIGHT,BALLOONS,SNAKE,BOMB,RACE,STONES,CATCHER,FRUITS,RUNNER,MEMORY].concat(CHAPTER).concat(THEMED);
 var ALLG=GAMES;
