@@ -387,7 +387,7 @@ function feat(bg, img, title, text, emoji) {
     + '<div class="tx"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p></div></article>';
 }
 function needSignIn(c, what) {
-  c.innerHTML = '<div class="gate"><div style="font-size:3rem">🔐</div><h1>Sign in to use ' + esc(what) + '</h1><p class="sub">Use your Matix account, or create one in a few seconds.</p><button type="button" class="btn pri" id="gateIn">Sign in</button></div>';
+  c.innerHTML = '<div class="gate"><div style="font-size:3rem">🔐</div><h1>You are not signed in</h1><p class="sub">Sign in to use ' + esc(what) + '. Use your Matix account, or create one in a few seconds.</p><button type="button" class="btn pri" id="gateIn">Sign in</button></div>';
   $('gateIn').onclick = function () { location.href='/sign-in/'; };
 }
 
