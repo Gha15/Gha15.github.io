@@ -365,7 +365,26 @@ function storeButtons() {
 }
 
 /* ---------------- pages ---------------- */
+/* signed-in home: the same layout as the Matix app's home screen */
+var CH_GAMES = [['banana', 'Banana Catch', 'banana'], ['pizzamaker', 'Pizza Maker', 'pizza'], ['cashregister', 'Cash Register', 'till'], ['thermometer', 'Thermometer', 'thermo'], ['pathrunner', 'Path Runner', 'path'], ['balancescale', 'Balance Scale', 'scale'], ['gridbuilder', 'Grid Builder', 'grid'], ['lavajump', 'Lava Jump', 'lava'], ['asteroidblaster', 'Asteroid Blaster', 'space']];
+var TIPS = ['To add 9, add 10 and take 1 away.', 'A fraction’s bottom number says how many equal parts there are.', 'Multiply or divide both sides of an equation by the same number.', 'Area is in square units, perimeter in plain units.', 'Subtracting a negative is the same as adding.', 'Brackets first, then × and ÷, then + and −.'];
+function appHome(c) {
+  var h = new Date().getHours(), greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  var tiles = [['#/games', '🎮', STUDENT ? 'My class' : 'Games', 'Play and practise'], ['/join/', '🎯', 'Join a game', 'Enter a Game PIN'], ['#/account', '👤', 'My account', 'Profile and settings']];
+  if (isTeacher()) tiles.push(['#/teacher', '🍎', 'Teacher', 'Classes and homework']);
+  if (isAdmin()) tiles.push(['#/school', '🏫', 'School', 'Your school']);
+  c.innerHTML = '<div class="ah">'
+    + '<section class="ah-hero"><div class="ah-hi">' + esc(greet) + ', @' + esc(ME) + '!</div><h1>Learn, play and chat math</h1>'
+    + '<p>Pick a game for your grade, join a live quiz, or open your account. The full course, chat and friends are in the Matix app.</p>'
+    + '<a class="ah-go" href="#/games">🎮 ' + (STUDENT ? 'Open my class' : 'Play games') + ' →</a></section>'
+    + '<div class="ah-quick">' + [['#/games', '🎮', 'Games', '#22c55e'], ['/join/', '🎯', 'Join a game', '#0ea5e9'], ['#/account', '👤', 'Account', '#8b5cf6']].map(function (q) { return '<a class="ah-q" href="' + q[0] + '" style="--qc:' + q[3] + '"><span>' + q[1] + '</span><b>' + q[2] + '</b></a>'; }).join('') + '</div>'
+    + '<h2 class="ah-h">🎮 Chapter games</h2><div class="ah-row">' + CH_GAMES.map(function (g) { return '<a class="ah-game" href="#/games/' + g[0] + '" style="background-image:url(/arcade/img/cg_' + g[2] + '_bg.jpg)"><img src="/arcade/img/cg_' + g[2] + '.png" alt=""><b>' + esc(g[1]) + '</b></a>'; }).join('') + '</div>'
+    + '<h2 class="ah-h">🎬 Watch a lesson</h2><div class="ah-row">' + [['count_10', 'Counting to 10'], ['times_6_7', '6 and 7 times tables'], ['probability', 'Probability'], ['slope', 'Slope'], ['unit_circle', 'The unit circle'], ['integral', 'The integral']].map(function (p) { return '<div class="ah-vid"><img loading="lazy" src="/assets/posters/' + p[0] + '.jpg" alt="' + esc(p[1]) + ' lesson"><b>' + esc(p[1]) + '</b></div>'; }).join('') + '</div>'
+    + '<div class="ah-tip"><span>💡</span><div><b>Tip of the day</b><p>' + esc(TIPS[new Date().getDate() % TIPS.length]) + '</p></div></div>'
+    + '<h2 class="ah-h">🧭 Everything else</h2><div class="ah-tiles">' + tiles.map(function (t) { return '<a class="ah-tile" href="' + t[0] + '"><span>' + t[1] + '</span><b>' + esc(t[2]) + '</b><small>' + esc(t[3]) + '</small></a>'; }).join('') + '</div></div>';
+}
 function home(c) {
+  if (ME) { appHome(c); return; }
   c.innerHTML =
     '<section class="hero"><div class="hero-in"><div>'
     + '<img class="hero-logo" src="/assets/matix-logo-light.svg" alt="MATIX" height="44">'

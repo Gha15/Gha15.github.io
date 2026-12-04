@@ -234,3 +234,19 @@ input.code{letter-spacing:.4em;font-size:1.4rem !important;text-align:center;fon
 
 /* About text: kept in the page for search engines, not shown */
 #about{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* signed-in home, laid out like the Matix app */
+.ah{max-width:900px;margin:0 auto;padding:18px 16px 40px}
+.ah-hero{border-radius:22px;padding:22px;background:linear-gradient(135deg,#4c1d95,#6d28d9 55%,#db2777);color:#fff}
+.ah-hi{font-weight:700;opacity:.9}.ah-hero h1{margin:.2em 0 .3em;font-size:clamp(1.6rem,5vw,2.2rem)}.ah-hero p{margin:0 0 14px;opacity:.92;max-width:52ch}
+.ah-go{display:inline-block;padding:12px 22px;border-radius:999px;background:#fff;color:#111;font-weight:800;text-decoration:none}
+.ah-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.ah-q{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;border-radius:16px;background:rgba(127,127,127,.12);border-bottom:3px solid var(--qc);text-decoration:none;color:inherit;font-weight:800}.ah-q span{font-size:1.6rem}
+.ah-h{margin:22px 0 10px;font-size:1.2rem}
+.ah-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+.ah-game{flex:0 0 140px;height:150px;border-radius:16px;background-size:cover;background-position:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:8px;text-decoration:none;color:#fff;position:relative;overflow:hidden;scroll-snap-align:start}
+.ah-game img{width:84px;height:84px;object-fit:contain;margin-bottom:6px}.ah-game b{font-size:.9rem;text-shadow:0 1px 4px rgba(0,0,0,.7);text-align:center}
+.ah-vid{flex:0 0 170px;scroll-snap-align:start}.ah-vid img{width:100%;border-radius:12px;display:block}.ah-vid b{display:block;margin-top:4px;font-size:.85rem}
+.ah-tip{display:flex;gap:12px;align-items:center;margin:22px 0;padding:14px;border-radius:16px;background:rgba(250,204,21,.14)}.ah-tip span{font-size:1.6rem}.ah-tip p{margin:2px 0 0}
+.ah-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ah-tile{display:flex;flex-direction:column;gap:2px;padding:14px;border-radius:16px;background:rgba(127,127,127,.12);text-decoration:none;color:inherit}.ah-tile span{font-size:1.5rem}.ah-tile small{opacity:.7}
