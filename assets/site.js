@@ -315,6 +315,7 @@ function paintAuth() {
   /* the menu: Join is always there (students need no account) */
   /* 1.2.2 menu: Home, the games (or My class), roles, Join a game, Get the app; Sign in when signed out */
   menu.innerHTML = '<a href="#/" data-r="home">🏠 <span>Home</span></a>'
+    + (ME ? (STUDENT ? '<a href="#/games" data-r="games">🎒 <span>My class</span></a>' : '<a href="#/games" data-r="games">🎮 <span>Games</span></a>') : '')
     + (isTeacher() ? '<a href="#/teacher" data-r="teacher">🍎 <span>Teacher</span></a>' : '')
     + (isAdmin() ? '<a href="#/school" data-r="school">🏫 <span>School</span></a>' : '')
     + '<a href="/join/" data-r="join">🎯 <span>Join a game</span></a>'
