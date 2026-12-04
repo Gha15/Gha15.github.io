@@ -319,7 +319,6 @@ function paintAuth() {
     + (isTeacher() ? '<a href="#/teacher" data-r="teacher">🍎 <span>Teacher</span></a>' : '')
     + (isAdmin() ? '<a href="#/school" data-r="school">🏫 <span>School</span></a>' : '')
     + '<a href="/join/" data-r="join">🎯 <span>Join a game</span></a>'
-    + '<a class="menu-app" href="https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app" rel="noopener" target="_blank">📲 <span>Get the app</span></a>'
     + (ME ? '' : '<a href="/sign-in/" class="menu-signin">🔑 <span>Sign in</span></a>');
   menu.hidden = false;
   if (ME) {
@@ -733,10 +732,9 @@ function route() {
   else if (r === 'account') { if (!ME) needSignIn(c, 'your account'); else account(c); }
   else if (r === 'owner') owner(c, parts[1]);
   else { r = 'home'; home(c); }
-  /* the about text, the footer and the Get the app button show on the home page only */
+  /* the footer shows on the home page only; the About text is visually hidden but stays in the page for search engines */
   var onHome = r === 'home';
-  ['about', 'siteFoot'].forEach(function (id) { var e = $(id); if (e) e.hidden = !onHome; });
-  D.querySelectorAll('#menu .menu-app').forEach(function (a) { a.hidden = !onHome; });
+  var ft = $('siteFoot'); if (ft) ft.hidden = !onHome;
   D.title = { games: 'Games · Matix', account: 'My account · Matix', owner: 'Owner · Matix', school: 'School · Matix', teacher: 'Teacher · Matix', live: 'Matix Present', present: 'Slideshow · Matix' }[r] || 'Matix the Math Club';
   if (r !== 'home') { try { c.focus({ preventScroll: true }); } catch (e) {} W.scrollTo(0, 0); }
 }
