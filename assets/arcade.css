@@ -242,3 +242,4 @@ body.dark .mxl-box,.dark .mxl-box{background:#17182f;color:#f5f6ff}
 
 /* story game cards */
 .mxs-card .mxr-art{display:flex;align-items:center;justify-content:center}.mxs-ic{position:relative;font-size:3.2rem;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.mxs-ic img{width:84px;height:84px;object-fit:contain}

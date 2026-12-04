@@ -45,6 +45,18 @@ function mxCalc(src){
   if(!isFinite(out))throw new Error('not a number');
   return Math.abs(out)<1e-10?0:Math.round(out*1e9)/1e9;
 }
+function mxGcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function mxFrac(a,b,op,c,d){
+  var n,dn;
+  if(op==='+'){n=a*d+c*b;dn=b*d;}
+  else if(op==='-'){n=a*d-c*b;dn=b*d;}
+  else if(op==='*'){n=a*c;dn=b*d;}
+  else{n=a*d;dn=b*c;}
+  if(dn===0)throw new Error('divide by zero');
+  if(dn<0){n=-n;dn=-dn;}
+  var g=mxGcd(n,dn);
+  return {n:n/g,d:dn/g};
+}
 var MXML5=(function(){
   function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
   function pick(a){return a[ri(0,a.length-1)];}
