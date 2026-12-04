@@ -239,3 +239,6 @@ body.dark .mxl-box,.dark .mxl-box{background:#17182f;color:#f5f6ff}
 .mxl-go{margin:18px 0 6px}.mxl-go .mxm-btn{min-height:52px;font-size:1.05rem}
 .mxl-topics .mxb-chip{font-size:1rem}
 .mxhw-done{opacity:.75}
+
+/* story game cards */
+.mxs-card .mxr-art{display:flex;align-items:center;justify-content:center}.mxs-ic{position:relative;font-size:3.2rem;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}

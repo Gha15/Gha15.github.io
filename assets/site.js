@@ -717,6 +717,11 @@ function route() {
   if (r === 'live') D.querySelectorAll('#menu a[data-r="teacher"]').forEach(function (a) { a.setAttribute('aria-current', 'page'); });
   if (r === 'games') {
     if (!ME) needSignIn(c, 'the interactive games');
+    else if (parts[1] && W.mxRunner && W.mxRunner.list && W.mxRunner.list.some(function (g) { return g.id === decodeURIComponent(parts[1]); })) {
+      /* a story game's own link: open the games page, then the game */
+      var sid = decodeURIComponent(parts[1]), lv = parseInt(localStorage.getItem('mx_arcade_level') || '3', 10) || 3;
+      games(c); W.mxRunner.play(sid, { L: lv <= 4 ? 1 : lv <= 8 ? 2 : 3 });
+    }
     else if (parts[1] && W.mxArcade && W.mxArcade.has(decodeURIComponent(parts[1]))) {
       /* a game's own link: open the arcade, then the game (closing it goes back to the arcade) */
       try { history.replaceState(null, '', '#/games'); } catch (e) {}
