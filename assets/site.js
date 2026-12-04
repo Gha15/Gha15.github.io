@@ -297,23 +297,35 @@ function wireModal() {
   m.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAuth(); });
 }
 
+/* your own avatar picture in the header (same avatar as the app, saved in /profiles/<you>) */
+function paintPfp(n) {
+  var el = D.querySelector('#who .av'), A = W.mxAvatar3D;
+  if (!ME || !el) return;
+  if (!A || !A.snapshot) { if (n < 8) setTimeout(function () { paintPfp(n + 1); }, 700); return; }
+  fbGet('/profiles/' + enc(ME)).then(function (pr) {
+    var src = A.snapshot(Object.assign({}, A.DEF, (pr && pr.avatar3d) || {}));
+    var e2 = D.querySelector('#who .av');
+    if (src && e2) e2.innerHTML = '<img alt="" src="' + src + '">';
+  }).catch(function () {});
+}
 function paintAuth() {
   W.mxUser = ME; /* the arcade syncs best scores for the signed-in player */
   var who = $('who'), menu = $('menu');
   /* the menu: Join is always there (students need no account) */
   /* 1.2.2 menu: Home, the games (or My class), roles, Join a game, Get the app; Sign in when signed out */
   menu.innerHTML = '<a href="#/" data-r="home">🏠 <span>Home</span></a>'
-    + (ME ? (STUDENT ? '<a href="#/games" data-r="games">🎒 <span>My class</span></a>' : '<a href="#/games" data-r="games">🎮 <span>Games</span></a>') : '')
+    + (ME ? (STUDENT ? '<a href="#/games" data-r="games">🎒 <span>My class</span></a>' : '<a href="#/games" data-r="games">🎮 <span>Math Learn</span></a>') : '')
     + (isTeacher() ? '<a href="#/teacher" data-r="teacher">🍎 <span>Teacher</span></a>' : '')
     + (isAdmin() ? '<a href="#/school" data-r="school">🏫 <span>School</span></a>' : '')
     + '<a href="/join/" data-r="join">🎯 <span>Join a game</span></a>'
-    + '<a href="https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app" rel="noopener" target="_blank">📲 <span>Get the app</span></a>'
+    + '<a class="menu-app" href="https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app" rel="noopener" target="_blank">📲 <span>Get the app</span></a>'
     + (ME ? '' : '<a href="/sign-in/" class="menu-signin">🔑 <span>Sign in</span></a>');
   menu.hidden = false;
   if (ME) {
     who.innerHTML = '<a class="chip" href="#/account" title="My account"><span class="av" aria-hidden="true">' + esc(ME.charAt(0).toUpperCase()) + '</span><span class="nm">@' + esc(ME) + '</span>'
       + (ROLE && ROLE !== 'user' ? '<span class="role">' + esc(ROLE) + '</span>' : '') + '</a><button type="button" class="btn ghost" id="signOutBtn">Sign out</button>';
     $('signOutBtn').onclick = signOut;
+    paintPfp(0);
     /* the owner tab is only ever created for the owner */
     if (isOwner()) {
       var a = D.createElement('a'); a.id = 'menuOwner'; a.href = '#/owner'; a.dataset.r = 'owner'; a.innerHTML = '👑 <span>Owner</span>';
@@ -720,7 +732,11 @@ function route() {
   else if (r === 'account') { if (!ME) needSignIn(c, 'your account'); else account(c); }
   else if (r === 'owner') owner(c, parts[1]);
   else { r = 'home'; home(c); }
-  D.title = { games: 'Interactive games · Matix', account: 'My account · Matix', owner: 'Owner · Matix', school: 'School · Matix', teacher: 'Teacher · Matix', live: 'Matix Present', present: 'Slideshow · Matix' }[r] || 'Matix the Math Club';
+  /* the about text, the footer and the Get the app button show on the home page only */
+  var onHome = r === 'home';
+  ['about', 'siteFoot'].forEach(function (id) { var e = $(id); if (e) e.hidden = !onHome; });
+  D.querySelectorAll('#menu .menu-app').forEach(function (a) { a.hidden = !onHome; });
+  D.title = { games: 'Math Learn · Matix', account: 'My account · Matix', owner: 'Owner · Matix', school: 'School · Matix', teacher: 'Teacher · Matix', live: 'Matix Present', present: 'Slideshow · Matix' }[r] || 'Matix the Math Club';
   if (r !== 'home') { try { c.focus({ preventScroll: true }); } catch (e) {} W.scrollTo(0, 0); }
 }
 

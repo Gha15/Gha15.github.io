@@ -1,8 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /tools/
-Disallow: /temp/
-Disallow: /dev-server.js
 
 # AI search and assistants are welcome; /llms.txt says what is in the app and what is not
 User-agent: GPTBot
