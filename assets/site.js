@@ -374,9 +374,7 @@ function home(c) {
     + '<p class="lead">Find your level, then follow a real course: units, chapters and small lessons, with a game for every chapter, 103 one-minute videos made for phones, encrypted chat and friends. Made by and for the Matix math club.</p>'
     + storeButtons()
     + '</div>'
-    + '<div class="phone" aria-hidden="true"><div class="scr"><div class="ph-h">🦉 Math Learn · Unit 2: Fractions</div><img src="/assets/posters/pythagoras.jpg" alt=""><div class="ph-tag">Grade 8 · Pythagoras · 1:01</div>'
-    + '<div class="ph-row"><img src="/assets/posters/fractions_intro.jpg" alt=""><img src="/assets/posters/derivative.jpg" alt=""></div><div class="ph-tag">Grade 3 · Fractions &nbsp; Grade 12 · Derivatives</div>'
-    + '<div class="ph-dock"><span>⌂</span><span>🦉</span><span>🎮</span><span>🔔</span><span>👤</span></div></div></div>'
+    + '<div class="phone"><div class="scr shot"><img src="/assets/shots/home.jpg" alt="The Matix app Home screen"></div></div>'
     + '</div></section>'
     + '<section class="sec"><h2>Everything in one app</h2><p class="sub">Free, made for students, and it works offline once installed.</p><div class="feats">'
     + feat('/assets/posters/fractions_intro.jpg', '', '🧭 A real math course', 'Start with Find your level. Then follow 4 units, chapters and 274 small steps: lessons, practice, a 20-second timer, Blitz rounds and chapter tests. Every answer says correct or incorrect.')
@@ -386,6 +384,10 @@ function home(c) {
     + feat('/arcade/img/bg_sky.jpg', '/arcade/img/owl0.png', '🤝 Friends & points', 'Add friends, earn points, climb the leaderboard and share ideas with the club.')
     + feat('', '', '♿ Easy for everyone', 'Bigger text, high contrast, bigger buttons, dark mode and reduced motion, plus Arabic, French and Spanish.', '🧭')
     + feat('/assets/posters/matrices.jpg', '', '🆘 Need help?', 'Stuck in a lesson? A Need help? button drops in. Tap Help in steps for the method in words, not the answer.')
+    + '</div></section>'
+    + '<section class="sec"><h2>See the real app</h2><p class="sub">Screenshots from Matix on a phone.</p><div class="strip shots">'
+    + [['home', 'Home'], ['level', 'Find your level'], ['answer', 'Every answer explained'], ['video', 'Full-screen video lessons']]
+      .map(function (p) { return '<figure><img loading="lazy" src="/assets/shots/' + p[0] + '.jpg" alt="' + esc(p[1]) + ' screen"><figcaption>' + esc(p[1]) + '</figcaption></figure>'; }).join('')
     + '</div></section>'
     + '<section class="sec"><h2>From counting to calculus</h2><p class="sub">A peek at the video course.</p><div class="strip">'
     + [['count_10', 'Grade 1 · Counting to 10'], ['times_6_7', 'Grade 4 · 6 and 7 times tables'], ['probability', 'Grade 7 · Probability'], ['slope', 'Grade 8 · Slope'], ['unit_circle', 'Grade 11 · The unit circle'], ['integral', 'Grade 12 · The integral'], ['matrices', 'College · Matrices']]
