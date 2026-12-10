@@ -7,7 +7,7 @@
 - A game for every chapter: Banana Catch, Pizza Maker, Cash Register, Thermometer, Path Runner, Balance Scale, Grid Builder, Lava Jump, Asteroid Blaster.
 - 103 one-minute video lessons (Grade 1 to college), with tall versions for phones; works on foldables such as the Galaxy Z Fold.
 - Math Chat with friends: end-to-end encrypted messages, notifications that only say who wrote.
-- Matix AI: step-by-step math help; it asks before using the internet.
+- Need help? in lessons: when you are stuck, a button gives what the question is about and the method in steps, in words only.
 - Teacher tab that opens the teacher tools on the website.
 
 ## On the website only

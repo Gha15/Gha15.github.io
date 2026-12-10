@@ -385,7 +385,7 @@ function home(c) {
     + feat('', '', '🔒 Encrypted Math Chat', 'Chat with friends, send equations and stickers, and get a notification when a friend writes. Messages are end-to-end encrypted: only you and your friend can read them.', '💬')
     + feat('/arcade/img/bg_sky.jpg', '/arcade/img/owl0.png', '🤝 Friends & points', 'Add friends, earn points, climb the leaderboard and share ideas with the club.')
     + feat('', '', '♿ Easy for everyone', 'Bigger text, high contrast, bigger buttons, dark mode and reduced motion, plus Arabic, French and Spanish.', '🧭')
-    + feat('/assets/posters/matrices.jpg', '', '✨ Matix AI', 'Stuck? Ask Matix AI. It shows its working step by step, and asks before it uses the internet.')
+    + feat('/assets/posters/matrices.jpg', '', '🆘 Need help?', 'Stuck in a lesson? A Need help? button drops in. Tap Help in steps for the method in words, not the answer.')
     + '</div></section>'
     + '<section class="sec"><h2>From counting to calculus</h2><p class="sub">A peek at the video course.</p><div class="strip">'
     + [['count_10', 'Grade 1 · Counting to 10'], ['times_6_7', 'Grade 4 · 6 and 7 times tables'], ['probability', 'Grade 7 · Probability'], ['slope', 'Grade 8 · Slope'], ['unit_circle', 'Grade 11 · The unit circle'], ['integral', 'Grade 12 · The integral'], ['matrices', 'College · Matrices']]
