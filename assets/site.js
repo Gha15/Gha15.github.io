@@ -387,7 +387,7 @@ function home(c) {
     + '</div></section>'
     + '<section class="sec"><h2>See the real app</h2><p class="sub">Screenshots from Matix on a phone.</p><div class="strip shots">'
     + [['home', 'Home'], ['level', 'Find your level'], ['answer', 'Every answer explained'], ['video', 'Full-screen video lessons']]
-      .map(function (p) { return '<figure><img loading="lazy" src="/assets/shots/' + p[0] + '.jpg" alt="' + esc(p[1]) + ' screen"><figcaption>' + esc(p[1]) + '</figcaption></figure>'; }).join('')
+      .map(function (p) { return '<figure><img loading="lazy" src="/assets/shots/' + p[0] + '.jpg?v=2" alt="' + esc(p[1]) + ' screen"><figcaption>' + esc(p[1]) + '</figcaption></figure>'; }).join('')
     + '</div></section>'
     + '<section class="sec"><h2>From counting to calculus</h2><p class="sub">A peek at the video course.</p><div class="strip">'
     + [['count_10', 'Grade 1 · Counting to 10'], ['times_6_7', 'Grade 4 · 6 and 7 times tables'], ['probability', 'Grade 7 · Probability'], ['slope', 'Grade 8 · Slope'], ['unit_circle', 'Grade 11 · The unit circle'], ['integral', 'Grade 12 · The integral'], ['matrices', 'College · Matrices']]
