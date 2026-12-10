@@ -374,7 +374,7 @@ function home(c) {
     + '<p class="lead">Find your level, then follow a real course: units, chapters and small lessons, with a game for every chapter, 103 one-minute videos made for phones, encrypted chat and friends. Made by and for the Matix math club.</p>'
     + storeButtons()
     + '</div>'
-    + '<div class="phone"><div class="scr shot"><img src="/assets/shots/home.jpg" alt="The Matix app Home screen"></div></div>'
+    + '<div class="phone"><div class="scr shot"><img src="/assets/shots/home.jpg?v=2" alt="The Matix app Home screen"></div></div>'
     + '</div></section>'
     + '<section class="sec"><h2>Everything in one app</h2><p class="sub">Free, made for students, and it works offline once installed.</p><div class="feats">'
     + feat('/assets/posters/fractions_intro.jpg', '', '🧭 A real math course', 'Start with Find your level. Then follow 4 units, chapters and 274 small steps: lessons, practice, a 20-second timer, Blitz rounds and chapter tests. Every answer says correct or incorrect.')
