@@ -374,7 +374,7 @@ function home(c) {
     + '<p class="lead">Find your level, then follow a real course: units, chapters and small lessons, with a game for every chapter, 103 one-minute videos made for phones, encrypted chat and friends. Made by and for the Matix math club.</p>'
     + storeButtons()
     + '</div>'
-    + '<div class="phone"><div class="scr shot"><img src="/assets/shots/home.jpg?v=2" alt="The Matix app Home screen"></div></div>'
+    + '<div class="phone"><div class="scr shot"><img src="/assets/shots/home.jpg?v=3" alt="The Matix app Home screen"></div></div>'
     + '</div></section>'
     + '<section class="sec"><h2>Everything in one app</h2><p class="sub">Free, made for students, and it works offline once installed.</p><div class="feats">'
     + feat('/assets/posters/fractions_intro.jpg', '', '🧭 A real math course', 'Start with Find your level. Then follow 4 units, chapters and 274 small steps: lessons, practice, a 20-second timer, Blitz rounds and chapter tests. Every answer says correct or incorrect.')
@@ -387,7 +387,7 @@ function home(c) {
     + '</div></section>'
     + '<section class="sec"><h2>See the real app</h2><p class="sub">Screenshots from Matix on a phone.</p><div class="strip shots">'
     + [['home', 'Home'], ['level', 'Find your level'], ['answer', 'Every answer explained'], ['video', 'Full-screen video lessons']]
-      .map(function (p) { return '<figure><img loading="lazy" src="/assets/shots/' + p[0] + '.jpg?v=2" alt="' + esc(p[1]) + ' screen"><figcaption>' + esc(p[1]) + '</figcaption></figure>'; }).join('')
+      .map(function (p) { return '<figure><img loading="lazy" src="/assets/shots/' + p[0] + '.jpg?v=3" alt="' + esc(p[1]) + ' screen"><figcaption>' + esc(p[1]) + '</figcaption></figure>'; }).join('')
     + '</div></section>'
     + '<section class="sec"><h2>From counting to calculus</h2><p class="sub">A peek at the video course.</p><div class="strip">'
     + [['count_10', 'Grade 1 · Counting to 10'], ['times_6_7', 'Grade 4 · 6 and 7 times tables'], ['probability', 'Grade 7 · Probability'], ['slope', 'Grade 8 · Slope'], ['unit_circle', 'Grade 11 · The unit circle'], ['integral', 'Grade 12 · The integral'], ['matrices', 'College · Matrices']]
