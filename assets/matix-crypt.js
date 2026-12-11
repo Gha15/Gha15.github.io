@@ -1,7 +1,15 @@
 /* =====================================================================
-   Matix data scrambler — "end to end" scrambling of passwords, emails and
-   Math Chat messages in Firebase.  The app scrambles on the way out and
-   unscrambles on the way in, so the database only ever holds scrambled text.
+   Matix data scrambler — scrambling (NOT encryption) of passwords, emails and
+   Math Chat message text in Firebase.  The app scrambles on the way out and
+   unscrambles on the way in, so the database holds scrambled text instead of
+   plain text.
+
+   This is not encryption and not end-to-end: the swap table below is public
+   (it ships in this file), so anyone who can read the database and this code
+   can unscramble everything.  It only keeps values from being readable at a
+   glance.  Real protection needs database rules (MAT-22) and, for Math Chat,
+   the ECDH + AES-GCM sealing in the app's js/matix-social.js.  Keep the mx2: format exactly
+   as it is: store apps 1.2.4 and older read it.
 
    It is ONE fixed character-swap table for the whole database
    (b -> z, . -> h, @ -> d ... style).  The scrambled text never contains
