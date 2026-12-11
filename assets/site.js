@@ -81,13 +81,15 @@ var PURPOSE = {
   change: { subject: 'Confirm your new Matix email', message: 'Use this code to confirm this new email address for your Matix account.' },
   test: { subject: 'Matix email test', message: 'Email sending works. This is a test code.' }
 };
+/* MAT-21: "purpose" (verify / reset / change / test) lets the EmailJS template use fixed text per purpose;
+   subject and message are still sent so the current template and store apps keep working. */
 function sendMail(to, user, code, purpose) {
   return loadCfg().then(function () {
     if (!emailReady()) throw new Error('noservice');
     var p = PURPOSE[purpose] || PURPOSE.verify;
     return fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ service_id: CFG.serviceId, template_id: CFG.templateId, user_id: CFG.publicKey,
-        template_params: { to_email: to, email: to, to_name: user, username: user, code: code, passcode: code, subject: p.subject, message: p.message, expires: String(CODE_MIN), app_name: 'Matix' } }) })
+        template_params: { purpose: PURPOSE[purpose] ? purpose : 'verify', to_email: to, email: to, to_name: user, username: user, code: code, passcode: code, subject: p.subject, message: p.message, expires: String(CODE_MIN), app_name: 'Matix' } }) })
       .then(function (r) { if (!r.ok) throw new Error('send ' + r.status); return true; });
   });
 }
