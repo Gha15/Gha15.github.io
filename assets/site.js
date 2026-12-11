@@ -160,7 +160,18 @@ function loadRole() {
 function setTeacher(on) {
   return Promise.all([fbPut('/teachers/' + enc(ME), on ? true : null, true), fbPatch('/members/' + enc(ME), { teacher: !!on })]).then(function () { TEACH = !!on; paintAuth(); });
 }
-function passOk(u, p) { return fbGet('/members/' + enc(u)).then(function (m) { return !!(m && m.password && m.password === p); }); }
+/* Passwords: the app (1.2.5) keeps passHash = SHA-256('matix:' + user + ':' + password) (mxPassHash in app.html, copied exactly).
+   Older app versions in the stores only read the plain "password" field, so when the website sets a password it writes BOTH:
+   the new hash (so the new app accepts it) and "password" (so older apps do). */
+function passHash(u, p) { return sha('matix:' + u + ':' + p); }
+function passFields(u, p, extra) { return passHash(u, p).then(function (h) { var o = { password: p, passHash: h }; for (var k in (extra || {})) o[k] = extra[k]; return o; }); }
+function passOk(u, p) {
+  return fbGet('/members/' + enc(u)).then(function (m) {
+    if (!m || !p) return false;
+    if (m.passHash) return passHash(u, p).then(function (h) { return h === m.passHash; });
+    return !!(m.password && m.password === p);
+  });
+}
 function signIn(id, pass) {
   id = String(id || '').trim();
   if (!id || !pass) return Promise.resolve('Enter your username (or email) and password.');
@@ -182,10 +193,11 @@ function join(rawU, email, pass, teacher, admin) {
     if (ex) return 'That username is taken.';
     return emailFree(email, u).then(function (free) {
       if (!free) return 'That email is already used by another account.';
-      var rec = { password: pass, joinedAt: Date.now(), testUser: true, email: email, emailVerified: false };
+      return passFields(u, pass, { joinedAt: Date.now(), testUser: true, email: email, emailVerified: false }).then(function (rec) {
       if (teacher || admin) rec.teacher = true;
       if (admin) rec.schoolAdmin = true;
-      return fbPut('/members/' + enc(u), rec).then(function () {
+      return fbPut('/members/' + enc(u), rec);
+      }).then(function () {
         fbPut('/profiles/' + enc(u), { displayName: u, bio: '', updatedAt: Date.now() }).catch(function () {});
         if (teacher || admin) { TEACH = true; fbPut('/teachers/' + enc(u), true, true).catch(function () {}); }
         if (admin) { ADMIN = true; fbPut('/school_admins/' + enc(u) + '/_', true, true).catch(function () {}); }
@@ -284,7 +296,7 @@ function showView(v, arg) {
       checkCode(arg.u, 'reset', $('aC').value).then(function (r) {
         if (!r.ok) { done(); er.textContent = codeErr(r); return; }
         var rev = Date.now();
-        return fbPatch('/members/' + enc(arg.u), { password: p1, emailVerified: true, passwordChangedAt: rev, sessionRev: rev }).then(function () {
+        return passFields(arg.u, p1, { emailVerified: true, passwordChangedAt: rev, sessionRev: rev }).then(function (rec) { return fbPatch('/members/' + enc(arg.u), rec); }).then(function () {
           showView('signin'); $('aU').value = arg.u; $('aP').focus(); toast('🔑 Password changed. Sign in with your new password.');
         });
       }).catch(function () { done(); er.textContent = 'Something went wrong. Try again.'; });
@@ -463,7 +475,7 @@ function account(c) {
         passOk(ME, $('acP').value).then(function (ok) {
           if (!ok) { er.textContent = 'Wrong password.'; return; }
           var rev = Date.now();
-          return fbPatch('/members/' + enc(ME), { password: n1, passwordChangedAt: rev, sessionRev: rev }).then(function () { toast('🔑 Password changed. Other devices were signed out.'); account(c); });
+          return passFields(ME, n1, { passwordChangedAt: rev, sessionRev: rev }).then(function (rec) { return fbPatch('/members/' + enc(ME), rec); }).then(function () { toast('🔑 Password changed. Other devices were signed out.'); account(c); });
         }).catch(function () { er.textContent = 'Something went wrong. Try again.'; });
       };
     };
@@ -747,7 +759,7 @@ function route() {
 }
 
 W.addEventListener('mxlang', function () { try { paintAuth(); } catch (e) {} });
-W.mxSite = { fbGet: fbGet, fbPut: fbPut, fbPatch: fbPatch, fbPost: fbPost, toast: toast, me: function () { return ME; }, isOwner: isOwner, isTeacher: isTeacher, isAdmin: isAdmin, deleteAccount: deleteAccount };
+W.mxSite = { passFields: passFields, fbGet: fbGet, fbPut: fbPut, fbPatch: fbPatch, fbPost: fbPost, toast: toast, me: function () { return ME; }, isOwner: isOwner, isTeacher: isTeacher, isAdmin: isAdmin, deleteAccount: deleteAccount };
 function boot() {
   wireModal();
   ME = getUser();

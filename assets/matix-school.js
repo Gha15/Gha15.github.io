@@ -156,7 +156,7 @@ function classPage(c, cid, made) {
         .catch(function () { $('mxsAddGo').disabled = false; er.textContent = T('Could not save. Check your connection.'); });
     };
     $('mxsC').querySelectorAll('[data-pw]').forEach(function (b) { b.onclick = function () { var u = b.dataset.pw, p = askPw(st[u] + ' (@' + u + ')'); if (!p) return;
-      S().fbPatch('/members/' + enc(u), { password: p, passwordChangedAt: Date.now(), sessionRev: Date.now() }).then(function () { showLogins([{ name: st[u], u: u, p: p }], x); }).catch(function () { toast('Could not save. Check your connection.', 'err'); }); }; });
+      S().passFields(u, p, { passwordChangedAt: Date.now(), sessionRev: Date.now() }).then(function (rec) { return S().fbPatch('/members/' + enc(u), rec); }).then(function () { showLogins([{ name: st[u], u: u, p: p }], x); }).catch(function () { toast('Could not save. Check your connection.', 'err'); }); }; });
     $('mxsC').querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { var u = b.dataset.rm; if (!confirm(T('Delete the account of') + ' ' + st[u] + ' (@' + u + ')? ' + T('Their homework results are deleted too.'))) return;
       b.disabled = true; deleteKid(u, cid).then(again, function () { b.disabled = false; toast('Could not delete. Check your connection.', 'err'); }); }; });
     $('mxsC').querySelectorAll('[data-delhw]').forEach(function (b) { b.onclick = function () { if (!confirm(T('Delete this homework and its results?'))) return; var h = b.dataset.delhw;
@@ -186,7 +186,7 @@ function makeKid(name, cid, x, pw) {
     return S().fbGet('/members/' + enc(u), true).then(function (ex) {
       if (ex) return tries < 6 ? attempt() : null;
       var p = pw || kidPass(), now = Date.now();
-      return S().fbPut('/members/' + enc(u), { password: p, joinedAt: now, student: true, testUser: true, displayName: name, school: x.school, cls: cid, madeBy: S().me() }).then(function () {
+      return S().passFields(u, p, { joinedAt: now, student: true, testUser: true, displayName: name, school: x.school, cls: cid, madeBy: S().me() }).then(function (rec) { return S().fbPut('/members/' + enc(u), rec); }).then(function () {
         return Promise.all([S().fbPut('/profiles/' + enc(u), { displayName: name, bio: '', updatedAt: now }),
           put('/student_of/' + enc(u), { cls: cid, school: x.school, teacher: x.teacher, name: name }), put('/classes/' + enc(cid) + '/students/' + enc(u), name)]);
       }).then(function () { return { name: name, u: u, p: p }; });
@@ -273,7 +273,7 @@ function schoolPage(c, sid, sc, made) {
     $('mxaB').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tpw || b.dataset.apw) { var pu = b.dataset.tpw || b.dataset.apw, np = askPw('@' + pu); if (!np) return;
-        S().fbPatch('/members/' + enc(pu), { password: np, passwordChangedAt: Date.now(), sessionRev: Date.now() }).then(function () { toast('🔑 @' + pu + ': ' + np); }, fail); }
+        S().passFields(pu, np, { passwordChangedAt: Date.now(), sessionRev: Date.now() }).then(function (rec) { return S().fbPatch('/members/' + enc(pu), rec); }).then(function () { toast('🔑 @' + pu + ': ' + np); }, fail); }
       else if (b.dataset.aout) { if (!confirm(T('Remove') + ' @' + b.dataset.aout + ' ' + T('as an administrator of this school? Their account stays.'))) return; put('/school_admins/' + enc(b.dataset.aout) + '/' + enc(sid), null).then(again, fail); }
       else if (b.dataset.out) { if (!confirm(T('Remove') + ' @' + b.dataset.out + ' ' + T('from the school? Their classes stay.'))) return; put('/teacher_school/' + enc(b.dataset.out) + '/' + enc(sid), null).then(again, fail); }
       else if (b.dataset.delt) { var u = b.dataset.delt, theirs = cids.filter(function (k) { return cls[k].teacher === u; });
@@ -293,7 +293,7 @@ function makeTeacher(name, sid, pw, isAdm) {
     return S().fbGet('/members/' + enc(u), true).then(function (ex) {
       if (ex) return tries < 6 ? attempt() : null;
       var p = pw || kidPass() + kidPass().slice(-2), now = Date.now();
-      return S().fbPut('/members/' + enc(u), { password: p, joinedAt: now, teacher: true, schoolAdmin: !!isAdm, testUser: true, displayName: name, school: sid, madeBy: S().me() }).then(function () {
+      return S().passFields(u, p, { joinedAt: now, teacher: true, schoolAdmin: !!isAdm, testUser: true, displayName: name, school: sid, madeBy: S().me() }).then(function (rec) { return S().fbPut('/members/' + enc(u), rec); }).then(function () {
         return Promise.all([S().fbPut('/profiles/' + enc(u), { displayName: name, bio: '', updatedAt: now }), put('/teachers/' + enc(u), true), put('/teacher_school/' + enc(u) + '/' + enc(sid), true)].concat(isAdm ? [put('/school_admins/' + enc(u) + '/' + enc(sid), true)] : []));
       }).then(function () { return { name: name, u: u, p: p }; });
     });

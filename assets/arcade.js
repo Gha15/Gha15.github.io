@@ -1902,7 +1902,7 @@ var TQUEST={id:'t_quest',icon:'🧭',name:'Topic Quest',thumb:'star.png',bg:'bg_
   down:function(g,x,y){var s=g.state;if(g.over)return;if(s.show){s.show=null;this.next(g);return;}var b=hitBtn(g,x,y);if(b)this.pick(g,String(b.v));},
   key:function(g,k){var s=g.state;if(s.show&&(k==='Enter'||k===' ')){s.show=null;this.next(g);return;}var b=keyBtn(g,k);if(b)this.pick(g,String(b.v));},
   finish:function(g){var s=g.state,hw=s.hw;g.over=true;g.paused=true;var u=who();
-    if(u)fbJ('/homework_done/'+encodeURIComponent(hw.cls)+'/'+encodeURIComponent(hw.hid)+'/'+encodeURIComponent(u),'PUT',{right:s.right,n:hw.n,at:Date.now()})['catch'](function(){});
+    if(u)fbJ('/homework_done/'+encodeURIComponent(hw.cls)+'/'+encodeURIComponent(hw.hid)+'/'+encodeURIComponent(u),'PUT',{right:s.right,n:hw.n,at:Date.now()}).then(function(){var b=D.getElementById('mxhw');if(b&&b.parentNode)fillHomework(b.parentNode);})['catch'](function(){});
     var end=$('mxgEnd');end.hidden=false;var stars=s.right===hw.n?3:s.right>=hw.n/2?2:1;
     end.innerHTML='<div class="mxg-card"><div class="mxg-big">'+'⭐'.repeat(stars)+'</div><h2>'+E(T('Homework done!'))+'</h2><p class="mxg-final">'+s.right+' / '+hw.n+'</p><p>'+E(T('Your teacher can see your score.'))+'</p>'
       +'<div class="mxg-btns"><button type="button" class="mxm-btn pri" id="mxgQuit">'+E(T('Back to my class'))+'</button></div></div>';
@@ -1934,7 +1934,7 @@ function openLesson(t,hw){closeLesson();var L=Math.min(t.lv[1],Math.max(t.lv[0],
 function fillHomework(c){var u=who(),box=c.querySelector('#mxhw');if(!u||!box)return;
   fbJ('/student_of/'+encodeURIComponent(u)).then(function(st){if(!st||!st.cls||!box.isConnected)return;
     return Promise.all([fbJ('/homework/'+encodeURIComponent(st.cls)),fbJ('/homework_done/'+encodeURIComponent(st.cls)),fbJ('/classes/'+encodeURIComponent(st.cls)+'/name')]).then(function(r){
-      var hw=r[0]||{},dn=r[1]||{},ids=Object.keys(hw).sort(function(a,b){return (hw[b].at||0)-(hw[a].at||0);});if(!box.isConnected)return;
+      var hw=r[0]||{},dn=r[1]||{},ids=Object.keys(hw).filter(function(h){return hw[h]&&LESSONS.some(function(l){return l.id===hw[h].topic;});}).sort(function(a,b){return (hw[b].at||0)-(hw[a].at||0);});if(!box.isConnected)return;
       box.innerHTML='<h2 class="mxr-h">📝 '+E(T('Homework from your teacher'))+(r[2]?' · '+E(r[2]):'')+'</h2>'
         +(ids.length?'<div class="mxr-grid mxb-grid">'+ids.map(function(h){var x=hw[h],t=LESSONS.filter(function(l){return l.id===x.topic;})[0],d=dn[h]&&dn[h][u];if(!t)return '';
           return '<button type="button" class="mxr-card mxb-card'+(d?' mxhw-done':'')+'" data-hw="'+E(h)+'"><span class="mxb-ic">'+(d?'✅':t.icon)+'</span><span class="mxr-tx"><b>'+E(lsnName(t))+'</b><small>'+x.n+' '+E(T('questions'))+(x.note?' · '+E(x.note):'')+'</small><em>'+(d?E(T('Done'))+': '+d.right+' / '+d.n:'@'+E(x.by||st.teacher||'')+' · '+E(T('to do')))+'</em></span></button>';}).join('')+'</div>'
