@@ -185,7 +185,10 @@ function setTeacher(on) {
    Older app versions in the stores only read the plain "password" field, so when the website sets a password it writes BOTH:
    the new hash (so the new app accepts it) and "password" (so older apps do). */
 function passHash(u, p) { return sha('matix:' + u + ':' + p); }
-function passFields(u, p, extra) { return passHash(u, p).then(function (h) { var o = { password: p, passHash: h }; for (var k in (extra || {})) o[k] = extra[k]; return o; }); }
+/* MAT-18: flip to false (one line) once sign-in moves to Firebase Auth and store app 1.2.4 is gone; then the plain
+   password is removed on the next password write (null deletes it on a PATCH and is skipped on a PUT). */
+var MX_KEEP_PLAIN_PASSWORD = true;
+function passFields(u, p, extra) { return passHash(u, p).then(function (h) { var o = { password: MX_KEEP_PLAIN_PASSWORD ? p : null, passHash: h }; for (var k in (extra || {})) o[k] = extra[k]; return o; }); }
 function passOk(u, p) {
   return fbGet('/members/' + enc(u)).then(function (m) {
     if (!m || !p) return false;
