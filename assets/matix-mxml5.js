@@ -357,16 +357,24 @@ var MXML5=(function(){
     L=Math.max(1,Math.min(3,L|0||1));
     var q=G[topic](L);q.lvl=L;q.t=topic;return q;
   }
-  /* pick a question not yet seen (by text) */
+  /* the "seen" key of a question: its text, with the two sides of a + or × put in order,
+     so (−4) + (−7) and (−7) + (−4) count as the same question */
+  function seenKey(q){
+    var t=String(q.q||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+    var m=t.match(/^(.*?)(\(?[\u2212-]?\d+(?:\.\d+)?\)?) ([+\u00D7]) (\(?[\u2212-]?\d+(?:\.\d+)?\)?)(\s*\?)?$/);
+    return m?m[1]+[m[2],m[4]].sort().join(' '+m[3]+' ')+(m[5]||''):t;
+  }
+  /* pick a question not yet seen */
   function makeFresh(topic,L,seen){
     var q,i=0;
-    do{q=make(topic,L);i++;}while(seen&&seen[q.q]&&i<12);
-    if(seen)seen[q.q]=1;
+    do{q=make(topic,L);i++;}while(seen&&seen[seenKey(q)]&&i<12);
+    if(seen)seen[seenKey(q)]=1;
     return q;
   }
   /* compare a typed or tapped answer with the right one */
   function parseNum(s){
-    s=String(s).trim().replace(/\u2212/g,'-').replace(/,/g,'.').replace(/\s+/g,'');
+    s=String(s).trim().replace(/\u2212/g,'-').replace(/\s+/g,'');
+    s=/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s.replace(/,/g,''):s.replace(/,/g,'.'); /* 1,000 is a thousand; 2,5 is 2.5 */
     var m=s.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/);
     if(m)return parseFloat(m[2])?parseFloat(m[1])/parseFloat(m[2]):NaN;
     if(/^-?\d*\.?\d+$/.test(s))return parseFloat(s);
@@ -375,6 +383,10 @@ var MXML5=(function(){
   function same(user,right){
     var u=String(user).trim().replace(/\u2212/g,'-').replace(/\s+/g,'').toLowerCase(),r=String(right).replace(/\u2212/g,'-').replace(/\s+/g,'').toLowerCase();
     if(u===r)return true;
+    /* if the right answer is a fraction in simplest form, an unsimplified one (4/8 for 1/2) is not accepted */
+    var fu=u.match(/^(-?\d+)\/(-?\d+)$/),fr0=r.match(/^(-?\d+)\/(-?\d+)$/);
+    function g2(x,y){x=Math.abs(x);y=Math.abs(y);while(y){var t=y;y=x%y;x=t;}return x;}
+    if(fu&&fr0&&g2(+fr0[1],+fr0[2])===1&&g2(+fu[1],+fu[2])>1)return false;
     var a=parseNum(u),b=parseNum(r);
     return !isNaN(a)&&!isNaN(b)&&Math.abs(a-b)<1e-6;
   }
