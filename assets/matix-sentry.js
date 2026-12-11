@@ -32,7 +32,7 @@ var DSN={
 function where(){
   try{
     var h=String(location.hostname||'').toLowerCase();
-    if(/(^|\.)matixthemathclub\.com$/.test(h)||h==='gha15.github.io')return 'web';
+    if(/(^|\.)matixthemathclub\.com$/.test(h)||h==='gha15.github.io'||h==='gha15-github-io.vercel.app')return 'web';
     if(W.webkit&&W.webkit.messageHandlers&&W.webkit.messageHandlers.matix)return 'apple';
     if(document.documentElement.classList.contains('mx-apple'))return 'apple';
     if(W.MatixAndroid)return 'android';
