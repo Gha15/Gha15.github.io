@@ -90,6 +90,7 @@ button{font-family:inherit}
 .cta{text-align:center;padding:56px 16px 70px;background:radial-gradient(600px 300px at 50% 0%,rgba(139,92,246,.3),transparent 70%)}
 .cta .stores{justify-content:center}
 .foot{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);color:var(--dim);font-size:.85rem}
+.mx-stats-opt{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.mx-stats-opt input{margin:0}.mx-stats-opt small{opacity:.8}
 
 /* ---------- modal ---------- */
 .modal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,4,10,.7)}

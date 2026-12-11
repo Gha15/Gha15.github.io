@@ -244,6 +244,8 @@ function addScore(n){G.score=Math.max(0,G.score+n);hud();if(n>0)G.pops.push({t:'
 function hurt(){G.lives--;hud();try{G.cv.classList.remove('shake');void G.cv.offsetWidth;G.cv.classList.add('shake');}catch(e){}if(navigator.vibrate)try{navigator.vibrate(60);}catch(e){}if(G.lives<=0)gameOver();}
 function gameOver(){
   if(!G||G.over)return;G.over=true;G.paused=true;
+  /* anonymous usage stats: only the game or lesson id and a grade band (matix-stats.js; does nothing where it is not loaded or is switched off) */
+  try{if(W.mxStats){if(TOPIC&&TOPIC.id)W.mxStats.lesson(TOPIC.id);else W.mxStats.game(G.def.id,G.L||level());}}catch(e){}
   if(G.def.versus){var wd=G.def,wn=G.winner;if(wn){CLS[wn]+=1;saveCls();}
     var endv=$('mxgEnd');endv.hidden=false;
     endv.innerHTML='<div class="mxg-card"><div class="mxg-big">\uD83C\uDFC6</div><h2>'+(wn?E(teamName(wn))+' '+E(T('wins!')):E(T('Game over')))+'</h2>'
