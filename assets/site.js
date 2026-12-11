@@ -9,7 +9,8 @@
    - Accounts are the app's accounts (same database, same password
      scrambling via matix-crypt.js, same email system):
        sign in with username OR email, create an account with an email,
-       6-digit email codes (verify, forgot password, change email),
+       6-digit email codes (verify, forgot password, change email; the app
+       sends 8-character codes since 1.2.5 and both are accepted here),
        sent with the club's EmailJS settings (/config/emailjs).
    - Signed in → top menu: Interactive games (at home / in class: pick the
      class (grade), two teams take turns), Download app,
@@ -103,15 +104,35 @@ function issueCode(u, purpose, to, extra) {
     });
   });
 }
+/* MAT-16: the app (1.2.5) writes v:2 records: an 8-character code (ABCD-EFGH, no look-alike characters) stored as
+   PBKDF2-SHA256 with a random salt in h2. The website still issues the old 6-digit records (h) so store apps 1.2.4
+   and older can read a code the website sent; checkCode accepts both. */
+var CODE_ABC_RE = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$/;
+function normCode(c) { return String(c || '').toUpperCase().replace(/[\s\-\u2010-\u2015]/g, ''); }
+function unhex(h) { var a = new Uint8Array((h || '').length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
+function codeHash2(code, u, purpose, saltHex, iter) {
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(code + ':' + u + ':' + purpose), 'PBKDF2', false, ['deriveBits'])
+    .then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unhex(saltHex), iterations: iter || 150000 }, k, 256); })
+    .then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+}
+function codeMatches(c, u, purpose, code) {
+  if (c.v === 2 && c.salt && c.h2) {
+    var k = normCode(code);
+    if (!CODE_ABC_RE.test(k)) return Promise.resolve(false);
+    return codeHash2(k, u, purpose, c.salt, c.it).then(function (h) { return h === c.h2; });
+  }
+  var d = String(code || '').replace(/\D/g, '');
+  if (!c.h || d.length !== 6) return Promise.resolve(false);
+  return sha(d + ':' + u + ':' + purpose).then(function (h) { return h === c.h; });
+}
 function checkCode(u, purpose, code) {
   var path = '/authCodes/' + enc(u);
-  code = String(code || '').replace(/\D/g, '');
   return fbGet(path).then(function (c) {
     if (!c || c.purpose !== purpose) return { err: 'none' };
     if (Date.now() > c.exp) return fbDel(path).then(function () { return { err: 'expired' }; });
     if ((c.tries || 0) >= MAX_TRIES) return { err: 'locked' };
-    return sha(code + ':' + u + ':' + purpose).then(function (h) {
-      if (code.length !== 6 || h !== c.h) return fbPatch(path, { tries: (c.tries || 0) + 1 }).then(function () { return { err: 'wrong', left: MAX_TRIES - (c.tries || 0) - 1 }; });
+    return codeMatches(c, u, purpose, code).then(function (ok) {
+      if (!ok) return fbPatch(path, { tries: (c.tries || 0) + 1 }).then(function () { return { err: 'wrong', left: MAX_TRIES - (c.tries || 0) - 1 }; });
       return fbDel(path).then(function () { return { ok: true, rec: c }; });
     });
   });
@@ -212,7 +233,7 @@ var lastFocus = null, KEEP = true;
 function openAuth(view, arg) { lastFocus = D.activeElement; $('authModal').hidden = false; showView(view || 'signin', arg); }
 function closeAuth() { $('authModal').hidden = true; if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {} }
 function fld(label, id, type, ac, ph) { return '<label>' + esc(label) + '<input id="' + id + '" type="' + (type || 'text') + '"' + (ac ? ' autocomplete="' + ac + '"' : '') + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (type === 'text' || !type ? ' autocapitalize="none" spellcheck="false"' : '') + '></label>'; }
-function codeFld(id) { return '<label>6-digit code<input id="' + id + '" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></label>'; }
+function codeFld(id) { return '<label>6-digit code<input id="' + id + '" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="11" placeholder="••••••"></label>'; }
 function showView(v, arg) {
   var b = $('authBody'), h = '';
   if (v === 'signin') {
