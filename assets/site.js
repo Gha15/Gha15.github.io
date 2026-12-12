@@ -417,6 +417,8 @@ function home(c) {
     + '</div>'
     + '<div class="phone"><div class="scr shot"><img src="/assets/shots/home.jpg?v=3" alt="The Matix app Home screen"></div></div>'
     + '</div></section>'
+    + '<section class="sec adsec" id="ad"><h2>Matix in 45 seconds</h2><p class="sub">Turn the sound on for a quick tour of the app.</p>'
+    + '<div class="adbox"><video id="mxAd" controls playsinline preload="none"></video></div></section>'
     + '<section class="sec"><h2>Everything in one app</h2><p class="sub">Free, made for students, and it works offline once installed.</p><div class="feats">'
     + feat('/assets/posters/fractions_intro.jpg', '', '🧭 A real math course', 'Start with Find your level. Then follow 4 units, chapters and 274 small steps: lessons, practice, a 20-second timer, Blitz rounds and chapter tests. Every answer says correct or incorrect.')
     + feat('/arcade/img/bg_space.jpg', '/arcade/img/ship.png', '🎮 A game for every chapter', 'Banana Catch, Pizza Maker, Cash Register, Thermometer, Path Runner, Balance Scale, Grid Builder, Lava Jump and Asteroid Blaster, each made for its topic.')
@@ -435,6 +437,28 @@ function home(c) {
       .map(function (p) { return '<figure><img loading="lazy" src="/assets/posters/' + p[0] + '.jpg" alt="' + esc(p[1]) + ' lesson"><figcaption>' + esc(p[1]) + '</figcaption></figure>'; }).join('')
     + '</div></section>'
     + '<section class="cta"><h2>Get Matix</h2><p class="sub" style="margin:0 auto">Install it and start with any grade.</p>' + storeButtons() + '</section>';
+  adVideo();
+}
+/* the 45-second ad: one video per screen shape (phone, tablet, foldable, laptop) */
+function adVideo() {
+  var v = $('mxAd'); if (!v) return;
+  var cur = '';
+  function pick() {
+    var r = W.innerWidth / W.innerHeight;
+    return r < 0.7 ? ['phone-9x16', '9/16'] : r < 0.9 ? ['tablet-portrait-3x4', '3/4'] : r < 1.15 ? ['foldable-1x1', '1/1'] : r < 1.5 ? ['tablet-landscape-4x3', '4/3'] : ['laptop-16x9', '16/9'];
+  }
+  function load() {
+    if (!D.body.contains(v)) { W.removeEventListener('resize', onR); return; }
+    var p = pick(); if (p[0] === cur) return;
+    var t = v.currentTime || 0, playing = !v.paused; cur = p[0];
+    v.parentNode.style.setProperty('--ar', p[1]);
+    v.poster = '/assets/ad/matix-ad-' + p[0] + '.jpg';
+    v.src = '/assets/ad/matix-ad-' + p[0] + '.mp4?v=1';
+    if (t || playing) v.addEventListener('loadedmetadata', function f() { v.removeEventListener('loadedmetadata', f); if (t) v.currentTime = t; if (playing) v.play().catch(function () {}); });
+  }
+  var tm; function onR() { clearTimeout(tm); tm = setTimeout(load, 300); }
+  W.addEventListener('resize', onR);
+  load();
 }
 function feat(bg, img, title, text, emoji) {
   return '<article class="feat"><div class="art" style="' + (bg ? 'background-image:url(' + bg + ')' : 'background:linear-gradient(135deg,#3b2a8a,#121326)') + '">'
