@@ -418,7 +418,8 @@ function home(c) {
     + '<div class="phone"><div class="scr shot"><img src="/assets/shots/home.jpg?v=3" alt="The Matix app Home screen"></div></div>'
     + '</div></section>'
     + '<section class="sec adsec" id="ad"><h2>Matix in 45 seconds</h2><p class="sub">Turn the sound on for a quick tour of the app.</p>'
-    + '<div class="adbox"><video id="mxAd" controls playsinline preload="none"></video></div></section>'
+    + '<div class="adbox"><video id="mxAd" controls playsinline preload="none"></video></div>'
+    + '<p class="adlink"><a class="btn ghost" href="/video/">▶️ Watch the video on its own page</a></p></section>'
     + '<section class="sec"><h2>Everything in one app</h2><p class="sub">Free, made for students, and it works offline once installed.</p><div class="feats">'
     + feat('/assets/posters/fractions_intro.jpg', '', '🧭 A real math course', 'Start with Find your level. Then follow 4 units, chapters and 274 small steps: lessons, practice, a 20-second timer, Blitz rounds and chapter tests. Every answer says correct or incorrect.')
     + feat('/arcade/img/bg_space.jpg', '/arcade/img/ship.png', '🎮 A game for every chapter', 'Banana Catch, Pizza Maker, Cash Register, Thermometer, Path Runner, Balance Scale, Grid Builder, Lava Jump and Asteroid Blaster, each made for its topic.')

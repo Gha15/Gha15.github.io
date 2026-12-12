@@ -1,8 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
     <loc>https://www.matixthemathclub.com/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://www.matixthemathclub.com/video/</loc>
+    <lastmod>2026-12-12</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://www.matixthemathclub.com/assets/ad/matix-ad-phone-9x16.jpg</video:thumbnail_loc>
+      <video:title>Matix in 45 seconds</video:title>
+      <video:description>A quick video tour of Matix the Math Club, the free math app with a real course from Grade 1 to college, one-minute video lessons, math games, encrypted chat and friends.</video:description>
+      <video:content_loc>https://www.matixthemathclub.com/assets/ad/matix-ad-phone-9x16.mp4?v=1</video:content_loc>
+      <video:duration>45</video:duration>
+      <video:publication_date>2026-12-12T14:10:54+00:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
   </url>
   <url>
     <loc>https://www.matixthemathclub.com/privacy/</loc>
