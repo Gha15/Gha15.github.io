@@ -1340,7 +1340,7 @@ function gName(g,L){if(g.classOnly&&!g.topicOnly&&!g.board){var w=classWorld(g,L
 /* ---------- best scores sync between the app and the website (signed-in players) ---------- */
 function who(){return W.ME||W.mxUser||null;}
 function fbBase(){return W.FB||'https://matix-1d538-default-rtdb.firebaseio.com';}
-function fbJ(p,m,d){var o={method:m||'GET'};if(d!==undefined){o.headers={'Content-Type':'application/json'};o.body=JSON.stringify(d);}return fetch(fbBase()+p+'.json',o).then(function(r){return r.json();});}
+function fbJ(p,m,d){var o={method:m||'GET'};if(d!==undefined){o.headers={'Content-Type':'application/json'};o.body=JSON.stringify(d);}return (window.mxDbUrl?window.mxDbUrl(fbBase()+p+'.json'):Promise.resolve(fbBase()+p+'.json')).then(function(u){return fetch(u,o);}).then(function(r){return r.json();});}
 function gkey(id){return encodeURIComponent(String(id).replace(/[.#$\[\]\/]/g,'_'));}
 function pushBest(id,score){var u=who();if(!u||!(score>0))return;var k=encodeURIComponent(u),g=gkey(id);
   fbJ('/arcade/best/'+k+'/'+g).then(function(cur){if(!(+cur>=score)){fbJ('/arcade/best/'+k+'/'+g,'PUT',score);fbJ('/arcade/top/'+g+'/'+k,'PUT',score);}})['catch'](function(){});}

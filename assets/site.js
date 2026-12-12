@@ -216,7 +216,7 @@ function join(rawU, email, pass, teacher, admin) {
   var u = normU(rawU); email = normE(email);
   if (u.length < 2) return Promise.resolve('Pick a username with at least 2 letters or numbers.');
   if (!validEmail(email)) return Promise.resolve('Enter a real email address.');
-  if (!pass || pass.length < 4) return Promise.resolve('Use a password with at least 4 characters.');
+  if (!pass || pass.length < 6) return Promise.resolve('Use a password with at least 6 characters.'); /* MAT-22: Firebase Auth needs 6 */
   if (RESERVED_MEMBERS[u]) return Promise.resolve('That username is taken.');
   return fbGet('/members/' + enc(u), true).then(function (ex) {
     if (ex) return 'That username is taken.';
@@ -320,7 +320,7 @@ function showView(v, arg) {
       }).catch(function (x) { done(); er.textContent = sendErr(x); });
     } else if (v === 'reset') {
       var p1 = $('aP').value, p2 = $('aP2').value;
-      if (!p1 || p1.length < 4) { done(); er.textContent = 'Password too short (min 4).'; return; }
+      if (!p1 || p1.length < 6) { done(); er.textContent = 'Password too short (min 6).'; return; }
       if (p1 !== p2) { done(); er.textContent = 'The two passwords are different.'; return; }
       checkCode(arg.u, 'reset', $('aC').value).then(function (r) {
         if (!r.ok) { done(); er.textContent = codeErr(r); return; }
@@ -499,7 +499,7 @@ function account(c) {
       $('acF').onsubmit = function (e) {
         e.preventDefault(); er.textContent = '';
         var n1 = $('acN').value, n2 = $('acN2').value;
-        if (!n1 || n1.length < 4) { er.textContent = 'Password too short (min 4).'; return; }
+        if (!n1 || n1.length < 6) { er.textContent = 'Password too short (min 6).'; return; }
         if (n1 !== n2) { er.textContent = 'The two passwords are different.'; return; }
         passOk(ME, $('acP').value).then(function (ok) {
           if (!ok) { er.textContent = 'Wrong password.'; return; }

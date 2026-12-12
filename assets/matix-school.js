@@ -36,12 +36,13 @@ function topicName(id) { var t = lessons().filter(function (x) { return x.id ===
 function cnt(o) { return Object.keys(o || {}).length; }
 function schoolCode() { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s2 = ''; for (var i = 0; i < 6; i++) s2 += a[Math.floor(Math.random() * a.length)]; return s2; }
 var WORDS = ['cat', 'sun', 'owl', 'fox', 'star', 'moon', 'tree', 'bee', 'frog', 'kite', 'leaf', 'cake', 'ship', 'fish', 'bear', 'lion'];
-function kidPass() { return WORDS[Math.floor(Math.random() * WORDS.length)] + (10 + Math.floor(Math.random() * 90)); }
+/* MAT-22: word + 3 digits, so every made password has at least 6 characters (Firebase Auth's minimum) */
+function kidPass() { return WORDS[Math.floor(Math.random() * WORDS.length)] + (100 + Math.floor(Math.random() * 900)); }
 /* "Name" or "Name, password" (comma, semicolon or tab) per line -> [{name, pw}] */
 function parseLines(txt, max) {
   return String(txt || '').split('\n').map(function (l) { var a = l.split(/\t|;|,/), n = (a[0] || '').trim(), pw = (a.slice(1).join(',') || '').trim(); return n ? { name: n.slice(0, 40), pw: pw } : null; }).filter(Boolean).slice(0, max);
 }
-function badPw(rows) { return rows.filter(function (r) { return r.pw && (r.pw.length < 4 || r.pw.length > 40); })[0]; }
+function badPw(rows) { return rows.filter(function (r) { return r.pw && (r.pw.length < 6 || r.pw.length > 40); })[0]; }
 var XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', xlsxP = null;
 function loadXlsx() { if (W.XLSX) return Promise.resolve(W.XLSX); return xlsxP || (xlsxP = new Promise(function (ok, no) { var sc = D.createElement('script'); sc.src = XLSX_URL; sc.onload = function () { ok(W.XLSX); }; sc.onerror = function () { xlsxP = null; no(); }; D.head.appendChild(sc); })); }
 /* read the first sheet of an Excel or CSV file: column A = name, column B = password (optional). A header row is skipped. */
@@ -68,7 +69,7 @@ function wireUpload(id, ta, er) {
       .catch(function () { er.textContent = T('Could not read that file. Save it as .xlsx or .csv and try again.'); }).then(function () { f.value = ''; });
   };
 }
-function askPw(who) { var p = prompt(T('New password for') + ' ' + who + ' (' + T('at least 4 characters') + ')', kidPass()); if (p == null) return null; p = p.trim(); if (p.length < 4 || p.length > 40) { toast('Use a password with at least 4 characters.', 'err'); return null; } return p; }
+function askPw(who) { var p = prompt(T('New password for') + ' ' + who + ' (' + T('at least 6 characters') + ')', kidPass()); if (p == null) return null; p = p.trim(); if (p.length < 6 || p.length > 40) { toast('Use a password with at least 6 characters.', 'err'); return null; } return p; }
 function normU(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9_]/g, '').slice(0, 20); }
 
 /* ---------------- teacher: my classes ---------------- */
@@ -148,7 +149,7 @@ function classPage(c, cid, made) {
       e.preventDefault(); var er = $('mxsAE'); er.textContent = '';
       var kids = parseLines($('mxsKids').value, 200), bad = badPw(kids);
       if (!kids.length) { er.textContent = T('Type at least one first name.'); return; }
-      if (bad) { er.textContent = bad.name + ': ' + T('a password needs 4 to 40 characters.'); return; }
+      if (bad) { er.textContent = bad.name + ': ' + T('a password needs 6 to 40 characters.'); return; }
       $('mxsAddGo').disabled = true;
       var made = [];
       kids.reduce(function (p, name) { return p.then(function () { return makeKid(name.name, cid, x, name.pw).then(function (r) { if (r) made.push(r); }); }); }, Promise.resolve())
@@ -259,14 +260,14 @@ function schoolPage(c, sid, sc, made) {
     $('mxaT').onsubmit = function (e) {
       e.preventDefault(); var names = parseLines($('mxaTN').value, 100), bad = badPw(names);
       if (!names.length) { $('mxaTE').textContent = T('Type at least one name.'); return; }
-      if (bad) { $('mxaTE').textContent = bad.name + ': ' + T('a password needs 4 to 40 characters.'); return; } $('mxaTGo').disabled = true; var made = [];
+      if (bad) { $('mxaTE').textContent = bad.name + ': ' + T('a password needs 6 to 40 characters.'); return; } $('mxaTGo').disabled = true; var made = [];
       names.reduce(function (pr, n) { return pr.then(function () { return makeTeacher(n.name, sid, n.pw).then(function (x) { if (x) made.push(x); }); }); }, Promise.resolve())
         .then(function () { toast('🍎 ' + made.length + ' ' + T('accounts made')); schoolPage(c, sid, sc, made); }, fail);
     };
     $('mxaA').onsubmit = function (e) {
       e.preventDefault(); var names = parseLines($('mxaAN').value, 20), bad = badPw(names);
       if (!names.length) { $('mxaAE').textContent = T('Type at least one name.'); return; }
-      if (bad) { $('mxaAE').textContent = bad.name + ': ' + T('a password needs 4 to 40 characters.'); return; } $('mxaAGo').disabled = true; var made = []; made.admins = true;
+      if (bad) { $('mxaAE').textContent = bad.name + ': ' + T('a password needs 6 to 40 characters.'); return; } $('mxaAGo').disabled = true; var made = []; made.admins = true;
       names.reduce(function (pr, n) { return pr.then(function () { return makeTeacher(n.name, sid, n.pw, true).then(function (x) { if (x) made.push(x); }); }); }, Promise.resolve())
         .then(function () { toast('🏫 ' + made.length + ' ' + T('accounts made')); schoolPage(c, sid, sc, made); }, fail);
     };
@@ -364,8 +365,8 @@ if (W.trAdd) W.trAdd({
 if (W.trAdd) W.trAdd({
   'Upload an Excel sheet': 'Importer une feuille Excel', 'Column A: name. Column B: password (optional; left empty, Matix makes one).': 'Colonne A : nom. Colonne B : mot de passe (facultatif ; s’il est vide, Matix en crée un).',
   'No names found in the first sheet.': 'Aucun nom trouvé dans la première feuille.', 'names read. Check them, then make the accounts.': 'noms lus. Vérifie-les, puis crée les comptes.',
-  'Could not read that file. Save it as .xlsx or .csv and try again.': 'Impossible de lire ce fichier. Enregistre-le en .xlsx ou .csv et réessaie.', 'New password for': 'Nouveau mot de passe pour', 'at least 4 characters': 'au moins 4 caractères',
-  'Use a password with at least 4 characters.': 'Utilise un mot de passe d’au moins 4 caractères.', 'a password needs 4 to 40 characters.': 'un mot de passe doit avoir entre 4 et 40 caractères.',
+  'Could not read that file. Save it as .xlsx or .csv and try again.': 'Impossible de lire ce fichier. Enregistre-le en .xlsx ou .csv et réessaie.', 'New password for': 'Nouveau mot de passe pour', 'at least 6 characters': 'au moins 6 caractères',
+  'Use a password with at least 6 characters.': 'Utilise un mot de passe d’au moins 6 caractères.', 'a password needs 6 to 40 characters.': 'un mot de passe doit avoir entre 6 et 40 caractères.',
   'Add students: one first name per line. To pick a password, add it after a comma.': 'Ajouter des élèves : un prénom par ligne. Pour choisir un mot de passe, ajoute-le après une virgule.',
   'Add teachers: one name per line. To pick a password, add it after a comma.': 'Ajouter des enseignants : un nom par ligne. Pour choisir un mot de passe, ajoute-le après une virgule.',
   'Add administrators: one name per line. To pick a password, add it after a comma.': 'Ajouter des administrateurs : un nom par ligne. Pour choisir un mot de passe, ajoute-le après une virgule.',
