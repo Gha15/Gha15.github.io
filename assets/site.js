@@ -35,6 +35,8 @@ W.FB = FB; /* the arcade uses it to sync best scores */
 var PLAY_TEST_DEFAULT = 'https://play.google.com/apps/testing/com.matixmathclubappandroid.app';
 var PLAY = 'https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app';
 var OWNERS = ['ghadi', 'yara', 'marwan']; /* forever owners: always owners, can never be removed or deleted */
+/* names kept for the built-in accounts (same list as RESERVED_MEMBERS in the app). Names only: no password or hash lives in code. */
+var RESERVED_MEMBERS = { ghadi: 1, dahlia: 1, yara: 1, jad: 1, marwan: 1, mak: 1, hicham: 1 };
 var CODE_MIN = 15, MAX_TRIES = 5, RESEND_MS = 45000;
 function $(id) { return D.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -215,6 +217,7 @@ function join(rawU, email, pass, teacher, admin) {
   if (u.length < 2) return Promise.resolve('Pick a username with at least 2 letters or numbers.');
   if (!validEmail(email)) return Promise.resolve('Enter a real email address.');
   if (!pass || pass.length < 4) return Promise.resolve('Use a password with at least 4 characters.');
+  if (RESERVED_MEMBERS[u]) return Promise.resolve('That username is taken.');
   return fbGet('/members/' + enc(u), true).then(function (ex) {
     if (ex) return 'That username is taken.';
     return emailFree(email, u).then(function (free) {
