@@ -80,7 +80,10 @@ function band(L){
   if(!(L>=1&&L<=13))return null;
   return L>=13?'college':L<=2?'1-2':L<=4?'3-4':L<=6?'5-6':L<=8?'7-8':L<=10?'9-10':'11-12';
 }
-var DROP=['$current_url','$host','$pathname','$referrer','$referring_domain','$raw_user_agent',
+/* $raw_user_agent and $host are NOT dropped: cookieless mode needs them (with the IP) to make the
+   daily anonymous hash, and PostHog drops the event without them. PostHog does not store the IP
+   or user agent of cookieless events. */
+var DROP=['$current_url','$pathname','$referrer','$referring_domain',
   '$browser_language','$browser_language_prefix','$timezone','$timezone_offset',
   '$screen_height','$screen_width','$viewport_height','$viewport_width','$window_id','$pageview_id',
   '$prev_pageview_pathname','$prev_pageview_id','$search_engine','$ip','title','$title',
