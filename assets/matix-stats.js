@@ -31,7 +31,7 @@ if(W.mxStats)return;
 
 var KEY='phc_uW9cFRcjpGrJMHege6S2uRkjTf8QhUkzTjgYT39ASJvY';
 var HOST='https://eu.i.posthog.com';
-var APP_VERSION='1.2.5';
+var APP_VERSION=(W.MX_VERSION&&W.MX_VERSION.name)||'unknown'; /* from matix-version.js (MAT-31) */
 var PREF='matix_stats';
 var EVENTS={screen_opened:1,game_finished:1,lesson_finished:1};
 

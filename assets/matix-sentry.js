@@ -23,7 +23,7 @@ var S=W.Sentry;
 if(!S||typeof S.init!=='function'||W.__mxSentry)return;
 W.__mxSentry=true;
 
-var RELEASE='matix@1.2.5+35';
+var RELEASE=(W.MX_VERSION&&W.MX_VERSION.release)||'matix@unknown'; /* from matix-version.js (MAT-31) */
 var DSN={
   android:'https://e69210ea1ed5fc1e04f403665d1a41dc@o4512582216515584.ingest.de.sentry.io/4512582281527376',
   apple:'https://95fe6cfc8c4fd98c73cc680df688a8c0@o4512582216515584.ingest.de.sentry.io/4512582281658448',
