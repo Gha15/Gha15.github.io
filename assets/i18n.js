@@ -17,7 +17,7 @@ var lang=(function(){var v=ls('mx_lang');if(v==='fr'||v==='en')return v;try{if(/
 var FRG=[null,'CP','CE1','CE2','CM1','CM2','6ème','5ème','4ème','3ème','Seconde','Première','Terminale'];
 var FR={
 /* ---- site ---- */
-'Skip to content':'Passer au contenu','Interactive games':'Jeux interactifs','Download app':'Télécharger l’app','Privacy':'Confidentialité','Close':'Fermer','Main':'Principal',
+'Skip to content':'Passer au contenu','Interactive games':'Jeux interactifs','Download app':'Télécharger l’app','Privacy':'Confidentialité','About & Privacy':'À propos et confidentialité','Close':'Fermer','Main':'Principal',
 'Sign in':'Se connecter','Sign out':'Se déconnecter','My account':'Mon compte','Owner':'Propriétaire','Loading…':'Chargement…','Later':'Plus tard','Save':'Enregistrer','Confirm':'Confirmer',
 'Sign in to Matix':'Connexion à Matix','Use your username or email, and the same password as the app.':'Utilise ton nom d’utilisateur ou ton e-mail, et le même mot de passe que dans l’app.',
 'Username or email':'Nom d’utilisateur ou e-mail','Username':'Nom d’utilisateur','Email':'E-mail','Password':'Mot de passe','New password':'Nouveau mot de passe','Repeat new password':'Répète le nouveau mot de passe','Current password':'Mot de passe actuel','New email':'Nouvel e-mail',

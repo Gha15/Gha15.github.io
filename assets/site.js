@@ -246,7 +246,7 @@ function showView(v, arg) {
       + fld('Username or email', 'aU', 'text', 'username') + fld('Password', 'aP', 'password', 'current-password')
       + '<label class="check"><input type="checkbox" id="aK"' + (KEEP ? ' checked' : '') + '> Keep me signed in on this device</label>'
       + '<div class="err" id="aE" role="alert"></div><button class="btn pri wide" id="aGo">Sign in</button></form>'
-      + '<p class="legal">By signing in or creating an account you agree to our <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>'
+      + '<p class="legal">By signing in or creating an account you agree to our <a href="/privacy/#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>'
       + '<p class="swap"><button type="button" class="link" id="aForgot">Forgot your password?</button></p>'
       + '<p class="swap">New to Matix? <button type="button" class="link" id="aJoin">Create an account</button></p>'
       + '<p class="swap"><button type="button" class="btn ghost" id="aKid">🎒 I’m a student</button></p>';
@@ -263,7 +263,7 @@ function showView(v, arg) {
       + '<label class="check teach"><input type="checkbox" id="aA"> 🏫 I’m a school administrator (I make the school and add its teachers)</label>'
       + '<label class="check"><input type="checkbox" id="aK"' + (KEEP ? ' checked' : '') + '> Keep me signed in on this device</label>'
       + '<div class="err" id="aE" role="alert"></div><button class="btn pri wide" id="aGo">Create account</button></form>'
-      + '<p class="legal">By signing in or creating an account you agree to our <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>'
+      + '<p class="legal">By signing in or creating an account you agree to our <a href="/privacy/#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>'
       + '<p class="swap">Already have an account? <button type="button" class="link" id="aIn">Sign in</button></p>';
   } else if (v === 'verify') {
     h = '<h2 id="authTitle">📬 Check your email</h2><p class="sub">We sent a 6-digit code to <b>' + esc(maskEmail(arg.email)) + '</b>. It works for 15 minutes.</p><form id="af">'
