@@ -70,7 +70,7 @@ function emailKey(e) { return sha('matix-email:' + normE(e)); }
 function newCode() { var a = new Uint32Array(1); crypto.getRandomValues(a); return String(a[0] % 1000000).padStart(6, '0'); }
 var CFG = null;
 function loadCfg(force) {
-  if (CFG && !force) return Promise.resolve(CFG);
+  if (CFG && !force && emailReady()) return Promise.resolve(CFG); /* "off" is never remembered */
   return fbGet('/config/emailjs', true).then(function (v) { v = v || {}; CFG = { serviceId: v.serviceId || '', templateId: v.templateId || '', publicKey: v.publicKey || '' }; return CFG; })
     .catch(function () { CFG = CFG || {}; return CFG; });
 }
@@ -80,9 +80,10 @@ var PURPOSE = {
   reset: { subject: 'Reset your Matix password', message: 'Use this code to reset your Matix password. If you did not ask for this, you can ignore this email.' },
   change: { subject: 'Confirm your new Matix email', message: 'Use this code to confirm this new email address for your Matix account.' },
   signin: { subject: 'Your Matix sign-in code', message: 'Use this code for two-step sign-in on Matix. If you did not try to sign in, ignore this email and change your password.' },
+  alias: { subject: 'Confirm your Matix backup email', message: 'Use this code to add this address as the backup email of your Matix account.' },
   test: { subject: 'Matix email test', message: 'Email sending works. This is a test code.' }
 };
-/* MAT-21: "purpose" (verify / reset / change / signin / test) lets the EmailJS template use fixed text per purpose;
+/* MAT-21: "purpose" (verify / reset / change / signin / alias / test) lets the EmailJS template use fixed text per purpose;
    subject and message are still sent so the current template and store apps keep working. */
 function sendMail(to, user, code, purpose) {
   return loadCfg().then(function () {
@@ -100,7 +101,7 @@ function issueCode(u, purpose, to, extra) {
     if (cur && cur.purpose === purpose && cur.sentAt && Date.now() - cur.sentAt < RESEND_MS && (!extra || !extra.email || cur.email === extra.email))
       throw new Error('wait:' + Math.ceil((RESEND_MS - (Date.now() - cur.sentAt)) / 1000));
     /* MAT-33: no old app can use a sign-in code, so it gets the stronger v:2 record (8 characters, PBKDF2) the app writes */
-    var v2 = purpose === 'signin', code = v2 ? newCode8() : newCode(), salt = v2 ? randHex() : '';
+    var v2 = purpose === 'signin' || purpose === 'alias', code = v2 ? newCode8() : newCode(), salt = v2 ? randHex() : '';
     return (v2 ? codeHash2(normCode(code), u, purpose, salt) : sha(code + ':' + u + ':' + purpose)).then(function (h) {
       var rec = { purpose: purpose, exp: Date.now() + CODE_MIN * 60000, sentAt: Date.now(), tries: 0 };
       if (v2) { rec.v = 2; rec.salt = salt; rec.it = 150000; rec.h2 = h; } else rec.h = h;
@@ -149,17 +150,44 @@ function sendErr(e) {
   if (m === 'noservice') return 'Email sending is not set up yet. Ask the owner.';
   return 'Could not send the email. Check your connection and try again.';
 }
-function lookupEmail(e) { return emailKey(e).then(function (k) { return fbGet('/emailIndex/' + k, true); }).then(function (u) { return typeof u === 'string' ? u : null; }); }
-function emailFree(e, u) { return lookupEmail(e).then(function (o) { return !o || o === u; }); }
-function attachEmail(u, e) {
+/* One email can be on many accounts (the same data as the app):
+   /emailIndex/<hash> = one username (store apps 1.2.5 and older read only this: the first account that verified the email).
+   /emailAccounts/<hash>/<user> = true: every account with this email, as main or as backup email. */
+async function emailUsers(e) {
+  var k = await emailKey(e);
+  var r = await Promise.all([fbGet('/emailIndex/' + k, true), fbGet('/emailAccounts/' + k, true).catch(function () { return null; })]);
+  var o = typeof r[0] === 'string' ? [r[0]] : [];
+  Object.keys(r[1] || {}).forEach(function (u) { if (r[1][u] && o.indexOf(u) < 0) o.push(u); });
+  return o.slice(0, 40);
+}
+async function linkEmail(u, e) {
+  var k = await emailKey(e), v = {}; v[u] = true;
+  if (typeof await fbGet('/emailIndex/' + k, true) !== 'string') await fbPut('/emailIndex/' + k, u, true);
+  try { await fbPatch('/emailAccounts/' + k, v); } catch (x) {} /* refused: the email still works, only the list of accounts on it misses this one */
+}
+async function unlinkEmail(u, e) {
+  try {
+    var k = await emailKey(e), v = {}; v[u] = null; await fbPatch('/emailAccounts/' + k, v);
+    if (await fbGet('/emailIndex/' + k, true) !== u) return;
+    var next = (await emailUsers(e)).filter(function (x) { return x !== u; })[0];
+    if (next) await fbPut('/emailIndex/' + k, next, true); else await fbDel('/emailIndex/' + k);
+  } catch (x) {}
+}
+/* the backup email is stored scrambled like the main one */
+function mail2(m) { var v = m && m.email2; return typeof v === 'string' && v ? normE(W.mxDec ? W.mxDec(v) : v) : ''; }
+async function attachEmail(u, e) {
   e = normE(e);
-  return fbGet('/members/' + enc(u)).then(function (m) {
-    m = m || {};
-    var drop = Promise.resolve();
-    if (m.email && normE(m.email) !== e) drop = emailKey(m.email).then(function (ok) { return fbGet('/emailIndex/' + ok, true).then(function (o) { if (o === u) return fbDel('/emailIndex/' + ok); }); }).catch(function () {});
-    return drop.then(function () { return emailKey(e); }).then(function (k) { return fbPut('/emailIndex/' + k, u, true); })
-      .then(function () { return fbPatch('/members/' + enc(u), { email: e, emailVerified: true, emailVerifiedAt: Date.now() }); });
-  });
+  var m = await fbGet('/members/' + enc(u)) || {}, old = m.email ? normE(m.email) : '', two = mail2(m);
+  if (old && old !== e && old !== two) await unlinkEmail(u, old);
+  await linkEmail(u, e);
+  var rec = { email: e, emailVerified: true, emailVerifiedAt: Date.now() }; if (two === e) rec.email2 = null;
+  await fbPatch('/members/' + enc(u), rec);
+}
+async function attachBackup(u, e) {
+  e = normE(e); var old = mail2(await fbGet('/members/' + enc(u)));
+  if (old && old !== e) await unlinkEmail(u, old);
+  await linkEmail(u, e);
+  await fbPatch('/members/' + enc(u), { email2: W.mxEnc ? W.mxEnc(e) : e });
 }
 
 /* ---------------- account state ---------------- */
@@ -204,11 +232,16 @@ function passOk(u, p) {
 function signIn(id, pass) {
   id = String(id || '').trim();
   if (!id || !pass) return Promise.resolve('Enter your username (or email) and password.');
-  var who = id.indexOf('@') > 0 ? lookupEmail(id) : Promise.resolve(id.toLowerCase().replace(/\s+/g, ''));
-  return who.then(function (u) {
-    if (!u) return 'No account uses that email.';
-    return passOk(u, pass).then(function (ok) {
-      if (!ok) return 'Wrong username/email or password.';
+  /* by email: only the accounts on it that this password opens; more than one = { pick } */
+  var mail = id.indexOf('@') > 0;
+  var who = mail ? emailUsers(id) : Promise.resolve([id.toLowerCase().replace(/\s+/g, '')]);
+  return who.then(function (l) {
+    if (!l.length) return 'No account uses that email.';
+    return Promise.all(l.map(function (u) { return passOk(u, pass); })).then(function (good) {
+      l = l.filter(function (u, i) { return good[i]; });
+      if (!l.length) return 'Wrong username/email or password.';
+      if (l.length > 1) return { pick: { list: l, pass: pass } };
+      var u = l[0];
       return fbGet('/bans/' + enc(u), true).then(function (b) {
         if (b) return 'This account has been suspended by the owner.';
         /* MAT-33: two-step sign-in. { two } = ask for the code first, nobody is signed in yet */
@@ -224,8 +257,7 @@ function join(rawU, email, pass, teacher, admin) {
   if (!pass || pass.length < 6) return Promise.resolve('Use a password with at least 6 characters.'); /* MAT-22: Firebase Auth needs 6 */
   return fbGet('/members/' + enc(u), true).then(function (ex) {
     if (ex) return 'That username is taken.';
-    return emailFree(email, u).then(function (free) {
-      if (!free) return 'That email is already used by another account.';
+    return Promise.resolve().then(function () {
       return passFields(u, pass, { joinedAt: Date.now(), testUser: true, email: email, emailVerified: false }).then(function (rec) {
       if (teacher || admin) rec.teacher = true;
       if (admin) rec.schoolAdmin = true;
@@ -241,7 +273,8 @@ function join(rawU, email, pass, teacher, admin) {
 }
 
 /* ---------------- two-step sign-in (MAT-33), opt-in: the same rules and the same data as the app (js/matix-account.js) ----------------
-   /members/<u>/twoFactor = { on: true, since, backup: [{ salt, h }] }, always PATCHed. After the password and the ban check,
+   /members/<u>/twoFactor = { on: true, since, backup: [{ salt, h }], totp: { s, at, last, fails, failAt } }, always PATCHed.
+   totp = an authenticator app (assets/matix-totp.js): its code is asked first, and no email is sent unless the member asks. After the password and the ban check,
    a code is emailed (purpose "signin") or a backup code is used; a right code is remembered on this device for 30 days.
    Email sending off: nobody can turn it on, and members who have it are let in with a warning.
    While the database is open (MAT-15) anyone who can write to it can remove the field, and store apps 1.2.4 / 1.2.5 don't ask. */
@@ -285,85 +318,150 @@ async function tfNeeded(u) {
   if (!tf || tf.on !== true || tfRemembered(u, tf)) return null;
   var c = await fbGet('/config/emailjs', true) || {};
   CFG = { serviceId: c.serviceId || '', templateId: c.templateId || '', publicKey: c.publicKey || '' }; /* sendMail uses the fresh settings too */
-  if (!emailReady()) { toast('Two-step sign-in is on, but Matix cannot send emails right now. You were let in with your password only.', 'err'); return null; }
-  return { u: u, email: m.email || '', since: tf.since || 0 };
+  if (!emailReady() && !tf.totp) { toast('Two-step sign-in is on, but Matix cannot send emails right now. You were let in with your password only.', 'err'); return null; }
+  return { u: u, since: tf.since || 0, ways: tfWays(m, true) };
+}
+/* the authenticator code file is only loaded when it is needed */
+function totpLib() {
+  if (W.mxTotp) return Promise.resolve(W.mxTotp);
+  return new Promise(function (ok, no) { var s = D.createElement('script'); s.src = '/assets/matix-totp.js?v=1'; s.onload = function () { ok(W.mxTotp); }; s.onerror = function () { no(new Error('load')); }; D.head.appendChild(s); });
+}
+/* a 6-digit code from the authenticator app. A code works once; 5 wrong ones = wait 15 minutes (or use another way). */
+async function tfUseApp(u, code) {
+  var lib = await totpLib(), p = '/members/' + enc(u) + '/twoFactor/totp', t = await fbGet(p); if (!t || !t.s) return { err: 'none' };
+  var n = t.failAt && Date.now() - t.failAt < CODE_MIN * 60000 ? t.fails || 0 : 0;
+  if (n >= MAX_TRIES) return { err: 'applocked' };
+  var step = await lib.check(W.mxDec ? W.mxDec(t.s) : t.s, code, t.last);
+  if (!step) { await fbPatch(p, { fails: n + 1, failAt: Date.now() }); return { err: 'wrong', left: MAX_TRIES - n - 1 }; }
+  await fbPatch(p, { last: step, fails: null, failAt: null }); return { ok: true };
+}
+/* which ways this member has */
+function tfWays(m, withBackup) {
+  var tf = m.twoFactor || {}, to = [];
+  if (emailReady()) { if (m.email && (m.emailVerified || !tf.totp)) to.push(normE(m.email)); if (mail2(m)) to.push(mail2(m)); }
+  return { app: !!tf.totp, to: to, backup: withBackup };
 }
 /* the code form, shared by the sign-in dialog and My account */
-function tfForm(go, backup) {
+function tfForm(go) {
   return '<form id="tfF"><p class="sub" id="tfSub">Sending…</p><label><span id="tfLab">8-character code</span><input id="tfC" class="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="ABCD-EFGH"></label>'
-    + '<div class="err" id="tfE" role="alert"></div><button class="btn pri wide" id="tfGo">' + esc(go) + '</button></form>'
-    + '<p class="swap"><button type="button" class="link" id="tfResend">Send a new code</button>' + (backup ? ' · <button type="button" class="link" id="tfBk">Use a backup code</button>' : '') + '</p>';
+    + '<div class="err" id="tfE" role="alert"></div><button class="btn pri wide" id="tfGo">' + esc(go) + '</button></form><p class="swap" id="tfAlt"></p>';
 }
-function tfWire(u, em, onOk) {
-  var bk = false, sent = false;
+function tfWire(u, o, onOk) {
+  var way = o.app ? 'app' : 'mail', to = o.to[0] || '', sent = '';
+  function link(id, txt, fn) {
+    var b = D.createElement('button'), alt = $('tfAlt'); b.type = 'button'; b.className = 'link'; b.id = id; b.textContent = txt;
+    b.onclick = function () { $('tfE').textContent = ''; $('tfC').value = ''; fn(); };
+    if (alt.childNodes.length) alt.appendChild(D.createTextNode(' · ')); alt.appendChild(b);
+  }
+  function go2(w) { way = w; paint(); $('tfC').focus(); }
+  function mailTo(a) { to = a; way = 'mail'; if (sent === a) go2('mail'); else send(true); }
   function paint() {
     if (!$('tfSub')) return;
-    $('tfSub').innerHTML = bk ? 'Type one of the 8 backup codes you saved. Each one works once.'
-      : sent ? 'We emailed a code to <b>' + esc(maskEmail(em)) + '</b>. It works for 15 minutes.' : 'We could not email a code. Try again, or use a backup code.';
-    $('tfLab').textContent = bk ? 'Backup code' : '8-character code';
-    if ($('tfBk')) $('tfBk').textContent = bk ? 'Use the emailed code' : 'Use a backup code';
+    $('tfSub').innerHTML = way === 'app' ? 'Type the 6-digit code your authenticator app shows for Matix.' : way === 'bk' ? 'Type one of the 8 backup codes you saved. Each one works once.'
+      : sent === to && to ? 'We emailed a code to <b>' + esc(maskEmail(to)) + '</b>. It works for 15 minutes.' : 'We could not email a code. Try again, or use a backup code.';
+    $('tfLab').textContent = way === 'bk' ? 'Backup code' : way === 'app' ? '6-digit code' : '8-character code';
+    $('tfC').placeholder = way === 'app' ? '123456' : 'ABCD-EFGH'; $('tfC').inputMode = way === 'app' ? 'numeric' : 'text';
+    $('tfAlt').innerHTML = '';
+    if (way === 'mail' && to) link('tfResend', 'Send a new code', function () { send(false); });
+    if (o.app && way !== 'app') link('tfApp', 'Use your authenticator app', function () { go2('app'); });
+    if (o.to[0] && (way !== 'mail' || to !== o.to[0])) link('tfMail', o.app ? 'Email me a code' : 'Use the emailed code', function () { mailTo(o.to[0]); });
+    if (o.to[1] && (way !== 'mail' || to !== o.to[1])) link('tfMail2', 'Send it to my backup email', function () { mailTo(o.to[1]); });
+    if (o.backup && way !== 'bk') link('tfBk', 'Use a backup code', function () { go2('bk'); });
   }
   function send(first) {
-    if (!em) { paint(); return; }
-    issueCode(u, 'signin', em).then(function () { sent = true; TF_FAILS = 0; paint(); if (!first) toast('📬 New code sent'); }, function (x) {
+    if (!to) { paint(); return; }
+    var a = to; if ($('tfSub')) $('tfSub').textContent = 'Sending…';
+    issueCode(u, 'signin', a, { email: a }).then(function () { sent = a; TF_FAILS = 0; paint(); if (!first) toast('📬 New code sent'); }, function (x) {
       /* asked again within 45 seconds: the code from before still works */
-      if (first && String(x && x.message).indexOf('wait:') === 0) { sent = true; paint(); return; }
+      if (first && String(x && x.message).indexOf('wait:') === 0) { sent = a; paint(); return; }
       paint(); if ($('tfE')) $('tfE').textContent = sendErr(x);
     });
   }
   $('tfC').focus();
-  $('tfResend').onclick = function () { $('tfE').textContent = ''; bk = false; send(false); };
-  if ($('tfBk')) $('tfBk').onclick = function () { bk = !bk; $('tfE').textContent = ''; $('tfC').value = ''; paint(); $('tfC').focus(); };
   $('tfF').onsubmit = async function (e) {
     e.preventDefault();
-    var go = $('tfGo'), er = $('tfE'), v = $('tfC').value; er.textContent = ''; if (!v) return;
+    var go = $('tfGo'), er = $('tfE'), v = $('tfC').value, w = way; er.textContent = ''; if (!v) return;
     go.disabled = true;
     try {
-      var r = bk ? await tfUseBackup(u, v) : await checkCode(u, 'signin', v);
-      if (r.ok) { TF_FAILS = 0; await onOk(bk ? r.left : null); return; }
-      er.textContent = codeErr(r);
+      var r = w === 'app' ? await tfUseApp(u, v) : w === 'bk' ? await tfUseBackup(u, v) : await checkCode(u, 'signin', v);
+      if (r.ok) { TF_FAILS = 0; await onOk(w === 'bk' ? r.left : null); return; }
+      er.textContent = r.err === 'applocked' ? 'Too many wrong tries. Wait 15 minutes, or use another way.' : codeErr(r);
     } catch (x) { er.textContent = 'Something went wrong. Try again.'; }
     go.disabled = false;
   };
-  send(true);
+  if (way === 'mail') send(true); else paint();
 }
 /* My account → Two-step sign-in. Student accounts made by a teacher don't get it. */
 function tfSection(m) {
-  var tf = m.twoFactor, on = !!(tf && tf.on === true), why = '';
-  if (!on) { if (!m.email || !m.emailVerified) why = 'Connect and verify an email first.'; else if (!emailReady()) why = 'Email sending is off right now, so this cannot be turned on.'; }
-  return '<div class="kv teachrow"><span>🛡️ Two-step sign-in</span><b id="tfState">' + (on ? 'On' : 'Off') + '</b><button type="button" class="btn ghost" id="acTf"' + (why ? ' disabled' : '') + '>' + (on ? 'Turn off' : 'Turn on') + '</button></div>'
-    + '<p class="sub" style="margin:6px 0 0">Asks for an emailed code when you sign in on the website and in the newest app. Older versions of the app still only ask for your password.</p>'
-    + (on ? '<p class="sub" style="margin:6px 0 0"><span>Backup codes left:</span> <b>' + tfLeft(tf) + '</b></p><p class="sub" style="margin:6px 0 0">For new backup codes, turn it off and on again.</p>'
-      : isTeacher() || isAdmin() ? '<p class="sub" style="margin:6px 0 0">⭐ You look after other people’s accounts, so we suggest turning this on.</p>' : '')
-    + (why ? '<p class="sub" style="margin:6px 0 0">' + why + '</p>' : '') + '<div id="tfStep" class="mini"></div>';
+  var tf = m.twoFactor, on = !!(tf && tf.on === true), app = on && !!tf.totp, why = '', P = '<p class="sub" style="margin:6px 0 0">';
+  if (!on) { if (!m.email || !m.emailVerified) why = 'For email codes, connect and verify an email first.'; else if (!emailReady()) why = 'Email sending is off right now, so email codes cannot be turned on.'; }
+  /* the app can be removed only when email codes are left to use */
+  var canApp = !on || !app || (m.email && m.emailVerified && emailReady());
+  return '<div class="kv teachrow"><span>🛡️ Two-step sign-in</span><b id="tfState">' + (on ? 'On' : 'Off') + '</b></div>'
+    + P + 'Asks for a code from your email or an authenticator app when you sign in on the website and in the newest app. Older versions of the app still only ask for your password.</p>'
+    + (on ? P + '<span>Authenticator app</span>: <b>' + (app ? 'On' : 'Off') + '</b></p>' + P + '<span>Backup codes left:</span> <b>' + tfLeft(tf) + '</b></p>' + P + 'For new backup codes, turn it off and on again.</p>'
+      : isTeacher() || isAdmin() ? P + '⭐ You look after other people’s accounts, so we suggest turning this on.</p>' : '')
+    + (why ? P + why + '</p>' : '')
+    + '<div class="row-btns">' + (canApp ? '<button type="button" class="btn ' + (on ? 'ghost' : 'pri') + '" id="acTfA">📱 <span>' + (!on ? 'Use an authenticator app' : app ? 'Remove the authenticator app' : 'Add an authenticator app') + '</span></button>' : '')
+    + '<button type="button" class="btn ghost" id="acTf"' + (why ? ' disabled' : '') + '>' + (on ? 'Turn off' : 'Use email codes') + '</button></div><div id="tfStep" class="mini"></div>';
+}
+/* asks for the current password inside `step`, then goes on */
+function askPass(step, next) {
+  step.innerHTML = '<form id="tfPF" class="mini">' + fld('Current password', 'tfP', 'password', 'current-password') + '<button class="btn pri" id="tfNext">Continue</button><div class="err" id="tfPE" role="alert"></div></form>';
+  $('tfP').focus();
+  $('tfPF').onsubmit = function (e) {
+    e.preventDefault(); $('tfPE').textContent = '';
+    passOk(ME, $('tfP').value).then(function (ok) { if (!ok) { $('tfPE').textContent = 'Wrong password.'; return; } return next(); })
+      .catch(function () { if ($('tfPE')) $('tfPE').textContent = 'Something went wrong. Try again.'; });
+  };
 }
 function tfWireSection(m, again) {
-  var b = $('acTf'), step = $('tfStep'), u = ME; if (!b) return;
+  var b = $('acTf'), a = $('acTfA'), step = $('tfStep'), u = ME, on = !!(m.twoFactor && m.twoFactor.on === true); if (!b) return;
+  /* saves twoFactor (totp = the authenticator app, if that is how it was turned on) and shows the backup codes once */
+  async function start(totp) {
+    var k = await tfMakeBackup(u), since = Date.now(), tf = { on: true, since: since, backup: k.list }; if (totp) tf.totp = totp;
+    await fbPatch('/members/' + enc(u), { twoFactor: tf });
+    tfRemember(u, since); $('tfState').textContent = 'On'; b.disabled = true; if (a) a.disabled = true;
+    step.innerHTML = '<p class="sub"><b>Two-step sign-in is on</b></p><p class="sub">Save these 8 backup codes now. They are shown only once. Each one signs you in one time if you cannot get a code.</p>'
+      + '<pre id="tfCodes" translate="no" style="font:700 1.05rem/1.9 ui-monospace,monospace;text-align:center;user-select:all;-webkit-user-select:all">' + k.codes.map(esc).join('\n') + '</pre>'
+      + '<div class="row-btns"><button type="button" class="btn ghost" id="tfCopy">📋 Copy</button><button type="button" class="btn pri" id="tfDone">I saved them</button></div>';
+    $('tfCopy').onclick = function () { copy(k.codes.join('\n')); };
+    $('tfDone').onclick = again;
+  }
+  function copy(t) { try { navigator.clipboard.writeText(t).then(function () { toast('Copied'); }, function () {}); } catch (x) {} }
   b.onclick = function () {
-    if (m.twoFactor && m.twoFactor.on === true) {
-      step.innerHTML = '<form id="tfPF" class="mini">' + fld('Current password', 'tfP', 'password', 'current-password') + '<button class="btn pri" id="tfNext">Continue</button><div class="err" id="tfPE" role="alert"></div></form>';
-      $('tfP').focus();
-      $('tfPF').onsubmit = function (e) {
-        e.preventDefault(); $('tfPE').textContent = '';
-        passOk(u, $('tfP').value).then(function (ok) {
-          if (!ok) { $('tfPE').textContent = 'Wrong password.'; return; }
-          step.innerHTML = tfForm('Turn off', true);
-          tfWire(u, m.email, async function () { await fbPatch('/members/' + enc(u), { twoFactor: null }); ls(tfKey(u), null); toast('Two-step sign-in is off'); again(); });
-        }).catch(function () { if ($('tfPE')) $('tfPE').textContent = 'Something went wrong. Try again.'; });
+    if (!on) { step.innerHTML = tfForm('Turn on'); tfWire(u, { app: false, to: [normE(m.email)], backup: false }, function () { return start(null); }); return; }
+    askPass(step, function () {
+      step.innerHTML = tfForm('Turn off');
+      tfWire(u, tfWays(m, true), async function () { await fbPatch('/members/' + enc(u), { twoFactor: null }); ls(tfKey(u), null); toast('Two-step sign-in is off'); again(); });
+    });
+  };
+  if (a) a.onclick = function () {
+    askPass(step, async function () {
+      if (on && m.twoFactor.totp) {
+        step.innerHTML = tfForm('Remove');
+        tfWire(u, tfWays(m, true), async function () { await fbPatch('/members/' + enc(u) + '/twoFactor', { totp: null }); toast('Authenticator app removed'); again(); });
+        return;
+      }
+      /* password → QR code and setup key → a code from the app */
+      var lib = await totpLib(), s = lib.newSecret(), url = lib.uri(u, s);
+      step.innerHTML = '<p class="sub">Open any authenticator app or browser extension and scan this code.</p>'
+        + '<div id="tfQr" style="width:190px;height:190px;margin:12px auto;background:#fff;border-radius:12px;overflow:hidden"></div>'
+        + '<p class="sub">Cannot scan it? Type this setup key in the app instead:</p>'
+        + '<pre id="tfKey" translate="no" style="font:700 .95rem/1.7 ui-monospace,monospace;text-align:center;white-space:pre-wrap;user-select:all;-webkit-user-select:all">' + esc(lib.pretty(s)) + '</pre>'
+        + '<div class="row-btns" style="justify-content:center"><button type="button" class="btn ghost" id="tfKeyCopy">📋 <span>Copy setup key</span></button><a class="btn ghost" id="tfOpen" href="' + esc(url) + '">Open in an app on this device</a></div>'
+        + '<form id="tfAF" class="mini"><label><span>6-digit code from the app</span><input id="tfA" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"></label><div class="err" id="tfAE" role="alert"></div><button class="btn pri wide" id="tfAGo">Turn on</button></form>';
+      lib.qr($('tfQr'), url);
+      $('tfKeyCopy').onclick = function () { copy(s); };
+      $('tfAF').onsubmit = async function (e) {
+        e.preventDefault(); var er = $('tfAE'), go = $('tfAGo'); er.textContent = ''; go.disabled = true;
+        try {
+          var n = await lib.check(s, $('tfA').value, 0);
+          if (!n) { er.textContent = 'That code is not right. Check that the clock on your phone is set to automatic, then type the newest code.'; go.disabled = false; return; }
+          var rec = { s: W.mxEnc ? W.mxEnc(s) : s, at: Date.now(), last: n };
+          if (on) { await fbPatch('/members/' + enc(u) + '/twoFactor', { totp: rec }); toast('Authenticator app added'); again(); } else await start(rec);
+        } catch (x) { er.textContent = 'Something went wrong. Try again.'; go.disabled = false; }
       };
-      return;
-    }
-    b.disabled = true;
-    step.innerHTML = tfForm('Turn on', false);
-    tfWire(u, m.email, async function () {
-      var k = await tfMakeBackup(u), since = Date.now();
-      await fbPatch('/members/' + enc(u), { twoFactor: { on: true, since: since, backup: k.list } });
-      tfRemember(u, since); $('tfState').textContent = 'On';
-      step.innerHTML = '<p class="sub"><b>Two-step sign-in is on</b></p><p class="sub">Save these 8 backup codes now. They are shown only once. Each one signs you in one time if you cannot open your email.</p>'
-        + '<pre id="tfCodes" translate="no" style="font:700 1.05rem/1.9 ui-monospace,monospace;text-align:center;user-select:all;-webkit-user-select:all">' + k.codes.map(esc).join('\n') + '</pre>'
-        + '<div class="row-btns"><button type="button" class="btn ghost" id="tfCopy">📋 Copy</button><button type="button" class="btn pri" id="tfDone">I saved them</button></div>';
-      $('tfCopy').onclick = function () { try { navigator.clipboard.writeText(k.codes.join('\n')).then(function () { toast('Copied'); }, function () {}); } catch (x) {} };
-      $('tfDone').onclick = again;
     });
   };
 }
@@ -371,7 +469,8 @@ function tfWireSection(m, again) {
 /* ---------------- sign-in / join / verify / forgot (one dialog, several steps) ---------------- */
 var lastFocus = null, KEEP = true;
 function openAuth(view, arg) { lastFocus = D.activeElement; $('authModal').hidden = false; showView(view || 'signin', arg); }
-function closeAuth() { $('authModal').hidden = true; if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {} }
+/* emptied too: the code form has the same ids as the one in My account */
+function closeAuth() { $('authModal').hidden = true; $('authBody').innerHTML = ''; if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {} }
 function fld(label, id, type, ac, ph) { return '<label>' + esc(label) + '<input id="' + id + '" type="' + (type || 'text') + '"' + (ac ? ' autocomplete="' + ac + '"' : '') + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (type === 'text' || !type ? ' autocapitalize="none" spellcheck="false"' : '') + '></label>'; }
 function codeFld(id) { return '<label>6-digit code<input id="' + id + '" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="11" placeholder="••••••"></label>'; }
 function showView(v, arg) {
@@ -401,8 +500,12 @@ function showView(v, arg) {
       + '<p class="legal">By signing in or creating an account you agree to our <a href="/privacy/#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>'
       + '<p class="swap">Already have an account? <button type="button" class="link" id="aIn">Sign in</button></p>';
   } else if (v === 'two') {
-    h = '<h2 id="authTitle">🛡️ Two-step sign-in</h2>' + tfForm('Sign in', true)
-      + '<p class="swap">No email and no backup codes? Ask the owner to turn two-step sign-in off.</p><p class="swap"><button type="button" class="link" id="aIn">← Back to sign in</button></p>';
+    h = '<h2 id="authTitle">🛡️ Two-step sign-in</h2>' + tfForm('Sign in')
+      + '<p class="swap">None of these work for you? Ask the owner to turn two-step sign-in off.</p><p class="swap"><button type="button" class="link" id="aIn">← Back to sign in</button></p>';
+  } else if (v === 'pick') {
+    h = '<h2 id="authTitle">👥 Which account?</h2><p class="sub">This email has more than one account. Pick the one to open.</p>'
+      + arg.list.map(function (u, i) { return '<button type="button" class="btn pri wide" data-pk="' + i + '" style="margin-top:8px" translate="no">@' + esc(u) + '</button>'; }).join('')
+      + '<div class="err" id="aE" role="alert"></div><p class="swap"><button type="button" class="link" id="aIn">← Back to sign in</button></p>';
   } else if (v === 'verify') {
     h = '<h2 id="authTitle">📬 Check your email</h2><p class="sub">We sent a 6-digit code to <b>' + esc(maskEmail(arg.email)) + '</b>. It works for 15 minutes.</p><form id="af">'
       + codeFld('aC') + '<div class="err" id="aE" role="alert"></div><button class="btn pri wide" id="aGo">Verify my email</button></form>'
@@ -422,12 +525,21 @@ function showView(v, arg) {
   function on(id, fn) { var n = $(id); if (n) n.onclick = fn; }
   on('aJoin', function () { showView('join'); }); on('aKid', function () { showView('kid'); }); on('aIn', function () { showView('signin'); }); on('aForgot', function () { showView('forgot'); });
   on('aLater', function () { closeAuth(); toast('You can verify your email any time from your account.'); });
-  on('aResend', function () { issueCode(arg.u, v === 'reset' ? 'reset' : 'verify', arg.email, v === 'verify' ? { email: arg.email } : undefined).then(function () { toast('📬 New code sent'); }, function (x) { $('aE').textContent = sendErr(x); }); });
+  on('aResend', function () { issueCode(arg.u, v === 'reset' ? 'reset' : 'verify', arg.email, v === 'verify' ? { email: arg.email } : undefined).then(function () { toast('📬 New code sent'); }, function (x) { if ($('aE')) $('aE').textContent = sendErr(x); }); });
   if (v === 'two') {
-    tfWire(arg.u, arg.email, function (left) {
+    tfWire(arg.u, arg.ways, function (left) {
       tfRemember(arg.u, arg.since); closeAuth(); setUser(arg.u, arg.keep); toast('👋 Signed in as @' + arg.u);
       if (left !== null) toast('Backup codes left: ' + left, left < 3 ? 'err' : '');
     });
+    return;
+  }
+  /* what signIn() answered: a code is needed, pick an account, signed in, or an error text */
+  function after(r, keep) {
+    if (r && r.two) { r.two.keep = keep; showView('two', r.two); } else if (r && r.pick) { r.pick.keep = keep; showView('pick', r.pick); }
+    else if (r && r.ok) { closeAuth(); setUser(r.ok, keep); toast('👋 Signed in as @' + r.ok); } else if ($('aE')) $('aE').textContent = r;
+  }
+  if (v === 'pick') {
+    b.querySelectorAll('[data-pk]').forEach(function (n) { n.onclick = function () { n.disabled = true; signIn(arg.list[+n.dataset.pk], arg.pass).then(function (r) { n.disabled = false; after(r, arg.keep); }); }; });
     return;
   }
   $('af').onsubmit = function (e) {
@@ -436,7 +548,7 @@ function showView(v, arg) {
     var done = function () { go.disabled = false; };
     var keep = $('aK') ? $('aK').checked : KEEP; KEEP = keep;
     if (v === 'signin' || v === 'kid') {
-      signIn($('aU').value, $('aP').value).then(function (r) { done(); if (r && r.two) { r.two.keep = keep; showView('two', r.two); } else if (r && r.ok) { closeAuth(); setUser(r.ok, keep); toast('👋 Signed in as @' + r.ok); } else er.textContent = r; });
+      signIn($('aU').value, $('aP').value).then(function (r) { done(); after(r, keep); });
     } else if (v === 'join') {
       var asT = $('aT') && $('aT').checked, asA = $('aA') && $('aA').checked;
       join($('aU').value, $('aM').value, $('aP').value, asT, asA).then(function (r) {
@@ -457,7 +569,7 @@ function showView(v, arg) {
       if (!u || !validEmail(em)) { done(); er.textContent = 'Type your username and a real email address.'; return; }
       fbGet('/members/' + enc(u)).then(function (m) {
         if (!m || !m.email) { done(); er.textContent = 'This account has no email connected yet. Ask the owner for help.'; return; }
-        if (normE(m.email) !== em) { done(); er.textContent = 'That username and email do not match.'; return; }
+        if (normE(m.email) !== em && mail2(m) !== em) { done(); er.textContent = 'That username and email do not match.'; return; }
         return issueCode(u, 'reset', em).then(function () { showView('reset', { u: u, email: em }); });
       }).catch(function (x) { done(); er.textContent = sendErr(x); });
     } else if (v === 'reset') {
@@ -467,7 +579,11 @@ function showView(v, arg) {
       checkCode(arg.u, 'reset', $('aC').value).then(function (r) {
         if (!r.ok) { done(); er.textContent = codeErr(r); return; }
         var rev = Date.now();
-        return passFields(arg.u, p1, { emailVerified: true, passwordChangedAt: rev, sessionRev: rev }).then(function (rec) { return fbPatch('/members/' + enc(arg.u), rec); }).then(function () {
+        /* a code sent to the backup email says nothing about the main one */
+        return fbGet('/members/' + enc(arg.u)).then(function (m) {
+          var x = { passwordChangedAt: rev, sessionRev: rev }; if (m && normE(m.email) === arg.email) x.emailVerified = true;
+          return passFields(arg.u, p1, x);
+        }).then(function (rec) { return fbPatch('/members/' + enc(arg.u), rec); }).then(function () {
           showView('signin'); $('aU').value = arg.u; $('aP').focus(); toast('🔑 Password changed. Sign in with your new password.');
         });
       }).catch(function () { done(); er.textContent = 'Something went wrong. Try again.'; });
@@ -622,6 +738,8 @@ function account(c) {
     $('acBody').innerHTML = '<div class="kv"><span>Username</span><b>@' + esc(ME) + '</b></div>'
       + '<div class="kv"><span>Email</span><b id="acEm">' + (em ? esc(maskEmail(em)) : '<i>not connected</i>') + '</b>' + (em ? '<button type="button" class="link" id="acShow">Show</button>' : '')
       + '<span class="pill ' + (ver ? 'ok' : 'no') + '">' + (ver ? 'Verified' : 'Not verified') + '</span></div>'
+      + (em && ver && !(m.student || STUDENT) ? '<div class="kv"><span>Backup email</span><b>' + (mail2(m) ? esc(maskEmail(mail2(m))) : '<i>not connected</i>') + '</b><button type="button" class="link" id="acBe">' + (mail2(m) ? 'Change' : 'Add') + '</button>'
+        + (mail2(m) ? '<button type="button" class="link" id="acBeX">Remove</button>' : '') + '</div><p class="sub" style="margin:6px 0 0">For sign-in and password reset codes when you cannot open your main email.</p>' : '')
       + '<div class="row-btns">' + (em && !ver ? '<button type="button" class="btn pri" id="acVerify">✅ Verify my email</button>' : '')
       + '<button type="button" class="btn ghost" id="acEmail">✉️ ' + (em ? 'Change email' : 'Connect email') + '</button>'
       + '<button type="button" class="btn ghost" id="acPw">🔑 Change password</button></div><div id="acStep"></div><div class="err" id="acErr" role="alert"></div>'
@@ -633,17 +751,36 @@ function account(c) {
     if ($('acShow')) $('acShow').onclick = function () { var s = this.textContent === 'Show'; $('acEm').textContent = s ? em : maskEmail(em); this.textContent = s ? 'Hide' : 'Show'; };
     var er = $('acErr'), step = $('acStep');
     function codeStep(purpose, email) {
-      step.innerHTML = '<form id="acF" class="mini"><p class="sub">We sent a 6-digit code to <b>' + esc(maskEmail(email)) + '</b>.</p>' + codeFld('acC') + '<button class="btn pri" id="acGo">Confirm</button></form>';
+      step.innerHTML = '<form id="acF" class="mini"><p class="sub">' + (purpose === 'alias' ? 'We emailed a code to' : 'We sent a 6-digit code to') + ' <b>' + esc(maskEmail(email)) + '</b>.</p>' + (purpose === 'alias' ? '<label><span>8-character code</span><input id="acC" class="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="ABCD-EFGH"></label>' : codeFld('acC')) + '<button class="btn pri" id="acGo">Confirm</button></form>';
       $('acC').focus();
       $('acF').onsubmit = function (e) {
         e.preventDefault(); er.textContent = '';
         checkCode(ME, purpose, $('acC').value).then(function (r) {
           if (!r.ok) { er.textContent = codeErr(r); return; }
+          if (purpose === 'alias') return attachBackup(ME, r.rec.email || email).then(function () { toast('Backup email saved'); account(c); });
           return attachEmail(ME, r.rec.email || email).then(function () { toast(purpose === 'verify' ? '✅ Email verified' : '✅ Email changed'); account(c); });
         }).catch(function () { er.textContent = 'Something went wrong. Try again.'; });
       };
     }
     if ($('acVerify')) $('acVerify').onclick = function () { er.textContent = ''; issueCode(ME, 'verify', em, { email: em }).then(function () { codeStep('verify', em); }, function (x) { er.textContent = sendErr(x); }); };
+    if ($('acBe')) $('acBe').onclick = function () {
+      er.textContent = '';
+      askPass(step, function () {
+        step.innerHTML = '<form id="acF" class="mini">' + fld('Backup email', 'acM', 'email', 'email', 'you@example.com') + '<button class="btn pri" id="acGo">Send code</button></form>';
+        $('acM').focus();
+        $('acF').onsubmit = function (e) {
+          e.preventDefault(); er.textContent = '';
+          var ne = normE($('acM').value);
+          if (!validEmail(ne)) { er.textContent = 'Enter a real email address.'; return; }
+          if (ne === normE(em)) { er.textContent = 'That is already your email.'; return; }
+          issueCode(ME, 'alias', ne, { email: ne }).then(function () { codeStep('alias', ne); }, function (x) { er.textContent = sendErr(x); });
+        };
+      });
+    };
+    if ($('acBeX')) $('acBeX').onclick = function () {
+      er.textContent = '';
+      askPass(step, function () { return fbPatch('/members/' + enc(ME), { email2: null }).then(function () { return unlinkEmail(ME, mail2(m)); }).then(function () { toast('Backup email removed'); account(c); }); });
+    };
     $('acEmail').onclick = function () {
       er.textContent = '';
       step.innerHTML = '<form id="acF" class="mini">' + (em ? fld('Current password', 'acP', 'password', 'current-password') : '') + fld('New email', 'acM', 'email', 'email', 'you@example.com') + '<button class="btn pri" id="acGo">Send code</button></form>';
@@ -654,10 +791,7 @@ function account(c) {
         if (!validEmail(ne)) { er.textContent = 'Enter a real email address.'; return; }
         (em ? passOk(ME, $('acP').value) : Promise.resolve(true)).then(function (ok) {
           if (!ok) { er.textContent = 'Wrong password.'; return; }
-          return emailFree(ne, ME).then(function (free) {
-            if (!free) { er.textContent = 'That email is already used by another account.'; return; }
-            return issueCode(ME, 'change', ne, { email: ne }).then(function () { codeStep('change', ne); });
-          });
+          return issueCode(ME, 'change', ne, { email: ne }).then(function () { codeStep('change', ne); });
         }).catch(function (x) { er.textContent = sendErr(x); });
       };
     };

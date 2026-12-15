@@ -53,7 +53,7 @@ var RE_CODE8_DASH=/\b[2-9A-HJKMNP-Z]{4}[\-‐-― ][2-9A-HJKMNP-Z]{4}\b/gi;
 var RE_CODE8=/\b[2-9A-HJKMNP-Za-hjkmnp-z]{8}\b/g;
 var RE_CODE6=/\b\d{6}\b/g;
 /* database nodes keyed by username (or similar): keep the node, drop what follows */
-var RE_USER_PATH=/(\/(?:members|authCodes|emailIndex|profiles|roles|bans|points|follows|friends|friendReq|chats|notifications|e2eKeys|teachers|school_admins|student_of|site_prefs|deletion_backups|member_notes|profile_comments|progress|learn))\/[^\s"'<>]*/g;
+var RE_USER_PATH=/(\/(?:members|authCodes|emailIndex|emailAccounts|profiles|roles|bans|points|follows|friends|friendReq|chats|notifications|e2eKeys|teachers|school_admins|student_of|site_prefs|deletion_backups|member_notes|profile_comments|progress|learn))\/[^\s"'<>]*/g;
 
 function dbUrl(full,host,path){
   var first=String(path||'').split('/').filter(Boolean)[0]||'';
