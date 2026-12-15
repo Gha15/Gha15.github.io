@@ -16,13 +16,14 @@ var NAME='1.2.6', BUILD=37;
 function where(){
   try{
     var D=W.document,ua=String(W.navigator&&W.navigator.userAgent||'');
-    if(W.MatixAndroid)return 'Android app';
+    /* MAT-34: Apple first. The Apple app also defines window.MatixAndroid (its bridge, WebShell.swift). */
     var apple=(W.webkit&&W.webkit.messageHandlers&&W.webkit.messageHandlers.matix)||D.documentElement.classList.contains('mx-apple');
     if(apple){
       if(/iPad/.test(ua)||(/Macintosh/.test(ua)&&(W.navigator.maxTouchPoints||0)>1))return 'iPad app';
       if(/iPhone|iPod/.test(ua))return 'iPhone app';
       return 'Mac app';
     }
+    if(W.MatixAndroid)return 'Android app';
     if(D.body&&D.body.classList.contains('desktop'))return 'Desktop app';
   }catch(e){}
   return 'Browser';
