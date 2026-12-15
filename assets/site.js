@@ -685,22 +685,24 @@ function ownerDeleted(box) {
 }
 function ownerEmail(box) {
   loadCfg(true).then(function () {
+    if (!box || !box.isConnected) return; /* MAT-35: the owner left this tab while the settings were loading */
     var c = CFG || {};
     box.innerHTML = '<div class="card"><h2 class="h2">📮 Email sending <span class="pill ' + (emailReady() ? 'ok' : 'no') + '">' + (emailReady() ? 'On' : 'Off') + '</span></h2>'
       + '<p class="sub">Verification and password-reset codes (in the app and on this site) are emailed through your free EmailJS account. Paste its Service ID, Template ID and Public key. Until this is set, nobody is asked to verify.</p>'
       + '<form id="mjF" class="grid3">' + fld('Service ID', 'mjS', 'text', 'off', 'service_xxxxxxx') + fld('Template ID', 'mjT', 'text', 'off', 'template_xxxxxxx') + fld('Public key', 'mjK', 'text', 'off', 'xxxxxxxxxxxxxxx') + '</form>'
       + '<div class="row-btns"><button type="button" class="btn pri" id="mjSave">Save</button><button type="button" class="btn ghost" id="mjTest">Send me a test email</button></div><div class="err" id="mjErr" role="alert"></div></div>';
+    if (!$('mjS')) return;
     $('mjS').value = c.serviceId || ''; $('mjT').value = c.templateId || ''; $('mjK').value = c.publicKey || '';
     $('mjSave').onclick = function () {
       var v = { serviceId: $('mjS').value.trim(), templateId: $('mjT').value.trim(), publicKey: $('mjK').value.trim(), updatedAt: Date.now(), by: ME };
-      fbPut('/config/emailjs', v, true).then(function () { return loadCfg(true); }).then(function () { toast('✅ Saved'); ownerEmail(box); }).catch(function () { $('mjErr').textContent = 'Could not save. Check your connection.'; });
+      fbPut('/config/emailjs', v, true).then(function () { return loadCfg(true); }).then(function () { toast('✅ Saved'); ownerEmail(box); }).catch(function () { if ($('mjErr')) $('mjErr').textContent = 'Could not save. Check your connection.'; });
     };
     $('mjTest').onclick = function () {
       var b = this; b.disabled = true; $('mjErr').textContent = '';
       fbGet('/members/' + enc(ME)).then(function (m) {
         if (!m || !m.email) throw new Error('noemail');
         return sendMail(m.email, ME, newCode(), 'test').then(function () { toast('📬 Test email sent to ' + maskEmail(m.email)); });
-      }).catch(function (x) { $('mjErr').textContent = String(x.message) === 'noemail' ? 'Connect your own email first (My account → Connect email).' : sendErr(x); })
+      }).catch(function (x) { if ($('mjErr')) $('mjErr').textContent = String(x.message) === 'noemail' ? 'Connect your own email first (My account → Connect email).' : sendErr(x); })
         .then(function () { b.disabled = false; });
     };
   });
