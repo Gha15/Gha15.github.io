@@ -222,7 +222,7 @@ body.mxl-on{overflow:hidden}
 .mxj-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:56vh}
 .mxj-tiles.n2{grid-template-columns:1fr 1fr}
 .mxj-tiles.n3 .mxj-tile:last-child{grid-column:1/-1}
-.mxj-tile{border:0;border-radius:20px;background:var(--c);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 7px 0 rgba(0,0,0,.3);font:inherit;padding:10px;touch-action:manipulation;transition:transform .08s}
+.mxj-tile{border:0;border-radius:20px;background:var(--c);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 7px 0 rgba(0,0,0,.3);font:inherit;padding:10px;touch-action:manipulation;transition:transform .08s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} /* answer tiles: no text highlight on quick taps */
 .mxj-tile span{font:900 clamp(4rem,20vw,7rem)/1 system-ui,sans-serif;text-shadow:0 4px 0 rgba(0,0,0,.2)}
 .mxj-tile small{font-weight:800;font-size:1rem;overflow-wrap:anywhere}
 .mxj-tile:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.3)}

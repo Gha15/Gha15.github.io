@@ -50,7 +50,11 @@
       "@type": "ImageObject",
       "url": "https://www.matixthemathclub.com/assets/matix-icon.svg"
     }
-  }
+  },
+  "copyrightHolder": {"@type": "Organization", "name": "Matix the Math Club", "url": "https://www.matixthemathclub.com/"},
+  "copyrightYear": 2026,
+  "license": "https://www.matixthemathclub.com/terms/",
+  "usageInfo": "https://www.matixthemathclub.com/terms/"
 }
 </script>
 <style>
@@ -125,10 +129,12 @@
 
 <footer class="foot" id="siteFoot">
   <img src="/assets/matix-icon.svg" alt="" width="28" height="28" style="border-radius:8px">
-  <span>© Matix the Math Club</span>
+  <span>©&nbsp;<span class="mx-year">2026</span> Matix the Math Club. <span>All rights reserved.</span></span>
   <a href="/">Home</a>
   <a href="/privacy/">About &amp; Privacy</a>
+  <a href="/terms/">Terms of Use</a>
 </footer>
+<script>(function(){var y=new Date().getFullYear(),e=document.querySelectorAll(".mx-year");for(var i=0;i<e.length;i++)if(y>2026)e[i].textContent=y;})();</script>
 
 <script>(function(){var R=document.documentElement,b=document.getElementById('themeBtn'),m=document.querySelector('meta[name=theme-color]');
 function paint(){var l=R.classList.contains('light');b.textContent=l?'🌙':'☀️';b.title=l?'Dark mode':'Light mode';if(m)m.content=l?'#f6f4ff':'#0b0c18';}
