@@ -732,10 +732,13 @@ function needSignIn(c, what) {
 /* ---------- my account: email + password ---------- */
 function account(c) {
   c.innerHTML = '<div class="page"><h1>👤 My account</h1><p class="sub">Your email and password. Your email is private: nobody else can see it.</p><div id="acBody" class="card">Loading…</div></div>';
-  Promise.all([fbGet('/members/' + enc(ME)), loadCfg(true)]).then(function (res) {
-    var m = res[0] || {};
+  /* MAT-39: points come from /points/<user>, the same total the apps show (Points tab, Home, leaderboard) */
+  Promise.all([fbGet('/members/' + enc(ME)), loadCfg(true), fbGet('/points/' + enc(ME)).catch(function () { return null; })]).then(function (res) {
+    var m = res[0] || {}, pv = res[2];
+    var pts = typeof pv === 'number' ? pv : (pv && typeof pv === 'object' ? Number(pv.total || pv.points || pv.score) || 0 : 0);
     var em = m.email || '', ver = !!m.emailVerified;
     $('acBody').innerHTML = '<div class="kv"><span>Username</span><b>@' + esc(ME) + '</b></div>'
+      + '<div class="kv"><span>⭐ Points</span><b id="acPts">' + esc(String(Math.max(0, Math.round(pts)))) + '</b></div>'
       + '<div class="kv"><span>Email</span><b id="acEm">' + (em ? esc(maskEmail(em)) : '<i>not connected</i>') + '</b>' + (em ? '<button type="button" class="link" id="acShow">Show</button>' : '')
       + '<span class="pill ' + (ver ? 'ok' : 'no') + '">' + (ver ? 'Verified' : 'Not verified') + '</span></div>'
       + (em && ver && !(m.student || STUDENT) ? '<div class="kv"><span>Backup email</span><b>' + (mail2(m) ? esc(maskEmail(mail2(m))) : '<i>not connected</i>') + '</b><button type="button" class="link" id="acBe">' + (mail2(m) ? 'Change' : 'Add') + '</button>'
