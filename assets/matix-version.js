@@ -10,7 +10,7 @@
    ===================================================================== */
 (function(W){
 'use strict';
-var NAME='1.2.6', BUILD=38;
+var NAME='1.2.7', BUILD=39;
 
 /* where this page runs, for people: "Android app", "iPhone app", "iPad app", "Mac app", "Desktop app" or "Browser" */
 function where(){
