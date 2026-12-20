@@ -25,13 +25,13 @@ W.mxGameAvatar=function(){var src=A3()?A3().snapshot(cfg()):'';return src?{html:
 function save(){try{S().fbPatch('/profiles/'+encodeURIComponent(S().me()),{avatar3d:cfg(),avatarItems3d:AV.own});}catch(e){}}
 var lastU=null;setInterval(function(){var u=S()&&S().me();if(u!==lastU){lastU=u;loadAv();}},2000);
 var CAT=[['face','😀','Face'],['skin','🧑','Skin'],['hair','💇','Hair'],['hairColor','🎨','Hair colour'],['shirtStyle','🧥','Top'],['shirt','👕','Top colour'],['pantsStyle','👖','Bottoms'],['pants','🎨','Bottoms colour'],['shoes','👟','Shoes'],['hat','🎩','Hat'],['extra','🕶️','Extra']],cur='hair',VIEW=null;
-var NAMES={none:'None',short:'Short',spiky:'Spiky',long:'Long',bun:'Bun',curly:'Curly',mohawk:'Mohawk',cap:'Cap',tophat:'Top hat',crown:'Crown',party:'Party',wizard:'Wizard',beanie:'Beanie',helmet:'Helmet',glasses:'Glasses',headphones:'Headphones',cape:'Cape',backpack:'Backpack',star:'Star',smile:'Smile',happy:'Happy',wink:'Wink',cool:'Cool',surprised:'Surprised',tongue:'Silly',afro:'Afro',ponytail:'Ponytail',pigtails:'Pigtails',buzz:'Buzz cut',sidepart:'Side part',tshirt:'T-shirt',hoodie:'Hoodie',jacket:'Jacket',striped:'Striped',tank:'Tank top',sweater:'Sweater',long:'Long',shorts:'Shorts',skirt:'Skirt',cowboy:'Cowboy',pirate:'Pirate',headband:'Headband',bunny:'Bunny ears',scarf:'Scarf',wings:'Wings',sunglasses:'Sunglasses',bowtie:'Bow tie'};
+var NAMES={santa:'Santa hat',antlers:'Antlers',elf:'Elf hat',snowflake:'Snowflake',none:'None',short:'Short',spiky:'Spiky',long:'Long',bun:'Bun',curly:'Curly',mohawk:'Mohawk',cap:'Cap',tophat:'Top hat',crown:'Crown',party:'Party',wizard:'Wizard',beanie:'Beanie',helmet:'Helmet',glasses:'Glasses',headphones:'Headphones',cape:'Cape',backpack:'Backpack',star:'Star',smile:'Smile',happy:'Happy',wink:'Wink',cool:'Cool',surprised:'Surprised',tongue:'Silly',afro:'Afro',ponytail:'Ponytail',pigtails:'Pigtails',buzz:'Buzz cut',sidepart:'Side part',tshirt:'T-shirt',hoodie:'Hoodie',jacket:'Jacket',striped:'Striped',tank:'Tank top',sweater:'Sweater',long:'Long',shorts:'Shorts',skirt:'Skirt',cowboy:'Cowboy',pirate:'Pirate',headband:'Headband',bunny:'Bunny ears',scarf:'Scarf',wings:'Wings',sunglasses:'Sunglasses',bowtie:'Bow tie'};
 function withOpt(c,i){var o=JSON.parse(JSON.stringify(c));o[cur]=i;return o;}
 function pickerHtml(){
   var own=AV.own||(AV.own=ownedDefault()),opts=A3()?A3().OPT[cur]:[],c=cfg();
   return '<div class="mh-avp" id="mhAvp"><div class="mh-avtop"><div class="mh-3d" id="mh3d"></div><div><h3>🎮 '+E(T('Your avatar'))+'</h3><p>'+E(T('You in every Matix game. Win 🎁 chests in Math Learn to unlock more.'))+'</p><small>'+E(T('Drag to turn it around'))+'</small></div></div>'
     +'<div class="mh-cats">'+CAT.map(function(k){return '<button type="button" data-cat="'+k[0]+'" class="'+(k[0]===cur?'on':'')+'">'+k[1]+' '+E(T(k[2]))+'</button>';}).join('')+'</div>'
-    +'<div class="mh-avs">'+opts.map(function(v,i){var have=own[cur].indexOf(i)>-1,col=v.charAt(0)==='#';
+    +'<div class="mh-avs">'+opts.map(function(v,i){var have=own[cur].indexOf(i)>-1||!!(W.mxXmasHas&&W.mxXmasHas(cur,v)),col=v.charAt(0)==='#';
       return '<button type="button" data-i="'+i+'" class="'+(c[cur]===i?'on':'')+(have?'':' lock')+(col?' sw':'')+'"'+(col?' style="background:'+v+'"':'')+'>'+(have?(col?'':'<img alt="" src="'+A3().snapshot(withOpt(c,i),112)+'"><small>'+E(T(NAMES[v]||v))+'</small>'):'🔒')+'</button>';}).join('')+'</div></div>';
 }
 function addCard(c){
@@ -53,7 +53,7 @@ function addPicker(c){
   if(VIEW)VIEW.stop();VIEW=A3().mount(box.querySelector('#mh3d'),cfg());
   box.querySelectorAll('[data-cat]').forEach(function(b){b.onclick=function(){cur=b.dataset.cat;box.remove();addPicker(c);};});
   box.querySelectorAll('[data-i]').forEach(function(b){b.onclick=function(){
-    if(b.classList.contains('lock')){try{S().toast('🔒 '+T('Win a chest in Math Learn (in the app) to unlock this'));}catch(e){}return;}
+    if(b.classList.contains('lock')){var lv=A3().OPT[cur][+b.dataset.i];if(W.mxXmasEventOnly&&W.mxXmasEventOnly(cur,lv)){try{S().toast('🎄 '+T('Win it in the Christmas event'));}catch(e){}return;}try{S().toast('🔒 '+T('Win a chest in Math Learn (in the app) to unlock this'));}catch(e){}return;}
     var nc=cfg();nc[cur]=+b.dataset.i;AV.b=nc;save();VIEW.set(nc);box.querySelectorAll('[data-i]').forEach(function(x){x.classList.toggle('on',x===b);});};});
 }
 

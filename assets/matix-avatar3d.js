@@ -17,9 +17,9 @@ var OPT={
   shoes:['#111827','#ffffff','#ef4444','#2563eb','#16a34a','#facc15'],
   pants:['#1e3a8a','#1e293b','#78350f','#14532d','#6b7280','#7c3aed','#be185d'],
   pantsStyle:['long','shorts','skirt'],
-  hat:['none','cap','tophat','crown','party','wizard','beanie','helmet','cowboy','pirate','headband','bunny'],
+  hat:['none','cap','tophat','crown','party','wizard','beanie','helmet','cowboy','pirate','headband','bunny','santa','antlers','elf'],
   face:['smile','happy','wink','cool','surprised','tongue'],
-  extra:['none','glasses','headphones','cape','backpack','star','scarf','wings','sunglasses','bowtie']
+  extra:['none','glasses','headphones','cape','backpack','star','scarf','wings','sunglasses','bowtie','snowflake']
 };
 var DEF={face:0,skin:0,hair:1,hairColor:0,shirt:0,shirtStyle:0,pants:0,pantsStyle:0,shoes:0,hat:0,extra:0};
 function m(c,o){return new TH.MeshPhysicalMaterial(Object.assign({color:c,roughness:.45,metalness:.02,clearcoat:.25,clearcoatRoughness:.4},o||{}));}
@@ -105,6 +105,10 @@ function build(cfg){
   if(hat==='pirate'){var pm=mesh(new TH.ConeGeometry(.5,.35,48),dark,0,top+.1,0);pm.rotation.y=Math.PI/6;g.add(pm);g.add(mesh(new TH.SphereGeometry(.05,48,48),m('#ffffff'),0,top+.12,.26));}
   if(hat==='headband'){var hb2=mesh(new TH.TorusGeometry(.43,.04,16,96),m('#ef4444'),0,hy+.2,0);hb2.rotation.x=Math.PI/2;g.add(hb2);}
   if(hat==='bunny')[-.15,.15].forEach(function(x){var e=mesh(new TH.CylinderGeometry(.07,.07,.5,48),m('#ffffff'),x,top+.3,0);e.rotation.z=x>0?-.15:.15;g.add(e);});
+  /* Christmas event items (MAT: 🎄 event rewards; never in chests) */
+  if(hat==='santa'){var sr=m('#dc2626'),sw=m('#ffffff',{roughness:.9});g.add(mesh(new TH.TorusGeometry(.4,.07,20,96),sw,0,top-.04,0).rotateX(Math.PI/2));var sc2=mesh(new TH.ConeGeometry(.38,.62,72),sr,.04,top+.24,0);sc2.rotation.z=-.35;g.add(sc2);g.add(mesh(new TH.SphereGeometry(.09,32,24),sw,.26,top+.46,0));}
+  if(hat==='antlers'){var an=m('#92400e');var hb3=mesh(new TH.TorusGeometry(.43,.035,16,96,Math.PI),an,0,hy+.08,0);hb3.rotation.y=Math.PI/2;g.add(hb3);[-1,1].forEach(function(sd){var a1=mesh(new TH.CylinderGeometry(.035,.045,.42,24),an,sd*.24,top+.16,0);a1.rotation.z=-sd*.35;g.add(a1);var a2=mesh(new TH.CylinderGeometry(.028,.032,.2,24),an,sd*.36,top+.26,0);a2.rotation.z=-sd*1.0;g.add(a2);var a3=mesh(new TH.CylinderGeometry(.026,.03,.18,24),an,sd*.17,top+.3,0);a3.rotation.z=sd*.4;g.add(a3);});g.add(mesh(new TH.SphereGeometry(.07,32,24),m('#ef4444',{emissive:'#7f1d1d'}),0,hy-.02,.43));}
+  if(hat==='elf'){var eg=m('#16a34a'),ey=m('#facc15');g.add(mesh(new TH.CylinderGeometry(.43,.43,.08,72),m('#dc2626'),0,top-.04,0));var ec=mesh(new TH.ConeGeometry(.36,.7,72),eg,-.05,top+.3,0);ec.rotation.z=.45;g.add(ec);g.add(mesh(new TH.SphereGeometry(.08,32,24),ey,-.34,top+.58,0));}
   /* extra */
   var ex=OPT.extra[cfg.extra];
   if(ex==='glasses')[-.14,.14].forEach(function(x){var r=mesh(new TH.TorusGeometry(.09,.018,16,60),dark,x,hy+.05,.41);g.add(r);});
@@ -116,6 +120,7 @@ function build(cfg){
   if(ex==='sunglasses')g.add(mesh(new TH.BoxGeometry(.46,.11,.04),dark,0,hy+.05,.41));
   if(ex==='bowtie')[-1,1].forEach(function(sd){var b=mesh(new TH.ConeGeometry(.08,.14,48),m('#ef4444'),sd*.07,1.4,.36);b.rotation.z=sd*Math.PI/2;g.add(b);});
   if(ex==='star'){var st=mesh(new TH.OctahedronGeometry(.16),m('#facc15',{emissive:'#a16207',metalness:.5}),.55,1.55,.1);g.add(st);}
+  if(ex==='snowflake'){var sm=m('#e0f2fe',{emissive:'#38bdf8',emissiveIntensity:.35,metalness:.3,roughness:.2});for(var a4=0;a4<3;a4++){var arm=mesh(new TH.BoxGeometry(.04,.36,.03),sm,.55,1.6,.1);arm.rotation.z=a4*Math.PI/3;g.add(arm);}g.add(mesh(new TH.SphereGeometry(.05,24,18),sm,.55,1.6,.1));}
   return g;
 }
 function scene(){
