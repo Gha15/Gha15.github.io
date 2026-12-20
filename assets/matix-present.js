@@ -47,10 +47,12 @@ function copy(text) {
 }
 
 /* ---------------- database ---------------- */
+/* MAT-22: the signed-in member's Firebase Auth token on every call (assets/matix-auth.js); players who are not signed in go without */
+function url(path) { var u = FB + path + '.json'; return W.mxDbUrl ? W.mxDbUrl(u) : Promise.resolve(u); }
 function api(path, method, data) {
   var o = { method: method || 'GET' };
   if (data !== undefined) { o.headers = { 'Content-Type': 'application/json' }; o.body = JSON.stringify(data); }
-  return fetch(FB + path + '.json', o).then(function (r) { if (!r.ok) throw new Error('db ' + r.status); return r.json(); });
+  return url(path).then(function (u) { return fetch(u, o); }).then(function (r) { if (!r.ok) throw new Error('db ' + r.status); return r.json(); });
 }
 var TS = { '.sv': 'timestamp' };
 var OFF = 0; /* this device's clock vs the database clock */
@@ -70,11 +72,17 @@ function setAt(root, path, val) {
 }
 /* live copy of one database path (Firebase streaming REST) */
 function watch(path, cb) {
-  var data = null, es;
-  try { es = new EventSource(FB + path + '.json'); } catch (e) { return { close: function () {} }; }
+  var data = null, es = null, closed = false;
+  url(path).then(function (u) {
+    if (closed) return;
+    try { es = new EventSource(u); } catch (e) { return; }
+    on(es);
+  });
+  function on(es) {
   es.addEventListener('put', function (e) { try { var m = JSON.parse(e.data); data = setAt(data, m.path, m.data); cb(data); } catch (x) {} });
   es.addEventListener('patch', function (e) { try { var m = JSON.parse(e.data), base = m.path === '/' ? '' : m.path; for (var k in m.data) data = setAt(data, base + '/' + k, m.data[k]); cb(data); } catch (x) {} });
-  return { close: function () { try { es.close(); } catch (e) {} } };
+  }
+  return { close: function () { closed = true; try { if (es) es.close(); } catch (e) {} } };
 }
 
 /* ---------------- games nobody has open stop by themselves ----------------
@@ -96,7 +104,7 @@ function stale(code) {
   }).catch(function () { return false; });
 }
 function sweep() {
-  fetch(FB + '/mxlive.json?shallow=true').then(function (r) { return r.json(); }).then(function (o) { Object.keys(o || {}).slice(0, 60).forEach(function (k) { stale(k); }); }).catch(function () {});
+  url('/mxlive').then(function (u) { return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'shallow=true'); }).then(function (r) { return r.json(); }).then(function (o) { Object.keys(o || {}).slice(0, 60).forEach(function (k) { stale(k); }); }).catch(function () {});
 }
 
 /* ---------------- shared look: answer signs, avatars, styles ---------------- */

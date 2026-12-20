@@ -180,17 +180,38 @@ function showLogins(list, x, teachers, boxId) {
     + '<p class="sub">' + esc(T(teachers === 'admins' ? 'Sign in at matixthemathclub.com, then open 🏫 School.' : teachers ? 'Sign in at matixthemathclub.com or in the Matix app, then open 🍎 Teacher.' : 'Sign in at matixthemathclub.com or in the Matix app with “🎒 I’m a student”.')) + '</p><button type="button" class="btn pri" id="mxsPrint">🖨 ' + esc(T('Print')) + '</button></div>';
   $('mxsPrint').onclick = function () { var w = W.open('', '_blank'); if (!w) return; w.document.write('<title>' + esc(x.name) + '</title><style>body{font:16px system-ui;padding:20px}td,th{border:1px solid #999;padding:8px 12px}table{border-collapse:collapse}</style><h2>' + esc(x.name) + '</h2>' + box.querySelector('table').outerHTML + '<p>matixthemathclub.com · 🎒 I’m a student</p>'); w.document.close(); w.print(); };
 }
+/* MAT-22: is a username taken? /directory is public; /members can only be read while old apps are allowed */
+function taken(u) {
+  return Promise.all([S().fbGet('/members/' + enc(u), true).catch(function () { return null; }), S().fbGet('/directory/' + enc(u), true).catch(function () { return null; })])
+    .then(function (r) { return !!(r[0] || r[1]); });
+}
+/* MAT-22: the new account's Firebase Auth account (the teacher stays signed in). Resolves its token, null when Auth is off
+   or could not be reached (the account is made the old way, and the owner's next import run moves it), or false = name taken. */
+function newAuth(u, p) {
+  var a = W.mxAuth && W.mxAuth.on ? W.mxAuth : null;
+  if (!a) return Promise.resolve(null);
+  return a.createFor(u, p).then(function (c) {
+    if (c.r === 'ok') return c.tok;
+    if (c.r === 'taken') return false;
+    if (c.r === 'weak') throw new Error('weak password');
+    return null;
+  });
+}
 function makeKid(name, cid, x, pw) {
   var base = normU(name) || 'student', tries = 0;
   function attempt() {
     var u = base + (10 + Math.floor(Math.random() * 990)); tries++;
-    return S().fbGet('/members/' + enc(u), true).then(function (ex) {
+    return taken(u).then(function (ex) {
       if (ex) return tries < 6 ? attempt() : null;
       var p = pw || kidPass(), now = Date.now();
-      return S().passFields(u, p, { joinedAt: now, student: true, testUser: true, displayName: name, school: x.school, cls: cid, madeBy: S().me() }).then(function (rec) { return S().fbPut('/members/' + enc(u), rec); }).then(function () {
+      return newAuth(u, p).then(function (tok) {
+        if (tok === false) return tries < 6 ? attempt() : null;
+      return S().passFields(u, p, { joinedAt: now, student: true, testUser: true, displayName: name, school: x.school, cls: cid, madeBy: S().me() }).then(function (rec) { return S().fbPut('/members/' + enc(u), rec, false, tok); }).then(function () {
+        S().fbPut('/directory/' + enc(u), { joinedAt: now, testUser: true }, true, tok).catch(function () {});
         return Promise.all([S().fbPut('/profiles/' + enc(u), { displayName: name, bio: '', updatedAt: now }),
           put('/student_of/' + enc(u), { cls: cid, school: x.school, teacher: x.teacher, name: name }), put('/classes/' + enc(cid) + '/students/' + enc(u), name)]);
       }).then(function () { return { name: name, u: u, p: p }; });
+      });
     });
   }
   return attempt();
@@ -291,12 +312,16 @@ function makeTeacher(name, sid, pw, isAdm) {
   var base = normU(name) || (isAdm ? 'admin' : 'teacher'), tries = 0;
   function attempt() {
     var u = base + (10 + Math.floor(Math.random() * 990)); tries++;
-    return S().fbGet('/members/' + enc(u), true).then(function (ex) {
+    return taken(u).then(function (ex) {
       if (ex) return tries < 6 ? attempt() : null;
       var p = pw || kidPass() + kidPass().slice(-2), now = Date.now();
-      return S().passFields(u, p, { joinedAt: now, teacher: true, schoolAdmin: !!isAdm, testUser: true, displayName: name, school: sid, madeBy: S().me() }).then(function (rec) { return S().fbPut('/members/' + enc(u), rec); }).then(function () {
+      return newAuth(u, p).then(function (tok) {
+        if (tok === false) return tries < 6 ? attempt() : null;
+      return S().passFields(u, p, { joinedAt: now, teacher: true, schoolAdmin: !!isAdm, testUser: true, displayName: name, school: sid, madeBy: S().me() }).then(function (rec) { return S().fbPut('/members/' + enc(u), rec, false, tok); }).then(function () {
+        S().fbPut('/directory/' + enc(u), { joinedAt: now, testUser: true }, true, tok).catch(function () {});
         return Promise.all([S().fbPut('/profiles/' + enc(u), { displayName: name, bio: '', updatedAt: now }), put('/teachers/' + enc(u), true), put('/teacher_school/' + enc(u) + '/' + enc(sid), true)].concat(isAdm ? [put('/school_admins/' + enc(u) + '/' + enc(sid), true)] : []));
       }).then(function () { return { name: name, u: u, p: p }; });
+      });
     });
   }
   return attempt();

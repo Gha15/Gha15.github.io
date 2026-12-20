@@ -48,14 +48,21 @@ function toast(msg, kind) {
 
 /* ---------------- database (same scrambling as the app) ---------------- */
 function xf(path, data, dir) { try { return typeof W.mxCryptXform === 'function' ? W.mxCryptXform(FB, path, data, dir) : data; } catch (e) { return data; } }
-function req(path, method, data, raw) {
+/* Firebase Auth (MAT-22, assets/matix-auth.js): every call carries the signed-in member's token.
+   tok = another account's token (a teacher writing a new student's own records). */
+function dbUrl(path, tok) {
+  var u = FB + path + '.json';
+  if (tok) return Promise.resolve(u + (u.indexOf('?') < 0 ? '?' : '&') + 'auth=' + enc(tok));
+  return W.mxDbUrl ? W.mxDbUrl(u) : Promise.resolve(u);
+}
+function req(path, method, data, raw, tok) {
   var o = { method: method || 'GET' };
   if (data !== undefined) { o.headers = { 'Content-Type': 'application/json' }; o.body = JSON.stringify(raw ? data : xf(path, data, 'enc')); }
-  return fetch(FB + path + '.json', o).then(function (r) { if (!r.ok) throw new Error('db ' + r.status); return r.json(); })
+  return dbUrl(path, tok).then(function (u) { return fetch(u, o); }).then(function (r) { if (!r.ok) throw new Error('db ' + r.status); return r.json(); })
     .then(function (d) { return raw || method === 'DELETE' ? d : xf(path, d, 'dec'); });
 }
 function fbGet(path, raw) { return req(path, 'GET', undefined, raw); }
-function fbPut(path, data, raw) { return req(path, 'PUT', data, raw); }
+function fbPut(path, data, raw, tok) { return req(path, 'PUT', data, raw, tok); }
 function fbPatch(path, data) { return req(path, 'PATCH', data); }
 function fbDel(path) { return req(path, 'DELETE'); }
 function fbPost(path, data) { return req(path, 'POST', data, true); }
@@ -198,7 +205,7 @@ function setUser(u, keep) {
   if (keep) ls('mx_site_user', u); else ls('mx_site_user', null);
   ME = u; ROLE = 'user'; TEACH = false; STUDENT = null; ADMIN = false; loadRole().then(paintAuth);
 }
-function signOut() { ss('mx_user', null); ss('matix_auth_user', null); ls('mx_site_user', null); ME = null; ROLE = 'user'; TEACH = false; STUDENT = null; ADMIN = false; paintAuth(); location.hash = '#/'; }
+function signOut() { try { if (W.mxAuth) W.mxAuth.signOut(ME || getUser()); } catch (e) {} ss('mx_user', null); ss('matix_auth_user', null); ls('mx_site_user', null); ME = null; ROLE = 'user'; TEACH = false; STUDENT = null; ADMIN = false; paintAuth(); location.hash = '#/'; }
 function isOwner() { return !!ME && (OWNERS.indexOf(ME) > -1 || ROLE === 'owner'); }
 function isTeacher() { return !!ME && (TEACH || isOwner()); }
 function isAdmin() { return !!ME && (ADMIN || isOwner()); }
@@ -221,12 +228,34 @@ function passHash(u, p) { return sha('matix:' + u + ':' + p); }
 /* MAT-18: flip to false (one line) once sign-in moves to Firebase Auth and store app 1.2.4 is gone; then the plain
    password is removed on the next password write (null deletes it on a PATCH and is skipped on a PUT). */
 var MX_KEEP_PLAIN_PASSWORD = true;
-function passFields(u, p, extra) { return passHash(u, p).then(function (h) { var o = { password: MX_KEEP_PLAIN_PASSWORD ? p : null, passHash: h }; for (var k in (extra || {})) o[k] = extra[k]; return o; }); }
+/* /config/legacyOpen (FIREBASE_LOCKDOWN_PLAN.md): old apps are allowed unless it is exactly false. Then the plain password
+   is no longer written and the old password check stops. Missing, unreadable or offline = still allowed. */
+var LEGACY = null;
+function legacy() {
+  if (LEGACY) return LEGACY;
+  LEGACY = fbGet('/config/legacyOpen', true).then(function (v) { var open = v !== false; MX_KEEP_PLAIN_PASSWORD = open; return open; }, function () { LEGACY = null; return true; });
+  return LEGACY;
+}
+function A() { return W.mxAuth && W.mxAuth.on ? W.mxAuth : null; }
+function passFields(u, p, extra) { return legacy().then(function () { return passHash(u, p); }).then(function (h) { var o = { password: MX_KEEP_PLAIN_PASSWORD ? p : null, passHash: h }; for (var k in (extra || {})) o[k] = extra[k]; return o; }); }
 function passOk(u, p) {
   return fbGet('/members/' + enc(u)).then(function (m) {
     if (!m || !p) return false;
     if (m.passHash) return passHash(u, p).then(function (h) { return h === m.passHash; });
     return !!(m.password && m.password === p);
+  });
+}
+/* one account: Firebase Auth first; only when it says "no" (not moved yet, or a password changed since the last import)
+   the old check, and only while old apps are allowed */
+function passTry(u, pass) {
+  var a = A();
+  if (!a) return passOk(u, pass);
+  return a.signIn(u, pass).then(function (res) {
+    if (res === 'ok') return true;
+    return legacy().then(function (open) {
+      if (!open) return false;
+      return passOk(u, pass).then(function (ok) { if (ok && res === 'no') a.link(u, pass); return ok; });
+    });
   });
 }
 function signIn(id, pass) {
@@ -237,13 +266,13 @@ function signIn(id, pass) {
   var who = mail ? emailUsers(id) : Promise.resolve([id.toLowerCase().replace(/\s+/g, '')]);
   return who.then(function (l) {
     if (!l.length) return 'No account uses that email.';
-    return Promise.all(l.map(function (u) { return passOk(u, pass); })).then(function (good) {
+    return Promise.all(l.map(function (u) { return passTry(u, pass); })).then(function (good) {
       l = l.filter(function (u, i) { return good[i]; });
       if (!l.length) return 'Wrong username/email or password.';
       if (l.length > 1) return { pick: { list: l, pass: pass } };
       var u = l[0];
       return fbGet('/bans/' + enc(u), true).then(function (b) {
-        if (b) return 'This account has been suspended by the owner.';
+        if (b) { if (A()) A().signOut(u); return 'This account has been suspended by the owner.'; }
         /* MAT-33: two-step sign-in. { two } = ask for the code first, nobody is signed in yet */
         return tfNeeded(u).then(function (t) { return t ? { two: t } : { ok: u }; });
       });
@@ -255,21 +284,28 @@ function join(rawU, email, pass, teacher, admin) {
   if (u.length < 2) return Promise.resolve('Pick a username with at least 2 letters or numbers.');
   if (!validEmail(email)) return Promise.resolve('Enter a real email address.');
   if (!pass || pass.length < 6) return Promise.resolve('Use a password with at least 6 characters.'); /* MAT-22: Firebase Auth needs 6 */
-  return fbGet('/members/' + enc(u), true).then(function (ex) {
-    if (ex) return 'That username is taken.';
-    return Promise.resolve().then(function () {
+  return Promise.all([fbGet('/members/' + enc(u), true).catch(function () { return null; }), fbGet('/directory/' + enc(u), true).catch(function () { return null; })]).then(function (r) {
+    if (r[0] || r[1]) return 'That username is taken.';
+    return (A() ? A().create(u, pass) : Promise.resolve('off')).then(function (c) {
+      if (c === 'taken') throw { taken: 1 };
+      if (c === 'weak') throw { weak: 1 };
       return passFields(u, pass, { joinedAt: Date.now(), testUser: true, email: email, emailVerified: false }).then(function (rec) {
       if (teacher || admin) rec.teacher = true;
       if (admin) rec.schoolAdmin = true;
       return fbPut('/members/' + enc(u), rec);
       }).then(function () {
+        fbPut('/directory/' + enc(u), { joinedAt: Date.now(), testUser: true }, true).catch(function () {});
         fbPut('/profiles/' + enc(u), { displayName: u, bio: '', updatedAt: Date.now() }).catch(function () {});
         if (teacher || admin) { TEACH = true; fbPut('/teachers/' + enc(u), true, true).catch(function () {}); }
         if (admin) { ADMIN = true; fbPut('/school_admins/' + enc(u) + '/_', true, true).catch(function () {}); }
         return { ok: u, email: email };
       });
     });
-  }).catch(function () { return 'Could not reach Matix. Check your connection.'; });
+  }).catch(function (x) {
+    if (x && x.taken) return 'That username is taken.';
+    if (x && x.weak) return 'Use a password with at least 6 characters.';
+    return 'Could not reach Matix. Check your connection.';
+  });
 }
 
 /* ---------------- two-step sign-in (MAT-33), opt-in: the same rules and the same data as the app (js/matix-account.js) ----------------
@@ -810,7 +846,7 @@ function account(c) {
         passOk(ME, $('acP').value).then(function (ok) {
           if (!ok) { er.textContent = 'Wrong password.'; return; }
           var rev = Date.now();
-          return passFields(ME, n1, { passwordChangedAt: rev, sessionRev: rev }).then(function (rec) { return fbPatch('/members/' + enc(ME), rec); }).then(function () { toast('🔑 Password changed. Other devices were signed out.'); account(c); });
+          return passFields(ME, n1, { passwordChangedAt: rev, sessionRev: rev }).then(function (rec) { return fbPatch('/members/' + enc(ME), rec); }).then(function (x) { if (A()) A().changePassword(ME, n1); return x; }).then(function () { toast('🔑 Password changed. Other devices were signed out.'); account(c); });
         }).catch(function () { er.textContent = 'Something went wrong. Try again.'; });
       };
     };
@@ -1109,10 +1145,13 @@ function route() {
 }
 
 W.addEventListener('mxlang', function () { try { paintAuth(); } catch (e) {} });
+W.getUser = getUser;
 W.mxSite = { passFields: passFields, fbGet: fbGet, fbPut: fbPut, fbPatch: fbPatch, fbPost: fbPost, toast: toast, me: function () { return ME; }, isOwner: isOwner, isTeacher: isTeacher, isAdmin: isAdmin, deleteAccount: deleteAccount };
 function boot() {
   wireModal();
   ME = getUser();
+  /* kept signed in from before Firebase Auth: fine while old apps are allowed; once locked nothing would load, so sign in again */
+  if (ME && A() && !A().hasSession(ME)) legacy().then(function (open) { if (!open && ME && !A().hasSession(ME)) { signOut(); openAuth('signin'); toast('Please sign in again.'); } });
   W.addEventListener('hashchange', route);
   Promise.all([loadStores(), loadRole()]).then(paintAuth, paintAuth);
   paintAuth();
