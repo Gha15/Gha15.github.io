@@ -19,7 +19,7 @@ function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(M
 function clamp(x,a,b){return x<a?a:(x>b?b:x);}
 /* ARCADE_VERSION: bump it whenever games change. The app compares it with the website's
    /arcade/version.json and loads the newer arcade straight from the website. */
-var ARCADE_VERSION=32;
+var ARCADE_VERSION=33;
 var IMG_DIR=(function(){try{var s=(D.currentScript&&D.currentScript.src)||'',m=s.match(/^(https?:\/\/[^\/]*matixthemathclub\.com)\//);if(m)return m[1]+'/arcade/img/';}catch(e){}
   return W.MX_ARCADE_IMG||'/arcade/img/';})();
 
@@ -2049,4 +2049,46 @@ if(W.trAdd)W.trAdd({"Copy the link to this game":"Copier le lien de ce jeu","Cop
 W.mxArcade={levels:LEVELS,openLesson:openLesson,quest:playQuest,homework:fillHomework,openState:openState,has:function(id){return ALLG.some(function(x){return x.id===id;});},presentShared:presentShared,start:function(id){var g=ALLG.filter(function(x){return x.id===id;})[0];if(g)startGame(g);},games:ALLG,classGames:BOARD,forGrade:forGrade,makeQ:makeQ,lessons:LESSONS,board:BOARD,startTopic:function(gid,tid){var g=ALLG.filter(function(x){return x.id===gid;})[0],t=LESSONS.filter(function(x){return x.id===tid;})[0];if(g&&t)startGame(g,t);},version:ARCADE_VERSION};
 /* Android back button closes a running game */
 W.addEventListener('popstate',function(){if(G){G.pushed=false;stopGame();}});
+/* ---------- 33: "please update" for store apps 1.2.4 and 1.2.5 (FIREBASE_LOCKDOWN_PLAN.md, step 6) ----------
+   Those apps load this file from the website, so this is the only way to reach them. 1.2.6 and newer have
+   js/matix-version.js (W.MX_VERSION) and their own update page, and the website is not an app: both are left alone.
+   /config/oldAppNotice: "soft" = a card at most once a day, "hard" = a page that cannot be closed, anything else = nothing. */
+(function(){
+  var inApp=location.protocol==='matix:'||location.hostname==='appassets.androidplatform.net';
+  if(!inApp||W.MX_VERSION)return;
+  var apple=location.protocol==='matix:';
+  var L={en:['Update Matix','A new version of Matix is out. Update the app to keep using your account. Your points and chats are safe.','This version of Matix no longer works. Update the app to keep going. Your account and points are safe.','Update now','Later'],
+    fr:['Mets Matix à jour','Une nouvelle version de Matix est sortie. Mets l’application à jour pour garder ton compte. Tes points et tes discussions sont conservés.','Cette version de Matix ne fonctionne plus. Mets l’application à jour pour continuer. Ton compte et tes points sont conservés.','Mettre à jour','Plus tard'],
+    ar:['حدّث Matix','يتوفر إصدار جديد من Matix. حدّث التطبيق لتواصل استخدام حسابك. نقاطك ومحادثاتك محفوظة.','هذا الإصدار من Matix لم يعد يعمل. حدّث التطبيق للمتابعة. حسابك ونقاطك محفوظة.','حدّث الآن','لاحقًا'],
+    es:['Actualiza Matix','Hay una nueva versión de Matix. Actualiza la aplicación para seguir usando tu cuenta. Tus puntos y chats se conservan.','Esta versión de Matix ya no funciona. Actualiza la aplicación para continuar. Tu cuenta y tus puntos se conservan.','Actualizar ahora','Más tarde']};
+  var l='en';try{l=localStorage.getItem('matix_lang')||'en';}catch(e){}var t=L[l]||L.en;
+  function get(p){return fetch(fbBase()+p+'.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;})['catch'](function(){return null;});}
+  function show(hard,link){
+    if(D.getElementById('mxOldApp'))return;
+    if(!hard){var last=+(ls('mx_oldapp_later')||0);if(Date.now()-last<86400000)return;}
+    var st=D.createElement('style');st.textContent='#mxOldApp{position:fixed;z-index:2147483000;font-family:system-ui,-apple-system,sans-serif}'
+      +'#mxOldApp.hard{inset:0;background:#fff7ed;display:flex;align-items:center;justify-content:center;padding:24px}'
+      +'#mxOldApp.soft{left:12px;right:12px;bottom:16px;background:#fff;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:16px}'
+      +'#mxOldApp .in{max-width:420px;text-align:center;color:#2c2c2b}#mxOldApp h2{margin:0 0 6px;font-size:1.25rem}#mxOldApp p{margin:0 0 14px;line-height:1.4}'
+      +'#mxOldApp a,#mxOldApp button{display:inline-block;min-height:44px;padding:10px 18px;border-radius:999px;font:inherit;font-weight:700;margin:4px;border:0;cursor:pointer;text-decoration:none}'
+      +'#mxOldApp a{background:#f97316;color:#fff}#mxOldApp button{background:#f3f2ef;color:#2c2c2b}';
+    D.head.appendChild(st);
+    var b=D.createElement('div');b.id='mxOldApp';b.className=hard?'hard':'soft';b.setAttribute('role','dialog');b.setAttribute('aria-label',t[0]);
+    b.innerHTML='<div class="in"><div style="font-size:2.4rem">⬆️</div><h2>'+E(t[0])+'</h2><p>'+E(hard?t[2]:t[1])+'</p>'
+      +'<a id="mxOldGo" href="'+E(link)+'" target="_blank" rel="noopener">'+E(t[3])+'</a>'+(hard?'':'<button type="button" id="mxOldLater">'+E(t[4])+'</button>')+'</div>';
+    D.body.appendChild(b);
+    var x=D.getElementById('mxOldLater');if(x)x.onclick=function(){ls('mx_oldapp_later',String(Date.now()));b.remove();};
+  }
+  function run(){
+    get('/config/oldAppNotice').then(function(v){
+      if(v!=='soft'&&v!=='hard')return;
+      var play='https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app',site='https://www.matixthemathclub.com/';
+      if(!apple){show(v==='hard',play);return;}
+      get('/site/appstore').then(function(s){
+        var a=String((s&&s.link)||'');show(v==='hard',/^https:\/\/(apps|itunes)\.apple\.com\/[^\s"'<>]+$/i.test(a)?a:site);
+      });
+    });
+  }
+  if(D.body)setTimeout(run,1200);else W.addEventListener('load',function(){setTimeout(run,1200);});
+})();
 })();
