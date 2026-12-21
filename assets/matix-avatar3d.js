@@ -361,5 +361,27 @@ W.mxIcon=icon;
 var BADGE={b_star:['star','#f5b301'],b_puzzle:['puzzle','#8b5cf6'],learn_placed:['target','#ef4444'],learn_ten:['ten','#0ea5e9'],learn_unit:['cube','#6366f1'],learn_stars30:['star','#f59e0b'],learn_xp500:['bolt','#eab308'],learn_streak7:['flame','#f97316']};
 W.mxBadgeIcons=function(p,size){var b=p&&p.badges;if(!b||typeof b!=='object')return '';
   return Object.keys(b).filter(function(k){return b[k];}).slice(0,5).map(function(k){var d=BADGE[k]||['medal','#a16207'];return icon(d[0],size||15,d[1]);}).join('');};
-W.mxAvatar3D={OPT:OPT,DEF:DEF,mount:mount,snapshot:snapshot,portrait:portrait,build:build,trim:trim,CLASSES:CLASSES,classCfg:classCfg};
+/* MAT-61: what the Rewards shop sells for the avatar (shop id -> [part, option]). Anything a member bought is always
+   owned, even if an older page saved the list of owned parts over it (self-healing on load). */
+var SHOP_A3={m_grad:['hat','gradcap'],m_pi:['hat','pihat'],m_bulb:['hat','bulb'],m_calc:['extra','calculator'],m_orbit:['extra','orbit'],m_inf:['extra','infinity'],
+  m_prot:['hat','protractor'],m_eqst:['held','eqstaff'],h_wizard:['hat','wizard'],h_crown:['hat','crown'],x_phones:['extra','headphones']};
+var SHOP_ONLY={hat:['gradcap','pihat','bulb','protractor'],extra:['calculator','orbit','infinity'],held:['eqstaff']};
+if(!W.mxShopOnly)W.mxShopOnly=function(k,v){return !!(SHOP_ONLY[k]&&SHOP_ONLY[k].indexOf(v)>-1);};
+function heal(own,pr){var added=false;own=own||{};var sh=(pr&&pr.shop)||{};
+  Object.keys(SHOP_A3).forEach(function(id){if(!sh[id])return;var k=SHOP_A3[id][0],i=OPT[k].indexOf(SHOP_A3[id][1]);if(i<0)return;own[k]=(own[k]||[0]).slice();if(own[k].indexOf(i)<0){own[k].push(i);added=true;}});
+  return {own:own,added:added};}
+function mergeOwn(a,b){var o={};[a||{},b||{}].forEach(function(x){Object.keys(x).forEach(function(k){if(!Array.isArray(x[k]))return;o[k]=o[k]||[];x[k].forEach(function(i){if(typeof i==='number'&&o[k].indexOf(i)<0)o[k].push(i);});});});return o;}
+/* MAT-61: a member's rewards (badges with names, title, name colour, frame) for their account / My User card */
+var BADGE_NAME={b_star:'Math Star',b_puzzle:'Puzzle Pro',learn_placed:'Placed',learn_ten:'10 lessons',learn_unit:'Unit done',learn_stars30:'30 stars',learn_xp500:'500 XP',learn_streak7:'7-day streak'};
+function frameCls(pr){return pr&&/^(gold|rainbow|galaxy)$/.test(pr.frame||'')?' mxf mxf-'+pr.frame:'';}
+function rewardsHtml(pr,T){T=T||function(x){return x;};if(!pr)return '';var b=pr.badges&&typeof pr.badges==='object'?pr.badges:{},h='';
+  Object.keys(b).filter(function(k){return b[k];}).forEach(function(k){var d=BADGE[k]||['medal','#a16207'];h+='<span class="mx-rw">'+icon(d[0],16,d[1])+' '+String(T(BADGE_NAME[k]||'Badge')).replace(/</g,'&lt;')+'</span>';});
+  if(typeof pr.title==='string'&&pr.title)h='<span class="mx-rw mx-rwt">'+icon('crown',16,'#ca8a04')+' '+String(T(pr.title)).replace(/</g,'&lt;')+'</span>'+h;
+  return h?'<div class="mx-rws">'+h+'</div>':'';}
+(function(){try{var st=document.createElement('style');st.textContent='.mxf.mxf-gold{box-shadow:0 0 0 3px #f5b301,0 0 10px rgba(245,179,1,.6)!important}'
+  +'.mxf.mxf-rainbow{box-shadow:0 0 0 2px #ef4444,0 0 0 4px #f59e0b,0 0 0 6px #22c55e,0 0 0 8px #8b5cf6!important}.mxf.mxf-galaxy{box-shadow:0 0 0 3px #8b5cf6,0 0 12px rgba(139,92,246,.8)!important}'
+  +'.mh-avimg.mxf{border-radius:22px;background:rgba(255,255,255,.5)}'+'.mx-rws{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mx-rw{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.75);font-size:.78rem;font-weight:800;color:#3b0764}'
+  +'.mx-rwt{background:#fef3c7;color:#92400e}body.dark .mx-rw{background:rgba(0,0,0,.3);color:#ede9fe}';document.head.appendChild(st);}catch(e){}})();
+W.mxAvatar3D={OPT:OPT,DEF:DEF,mount:mount,snapshot:snapshot,portrait:portrait,build:build,trim:trim,CLASSES:CLASSES,classCfg:classCfg,
+  SHOP_A3:SHOP_A3,heal:heal,mergeOwn:mergeOwn,rewardsHtml:rewardsHtml,frameCls:frameCls};
 })();
