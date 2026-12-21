@@ -159,5 +159,14 @@ function snapshot(cfg,size){
     var S=scene(),ch=build(cfg);ch.rotation.y=-.35;S.sc.add(ch);r.render(S.sc,S.cam);cache[key]=r.domElement.toDataURL('image/png');}catch(e){cache[key]='';}
   return cache[key];
 }
-W.mxAvatar3D={OPT:OPT,DEF:DEF,mount:mount,snapshot:snapshot,build:build};
+/* MAT-55: a head-and-shoulders picture for the small round avatars (Users, Math Chat, Friends, Points),
+   with everything the member wears (hats, extras, the math items). Cached like snapshot(). */
+function portrait(cfg,size){
+  size=size||96;var key='p2'+size+JSON.stringify(cfg||{});if(cache[key]!==undefined)return cache[key];
+  try{if(!SR){SR=new TH.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});SR.shadowMap.enabled=true;SR.shadowMap.type=TH.PCFSoftShadowMap;}var r=SR;r.setSize(size,size);
+    var S=scene(),ch=build(Object.assign({},DEF,cfg||{}));ch.rotation.y=-.3;S.sc.add(ch);S.cam.fov=30;S.cam.position.set(0,1.95,3.1);S.cam.lookAt(0,1.78,0);S.cam.updateProjectionMatrix();
+    r.render(S.sc,S.cam);cache[key]=r.domElement.toDataURL('image/png');}catch(e){cache[key]='';}
+  return cache[key];
+}
+W.mxAvatar3D={OPT:OPT,DEF:DEF,mount:mount,snapshot:snapshot,portrait:portrait,build:build};
 })();

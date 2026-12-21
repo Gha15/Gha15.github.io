@@ -645,7 +645,7 @@ function paintPfp(n) {
   if (!A || !A.snapshot) { if (n < 8) setTimeout(function () { paintPfp(n + 1); }, 700); return; }
   fbGet('/profiles/' + enc(ME)).then(function (pr) {
     /* the picture the member chose in the app (My User → Profile picture) comes first */
-    var src = (pr && (pr.profileImage || pr.photo)) || A.snapshot(Object.assign({}, A.DEF, (pr && pr.avatar3d) || {}));
+    var cfg3 = Object.assign({}, A.DEF, (pr && pr.avatar3d) || {}), src = (pr && (pr.profileImage || pr.photo)) || (A.portrait ? A.portrait(cfg3, 96) : A.snapshot(cfg3));   /* MAT-55: head and shoulders, with the hat and extras */
     var e2 = D.querySelector('#who .av');
     if (src && e2) e2.innerHTML = '<img alt="" src="' + src + '">';
   }).catch(function () {});
