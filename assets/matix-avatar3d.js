@@ -18,14 +18,14 @@ var OPT={
   hair:['none','short','spiky','long','bun','curly','mohawk','afro','ponytail','pigtails','buzz','sidepart'],
   hairColor:['#2b1b12','#6b3e1e','#d9a441','#e8e3d8','#c2410c','#7c3aed','#0ea5e9','#ec4899'],
   shirt:['#f97316','#8b5cf6','#22c55e','#0ea5e9','#ec4899','#facc15','#ef4444','#1e293b','#ffffff','#14b8a6','#a16207'],
-  shirtStyle:['tshirt','hoodie','jacket','striped','tank','sweater'],
+  shirtStyle:['tshirt','hoodie','jacket','striped','tank','sweater','pi','graph','symbols'],
   shoes:['#111827','#ffffff','#ef4444','#2563eb','#16a34a','#facc15'],
   pants:['#1e3a8a','#1e293b','#78350f','#14532d','#6b7280','#7c3aed','#be185d'],
   pantsStyle:['long','shorts','skirt'],
-  hat:['none','cap','tophat','crown','party','wizard','beanie','helmet','cowboy','pirate','headband','bunny','santa','antlers','elf','gradcap','pihat','bulb','knight','viking','hood','ninja'],
+  hat:['none','cap','tophat','crown','party','wizard','beanie','helmet','cowboy','pirate','headband','bunny','santa','antlers','elf','gradcap','pihat','bulb','knight','viking','hood','ninja','protractor','geohelm','sliderule'],
   face:['smile','happy','wink','cool','surprised','tongue'],
   extra:['none','glasses','headphones','cape','backpack','star','scarf','wings','sunglasses','bowtie','snowflake','calculator','orbit','infinity'],
-  held:['none','sword','shield','wand','staff','book','axe','bow','pencil','ruler','compass','magnifier']
+  held:['none','sword','shield','wand','staff','book','axe','bow','pencil','ruler','compass','magnifier','abacus','setsquare','eqstaff']
 };
 var DEF={face:0,skin:0,hair:1,hairColor:0,shirt:0,shirtStyle:0,pants:0,pantsStyle:0,shoes:0,hat:0,extra:0,held:0};
 /* body parts are drawn at full size and the body group is shrunk; the head group is grown (chibi) */
@@ -66,11 +66,44 @@ function heldItem(kind){
     g.add(mesh(new TH.ConeGeometry(.012,.06,8),m('#1f2937'),.14,-.02,0).rotateZ(Math.PI));g.rotation.z=-.15;}
   if(kind==='magnifier'){g.add(mesh(cap(.026,.03,.26),m('#1f2937'),0,.05,0));g.add(mesh(new TH.TorusGeometry(.13,.025,12,40),gold,0,.33,0));
     g.add(mesh(new TH.CircleGeometry(.12,32),m('#bae6fd',{transparent:true,opacity:.45,roughness:.05,side:TH.DoubleSide}),0,.33,0));g.rotation.z=-.3;}
+  /* MAT-60: math tools */
+  if(kind==='abacus'){var fr=m('#92400e',{roughness:.5});[-.2,.2].forEach(function(x){g.add(mesh(cap(.025,.025,.42),fr,x,.22,0));});[-.02,.46].forEach(function(y){g.add(mesh(cap(.025,.025,.4),fr,0,y,0).rotateZ(Math.PI/2));});
+    var bc=['#ef4444','#f59e0b','#22c55e','#3b82f6'];for(var rw=0;rw<4;rw++){var yy=.06+rw*.1;g.add(mesh(tube(.006,.4),metal('#cbd5e1'),0,yy,0).rotateZ(Math.PI/2));
+      for(var bd=0;bd<4;bd++){var be=mesh(sph(.032),m(bc[rw],{roughness:.3}),-.14+bd*.055+(bd>1?.08:0),yy,0);be.scale.set(.75,1,1);g.add(be);}}g.rotation.z=-.1;}
+  if(kind==='setsquare'){var sh=new TH.Shape();sh.moveTo(0,0);sh.lineTo(.5,0);sh.lineTo(0,.5);sh.lineTo(0,0);var ho=new TH.Path();ho.moveTo(.08,.08);ho.lineTo(.3,.08);ho.lineTo(.08,.3);ho.lineTo(.08,.08);sh.holes.push(ho);
+    var sq=mesh(new TH.ExtrudeGeometry(sh,{depth:.02,bevelEnabled:true,bevelThickness:.008,bevelSize:.008,bevelSegments:2}),m('#fb923c',{transparent:true,opacity:.85,roughness:.2}),-.05,-.02,0);g.add(sq);g.rotation.z=-.2;}
+  if(kind==='eqstaff'){g.add(mesh(cap(.03,.03,1.4),m('#4c1d95',{roughness:.35}),0,.25,0));g.add(mesh(new TH.OctahedronGeometry(.12),glow('#a78bfa'),0,1.08,0));
+    g.add(mesh(new TH.TorusGeometry(.2,.014,8,40),glow('#22d3ee'),0,1.08,0).rotateX(1.2));
+    var pl=new TH.Group();pl.add(mesh(cap(.018,.018,.1),glow('#fde047'),0,0,0));pl.add(mesh(cap(.018,.018,.1),glow('#fde047'),0,0,0).rotateZ(Math.PI/2));pl.position.set(.22,1.22,0);g.add(pl);
+    var eq=new TH.Group();eq.add(mesh(cap(.016,.016,.1),glow('#f472b6'),0,.03,0).rotateZ(Math.PI/2));eq.add(mesh(cap(.016,.016,.1),glow('#f472b6'),0,-.03,0).rotateZ(Math.PI/2));eq.position.set(-.22,.98,0);g.add(eq);g.position.y=-.4;}
   return g;
 }
 function shield(){var g=new TH.Group();g.add(mesh(new TH.CylinderGeometry(.26,.26,.05,40),m('#2563eb'),0,0,0));g.add(mesh(new TH.TorusGeometry(.255,.022,10,48),metal('#f5b301'),0,.026,0).rotateX(Math.PI/2));
-  g.add(mesh(new TH.BoxGeometry(.06,.3,.02),metal('#f5b301'),0,.035,0).rotateX(Math.PI/2));g.add(mesh(new TH.BoxGeometry(.3,.06,.02),metal('#f5b301'),0,.035,0).rotateX(Math.PI/2));
+  var pi=piMark(metal('#f5b301'),.3);pi.rotation.x=-Math.PI/2;pi.position.y=.03;g.add(pi);   /* MAT-60: a π emblem */
   g.rotation.x=Math.PI/2;return g;}
+/* MAT-60: a 3D π made of smooth bars (no font, no emoji), about w wide, facing +z */
+function piMark(mat,w){var g=new TH.Group(),t=w*.14;
+  var top=mesh(cap(t/2,t/2,w*.85),mat,0,w*.38,0);top.rotation.z=Math.PI/2;g.add(top);
+  var l=mesh(cap(t/2,t/2,w*.62),mat,-w*.2,0,0);l.rotation.z=-.08;g.add(l);
+  var r=mesh(cap(t/2,t/2,w*.6),mat,w*.17,0,0);r.rotation.z=.12;g.add(r);
+  var ft=mesh(cap(t/2.2,t/2.2,w*.12),mat,w*.28,-w*.33,0);ft.rotation.z=Math.PI/2.6;g.add(ft);return g;}
+/* MAT-60: math prints for tops, drawn on a canvas once per colour (graph paper, + − × ÷ symbols) */
+var TEX={};
+function printTex(kind,col){var k=kind+col;if(TEX[k])return TEX[k];
+  var c=document.createElement('canvas');c.width=256;c.height=256;var x=c.getContext('2d');x.fillStyle=col;x.fillRect(0,0,256,256);
+  var light=(function(h){var n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*.3+g*.59+b*.11)>150;})(col);
+  var ink=light?'rgba(30,41,59,.35)':'rgba(255,255,255,.45)';
+  if(kind==='graph'){x.strokeStyle=ink;for(var i=0;i<=256;i+=16){x.lineWidth=i%64?1:2.5;x.beginPath();x.moveTo(i,0);x.lineTo(i,256);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(256,i);x.stroke();}
+    x.strokeStyle=light?'rgba(37,99,235,.7)':'rgba(255,255,255,.85)';x.lineWidth=4;x.beginPath();for(var t=0;t<=256;t+=4){var y=150-Math.sin(t/256*Math.PI*4)*48;t?x.lineTo(t,y):x.moveTo(t,y);}x.stroke();}
+  if(kind==='symbols'){x.strokeStyle=ink;x.fillStyle=ink;x.lineWidth=7;x.lineCap='round';
+    for(var r=0;r<4;r++)for(var q=0;q<4;q++){var cx=32+q*64+(r%2)*32,cy=32+r*64,s2=12,kd=(r+q)%4;x.beginPath();
+      if(kd===0){x.moveTo(cx-s2,cy);x.lineTo(cx+s2,cy);x.moveTo(cx,cy-s2);x.lineTo(cx,cy+s2);}
+      if(kd===1){x.moveTo(cx-s2,cy);x.lineTo(cx+s2,cy);}
+      if(kd===2){x.moveTo(cx-s2*.8,cy-s2*.8);x.lineTo(cx+s2*.8,cy+s2*.8);x.moveTo(cx+s2*.8,cy-s2*.8);x.lineTo(cx-s2*.8,cy+s2*.8);}
+      if(kd===3){x.moveTo(cx-s2,cy);x.lineTo(cx+s2,cy);x.stroke();x.beginPath();x.arc(cx,cy-s2*.85,3.5,0,7);x.arc(cx,cy+s2*.85,3.5,0,7);x.fill();continue;}
+      x.stroke();}}
+  var tx=new TH.CanvasTexture(c);tx.wrapS=tx.wrapT=TH.RepeatWrapping;tx.repeat.set(kind==='graph'?3:3,kind==='graph'?2:2);tx.anisotropy=4;
+  return (TEX[k]=new TH.MeshStandardMaterial({map:tx,roughness:.55}));}
 
 function build(cfg){
   cfg=Object.assign({},DEF,cfg||{});
@@ -89,9 +122,11 @@ function build(cfg){
   /* ---- body: a soft pear-shaped torso (a spline through the key points) ---- */
   var key=[[0,.58],[.24,.6],[.285,.7],[.285,.9],[.27,1.1],[.25,1.3],[.2,1.44],[.11,1.5],[0,1.51]].map(function(p){return new TH.Vector2(p[0],p[1]);});
   var prof=new TH.SplineCurve(key).getPoints(36);prof[0].set(0,.58);prof[prof.length-1].set(0,1.51);
-  var body=mesh(new TH.LatheGeometry(prof,64),shirt,0,0,0);g.add(body);root.userData.body=body;
-  g.add(mesh(cap(.095,.105,.1),skin,0,1.53,0));
   var st=OPT.shirtStyle[cfg.shirtStyle||0];
+  var sCol=OPT.shirt[cfg.shirt]||OPT.shirt[0],bodyM=(st==='graph'||st==='symbols')?printTex(st,sCol):shirt;
+  var body=mesh(new TH.LatheGeometry(prof,64),bodyM,0,0,0);g.add(body);root.userData.body=body;
+  g.add(mesh(cap(.095,.105,.1),skin,0,1.53,0));
+  if(st==='pi'){var pe=piMark(m('#ffffff',{roughness:.35}),.3);pe.position.set(0,1.08,.282);pe.rotation.x=-.08;g.add(pe);}   /* MAT-60: the π hero emblem */
   if(st==='striped')[.82,1.0,1.18].forEach(function(y){var rr=y<1?.287:(y<1.1?.28:.262);g.add(mesh(new TH.CylinderGeometry(rr,rr+.003,.06,64),white,0,y,0));});
   if(st==='hoodie'){var hood=mesh(new TH.TorusGeometry(.2,.07,16,48),shirt,0,1.45,-.09);hood.rotation.x=Math.PI/2.4;g.add(hood);
     var pk=mesh(sph(.2),shirt,0,.86,.2);pk.scale.set(1,.45,.35);g.add(pk);[-.06,.06].forEach(function(x){g.add(mesh(cap(.011,.011,.16),white,x,1.28,.25));});}
@@ -105,7 +140,7 @@ function build(cfg){
     ar.add(mesh(cap(.072,.066,.2),lowM,0,-.44,0));
     var hd=mesh(sph(.085),skin,0,-.66,0);hd.scale.set(1,1.05,.92);ar.add(hd);
     /* the held item goes in the right hand (seen on the left), a shield on the other arm */
-    if(sd===-1&&held!=='none'&&held!=='shield'){var it=heldItem(held);it.scale.setScalar(held==='staff'?1.2:1.75);it.position.set(0,-.68,.06);ar.add(it);ar.rotation.x=-.25;ar.userData.hold=held==='staff'?.32:.5;}
+    if(sd===-1&&held!=='none'&&held!=='shield'){var it=heldItem(held);it.scale.setScalar(held==='staff'||held==='eqstaff'?1.2:1.75);it.position.set(0,-.68,.06);ar.add(it);ar.rotation.x=-.25;ar.userData.hold=held==='staff'||held==='eqstaff'?.32:.5;}
     if(sd===1&&held==='shield'){var sh2=shield();sh2.scale.setScalar(1.35);sh2.position.set(.06,-.5,.14);sh2.rotation.y=.25;ar.add(sh2);}
     ar.rotation.z=sd*ar.userData.hold;g.add(ar);root.userData.arms.push(ar);});
   /* ---- body extras ---- */
@@ -143,17 +178,19 @@ function build(cfg){
   [-.27,.27].forEach(function(x){var bl=mesh(sph(.06),m('#fb7185',{transparent:true,opacity:.42}),x,hy-.09,.33);bl.scale.set(1.2,.7,.4);g.add(bl);});
   /* ---- hair ---- */
   var hs=OPT.hair[cfg.hair]||'none';
+  var covered=/^(cap|beanie|helmet|knight|viking|hood|pirate|cowboy|tophat|geohelm)$/.test(OPT.hat[cfg.hat]||'');   /* MAT-60: no hair poking through helmets */
+  if(covered&&/^(spiky|mohawk|bun|sidepart|curly|afro)$/.test(hs))hs='short';
   if(hs!=='none'){
     if(hs==='mohawk'){for(var i=0;i<5;i++)g.add(mesh(new TH.ConeGeometry(.07,.28,24),hairM,0,hy+.42-.02*Math.abs(i-2),-.2+i*.1));}
     else if(hs==='buzz'){g.add(mesh(new TH.SphereGeometry(.43,48,24,0,Math.PI*2,0,Math.PI*.38),hairM,0,hy+.005,0));}
     else if(hs!=='afro'){var cp2=mesh(new TH.SphereGeometry(.45,48,24,0,Math.PI*2,0,Math.PI*.42),hairM,0,hy+.02,-.02);cp2.scale.set(1.04,1,1);g.add(cp2);
       /* a soft fringe so the hair frames the face */
-      if(!/^(cap|beanie|helmet|knight|viking|hood|pirate|cowboy|tophat)$/.test(OPT.hat[cfg.hat]||''))[-.17,0,.17].forEach(function(x,i){var fr=mesh(sph(.13),hairM,x,hy+.27-(i===1?.02:0),.3);fr.scale.set(1.2,.6,.6);g.add(fr);});}
+      if(!covered)[-.17,0,.17].forEach(function(x,i){var fr=mesh(sph(.13),hairM,x,hy+.27-(i===1?.02:0),.3);fr.scale.set(1.2,.6,.6);g.add(fr);});}
     if(hs==='spiky')for(var s=0;s<7;s++){var c=mesh(new TH.ConeGeometry(.08,.26,24),hairM,Math.cos(s)*.25,hy+.42,Math.sin(s)*.25-.05);c.rotation.set(Math.sin(s)*.5,0,-Math.cos(s)*.5);g.add(c);}
     if(hs==='long'){var lp=[[.45,.06],[.46,-.12],[.44,-.34],[.4,-.52],[.33,-.64],[.26,-.68]].map(function(q){return new TH.Vector2(q[0],q[1]);});   /* soft, tapered, curling in at the ends */
       g.add(mesh(new TH.LatheGeometry(new TH.SplineCurve(lp).getPoints(16),40,Math.PI*.32,Math.PI*1.36),m(OPT.hairColor[cfg.hairColor]||OPT.hairColor[0],{roughness:.62,side:TH.DoubleSide}),0,hy,-.03));}
     if(hs==='bun')g.add(mesh(sph(.16),hairM,0,hy+.48,-.12));
-    if(hs==='afro')g.add(mesh(sph(.62),hairM,0,hy+.12,-.05));
+    if(hs==='afro'){var af=mesh(sph(.6),hairM,0,hy+.16,-.2);af.scale.set(1.05,1,.95);g.add(af);}   /* MAT-60: set back so the face shows */
     if(hs==='ponytail'){var pt=mesh(cap(.08,.04,.4),hairM,0,hy-.05,-.48);pt.rotation.x=.5;g.add(pt);}
     if(hs==='pigtails')[-.44,.44].forEach(function(x){g.add(mesh(sph(.14),hairM,x,hy-.05,-.1));});
     if(hs==='sidepart'){var sp=mesh(sph(.28),hairM,.1,hy+.34,.12);sp.scale.set(1.3,.45,1);sp.rotation.z=-.25;g.add(sp);}
@@ -200,6 +237,19 @@ function build(cfg){
     var tip=mesh(new TH.ConeGeometry(.16,.4,24),hdm,0,top+.02,-.42);tip.rotation.x=-1.9;g.add(tip);}
   if(hat==='ninja'){g.add(mesh(new TH.TorusGeometry(.43,.05,12,64),m('#111827'),0,hy+.18,0).rotateX(Math.PI/2));g.add(mesh(new TH.BoxGeometry(.14,.07,.02),metal('#cbd5e1'),0,hy+.18,.46));
     [-.08,.08].forEach(function(x,i){var tl=mesh(cap(.035,.03,.32),m('#111827'),x,hy+.02,-.5);tl.rotation.set(.9,0,i?-.25:.25);g.add(tl);});}
+  /* MAT-60: math headgear */
+  if(hat==='protractor'){var pm2=m('#67e8f9',{transparent:true,opacity:.8,roughness:.15,side:TH.DoubleSide});
+    var arc=mesh(new TH.RingGeometry(.14,.5,40,1,0,Math.PI),pm2,0,top-.06,.02);g.add(arc);
+    for(var tk=0;tk<=12;tk++){var ta=tk/12*Math.PI,tl2=tk%3?.05:.1;var tm=mesh(new TH.BoxGeometry(.014,tl2,.014),m('#0e7490'),Math.cos(ta)*(.5-tl2/2),top-.06+Math.sin(ta)*(.5-tl2/2),.03);tm.rotation.z=ta-Math.PI/2;g.add(tm);}
+    g.add(mesh(new TH.TorusGeometry(.43,.035,12,64),m('#0e7490'),0,hy+.2,0).rotateX(Math.PI/2));g.add(mesh(sph(.035),glow('#fde047'),0,top-.02,.04));}
+  if(hat==='geohelm'){g.add(mesh(new TH.SphereGeometry(.47,48,24,0,Math.PI*2,0,Math.PI/2),m('#6366f1',{roughness:.35}),0,hy+.03,0));
+    g.add(mesh(new TH.TorusGeometry(.46,.03,12,64),metal('#f5b301'),0,hy+.05,0).rotateX(Math.PI/2));
+    var sol=[[new TH.TetrahedronGeometry(.1),'#f472b6',-.22,.46,.05],[new TH.BoxGeometry(.13,.13,.13),'#22d3ee',0,.54,0],[new TH.OctahedronGeometry(.1),'#fde047',.22,.46,.05],[new TH.IcosahedronGeometry(.08),'#4ade80',0,.4,.28]];
+    sol.forEach(function(q){var so=mesh(q[0],m(q[1],{roughness:.25,metalness:.2}),q[2],hy+q[3],q[4]);so.rotation.set(.4,.6,.2);g.add(so);});}
+  if(hat==='sliderule'){g.add(mesh(new TH.TorusGeometry(.43,.03,12,64),m('#334155'),0,hy+.22,0).rotateX(Math.PI/2));
+    var sr2=new TH.Group();sr2.add(mesh(new TH.BoxGeometry(.62,.1,.03),m('#fef9c3'),0,0,0));sr2.add(mesh(new TH.BoxGeometry(.62,.035,.035),m('#fde68a'),0,0,.01));
+    for(var mk=0;mk<13;mk++)sr2.add(mesh(new TH.BoxGeometry(.006,mk%2?.025:.04,.005),m('#334155'),-.28+mk*.0467,.03,.018));
+    sr2.add(mesh(new TH.BoxGeometry(.07,.13,.05),m('#bae6fd',{transparent:true,opacity:.5,roughness:.05}),.08,0,.01));sr2.position.set(0,hy+.27,.38);sr2.rotation.x=-.35;g.add(sr2);}
   /* ---- head extras ---- */
   if(ex==='glasses')[-.155,.155].forEach(function(x){g.add(mesh(new TH.TorusGeometry(.1,.016,10,40),dark,x,hy-.01,.4));});
   if(ex==='sunglasses'){[-.155,.155].forEach(function(x){var sg=mesh(sph(.1),dark,x,hy-.01,.37);sg.scale.set(1.05,.72,.35);g.add(sg);});g.add(mesh(cap(.013,.013,.08),dark,0,hy+.02,.405).rotateZ(Math.PI/2));}
@@ -257,5 +307,53 @@ function portrait(cfg,size){
 }
 /* background: free the spare snapshot renderer (WebGL) and its picture cache; both come back on the next snapshot() */
 function trim(){cache={};if(SR){try{SR.dispose();SR.forceContextLoss();}catch(e){}SR=null;}}
-W.mxAvatar3D={OPT:OPT,DEF:DEF,mount:mount,snapshot:snapshot,portrait:portrait,build:build,trim:trim};
+/* MAT-60: math classes, ready-made looks (names of options; the editor turns them into choices) */
+var CLASSES=[
+  {id:'knight',name:'Number Knight',set:{hat:'knight',held:'sword',shirtStyle:'pi',shirt:'#0ea5e9',pants:'#1e293b'}},
+  {id:'mage',name:'Algebra Mage',set:{hat:'wizard',held:'eqstaff',shirtStyle:'symbols',shirt:'#8b5cf6',extra:'cape'}},
+  {id:'geometer',name:'Geometer',set:{hat:'protractor',held:'setsquare',shirtStyle:'graph',shirt:'#ffffff',extra:'glasses'}},
+  {id:'ranger',name:'Abacus Ranger',set:{hat:'hood',held:'abacus',shirtStyle:'graph',shirt:'#22c55e',pants:'#14532d'}},
+  {id:'guardian',name:'Shape Guardian',set:{hat:'geohelm',held:'shield',shirtStyle:'pi',shirt:'#ef4444',extra:'backpack'}}
+];
+function classCfg(c,base){var o=Object.assign({},DEF,base||{});Object.keys(c.set).forEach(function(k){var i=OPT[k].indexOf(c.set[k]);if(i>-1)o[k]=i;});return o;}
+/* MAT-60: drawn icons for everything around the avatar (no emoji): 24×24, round strokes, currentColor */
+var IC={
+  face:'<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><path d="M8.5 14.5q3.5 3 7 0"/>',
+  skin:'<path d="M12 3c3.5 4.5 6 7.6 6 10.5a6 6 0 0 1-12 0C6 10.6 8.5 7.5 12 3z"/>',
+  hair:'<path d="M5 14c0-5 3-9 7-9s7 4 7 9"/><path d="M5 14c2-3 4-4 7-4s5 1 7 4"/>',
+  color:'<circle cx="12" cy="12" r="9"/><circle cx="8" cy="9" r="1.6" fill="currentColor"/><circle cx="13" cy="7.5" r="1.6" fill="currentColor"/><circle cx="16.5" cy="11" r="1.6" fill="currentColor"/><path d="M11 17a2 2 0 0 0 0-4"/>',
+  top:'<path d="M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3q-2 2-4 2T8 4z"/>',
+  bottoms:'<path d="M7 4h10l1 16h-4l-2-10-2 10H6z"/>',
+  shoes:'<path d="M4 15V9h5l2 3 7 1q3 1 3 4H4z"/>',
+  hat:'<path d="M12 3l5 13H7z"/><path d="M4 18h16"/>',
+  extra:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6-4.5-4.1 6-.7z"/>',
+  held:'<path d="M5 19L19 5"/><path d="M15 5h4v4"/><path d="M5 15v4h4"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  avatar:'<circle cx="12" cy="8" r="4.5"/><path d="M4.5 21c1-4.5 4-6.5 7.5-6.5s6.5 2 7.5 6.5"/>',
+  brush:'<path d="M14 4l6 6-8 8-6-6z"/><path d="M6 12l-3 8 8-3"/>',
+  chest:'<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 9q0-5 9-5t9 5"/><path d="M10 12h4v3h-4z"/>',
+  classes:'<path d="M17 5H7l6 7-6 7h10"/>',
+  pi:'<path d="M5 7h14"/><path d="M9 7v11"/><path d="M15 7v9q0 2 2 2"/>',
+  star:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6-4.5-4.1 6-.7z" fill="currentColor"/>',
+  puzzle:'<path d="M5 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H5v-4a2 2 0 1 0 0-4z" fill="currentColor"/>',
+  crown:'<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/>',
+  medal:'<circle cx="12" cy="14" r="6" fill="currentColor"/><path d="M8 3l4 6 4-6"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+  bolt:'<path d="M13 3L5 13h6l-1 8 8-10h-6z" fill="currentColor"/>',
+  flame:'<path d="M12 3c4 4 6 7 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3 0-5 1-8z" fill="currentColor"/>',
+  cube:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  ten:'<path d="M6 8l2-1.5V17"/><rect x="11" y="6.5" width="7" height="10.5" rx="3.5"/>',
+  ring:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/>',
+  sticker:'<path d="M5 5h14v9l-5 5H5z"/><path d="M14 19v-5h5"/>',
+  swatch:'<rect x="3" y="4" width="8" height="8" rx="2" fill="currentColor"/><rect x="13" y="4" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2" fill="currentColor"/>',
+  gift:'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18M12 9v11"/><path d="M12 9c-1-4-5-5-5-2s5 2 5 2c1-4 5-5 5-2s-5 2-5 2"/>'
+};
+function icon(n,size,color){var b=IC[n]||IC.medal;size=size||18;
+  return '<svg class="mx-ic" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'+(color?' style="color:'+color+'"':'')+'>'+b+'</svg>';}
+W.mxIcon=icon;
+/* MAT-60: badges shown next to a name, as drawn icons (the saved value may be an old emoji; the key decides the icon) */
+var BADGE={b_star:['star','#f5b301'],b_puzzle:['puzzle','#8b5cf6'],learn_placed:['target','#ef4444'],learn_ten:['ten','#0ea5e9'],learn_unit:['cube','#6366f1'],learn_stars30:['star','#f59e0b'],learn_xp500:['bolt','#eab308'],learn_streak7:['flame','#f97316']};
+W.mxBadgeIcons=function(p,size){var b=p&&p.badges;if(!b||typeof b!=='object')return '';
+  return Object.keys(b).filter(function(k){return b[k];}).slice(0,5).map(function(k){var d=BADGE[k]||['medal','#a16207'];return icon(d[0],size||15,d[1]);}).join('');};
+W.mxAvatar3D={OPT:OPT,DEF:DEF,mount:mount,snapshot:snapshot,portrait:portrait,build:build,trim:trim,CLASSES:CLASSES,classCfg:classCfg};
 })();
