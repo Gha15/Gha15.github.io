@@ -415,6 +415,9 @@ var LORE={
   rocket:['Launch Day','The Matix rocket is going to the Moon! Every right answer fills the tank and sends it higher. How high can you fly?'],
   snake:['The Data Garden','A hungry snake lives in the Data Garden. Apples grow everywhere, each with a number. Feed it only the apple with the right answer!']};
 var SCENES={
+  runner:[['Welcome to the Puzzle Temple…',[['🏛️',50,40,'rise',6,0],['✨',25,25,'flash',3,.3],['✨',78,30,'flash',3,.6]]],
+          ['Every door hides a number. Only one is right!',[['🚪',30,45,'bounce',4,0],['🚪',55,45,'bounce',4,.2],['🚪',80,45,'bounce',4,.4]]],
+          ['Run through the right door and beat the boss!',[['🏃',60,45,'slide',5,0],['👾',85,40,'shake',5,.4]]]],
   catch:[['Deep in the Number Jungle…',[['🌴',15,40,'sway',5,0],['🌴',85,35,'sway',5,.3],['🐒',50,55,'bounce',4,.2]]],
          ['A storm shakes the trees. Bananas everywhere!',[['🌩️',50,20,'flash',4,0],['🍌',25,30,'fall',3,.2],['🍌',55,25,'fall',3,.5],['🍌',80,35,'fall',3,.8]]],
          ['Catch the right ones in your basket!',[['@',50,50,'bounce',4,0],['🧺',50,75,'slide',4,.3],['🍌',50,25,'fall',3,.6]]]],
@@ -466,20 +469,27 @@ var SCENES={
   snake:[['Welcome to the Data Garden…',[['🌳',25,45,'sway',6,0],['🌳',75,45,'sway',6,.3]]],
          ['The snake is SO hungry!',[['🐍',45,55,'shake',6,0],['🍎',75,45,'bounce',3,.3]]],
          ['Feed it the apple with the right answer!',[['@',25,55,'bounce',4,0],['🐍',55,55,'slide',5,.3],['🍎',78,50,'flash',3,.6]]]]};
+/* MAT-58: the player's own 3D avatar is the hero of every intro: the same spot, size and moves in
+   every game (website and apps). It stays on screen through all the scenes and hops at each one. */
+function heroHtml(){
+  var av=W.mxGameAvatar?W.mxGameAvatar():{e:'🦉'};
+  var pic=av.img?'<img alt="" src="'+E(av.img)+'">':'<span class="tg-hero-e">'+E(av.e||'🦉')+'</span>';
+  return '<div class="tg-hero" id="tgHero" aria-hidden="true"><div class="tg-hero-av">'+pic+'</div><span class="tg-hero-tag">'+E(T('You'))+'</span></div>';
+}
 function playScenes(G,id,lore,done){
   var sc=SCENES[id]||[[lore[1],[]]],k=0,box=D.createElement('div');box.className='tg-cut';
-  box.innerHTML='<div class="tg-cut-stage" id="tgCut"></div><div class="tg-cut-cap" id="tgCap"></div><div class="tg-cut-bt"><button type="button" class="mxrn-b" id="tgSkip">'+E(T('Skip'))+'</button><button type="button" class="mxrn-b pri" id="tgNext">'+E(T('Next'))+' ▶</button></div><div class="tg-cut-dots" id="tgDots"></div>';
+  box.innerHTML='<div class="tg-cut-main"><div class="tg-cut-stage" id="tgCut"></div>'+heroHtml()+'</div><div class="tg-cut-cap" id="tgCap"></div><div class="tg-cut-bt"><button type="button" class="mxrn-b" id="tgSkip">'+E(T('Skip'))+'</button><button type="button" class="mxrn-b pri" id="tgNext">'+E(T('Next'))+' ▶</button></div><div class="tg-cut-dots" id="tgDots"></div>';
   if(G.ov.dataset.art)box.style.background='linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.35)),url('+IMGB+G.ov.dataset.art+') center/cover';
   G.ov.appendChild(box);var tm=0;
   function end(){clearTimeout(tm);box.remove();done();}
   function show(){
     if(k>=sc.length)return end();
-    var av=W.mxGameAvatar?W.mxGameAvatar():{e:'🦉'};
-    G.$('tgCut').innerHTML=sc[k][1].map(function(a){var em=a[0]==='@'?(av.html||av.e):a[0];
-      var sz=a[4],src=a[0]==='@'?'':emoSrc(em);if(src){em='<img alt="" src="'+src+'" style="width:1em;height:1em;object-fit:contain">';sz*=1.6;}
+    G.$('tgCut').innerHTML=sc[k][1].filter(function(a){return a[0]!=='@';}).map(function(a){var em=a[0];   /* the hero takes the place of '@' */
+      var sz=a[4],src=emoSrc(em);if(src){em='<img alt="" src="'+src+'" style="width:1em;height:1em;object-fit:contain">';sz*=1.6;}
       return '<span class="tg-act a-'+a[3]+'" style="left:'+a[1]+'%;top:'+a[2]+'%;font-size:'+sz+'rem;animation-delay:'+a[5]+'s">'+em+'</span>';}).join('');
     var cap=G.$('tgCap'),txt=T(sc[k][0]),n=0;cap.textContent='';
     (function type(){if(n<=txt.length){cap.textContent=txt.slice(0,n++);tm=setTimeout(type,28);}})();
+    var h=G.$('tgHero');if(h){h.classList.remove('hop');void h.offsetWidth;h.classList.add('hop');}
     G.$('tgDots').innerHTML=sc.map(function(_,i){return '<i class="'+(i===k?'on':'')+'"></i>';}).join('');
     G.$('tgNext').textContent=k===sc.length-1?'▶ '+T('Start'):T('Next')+' ▶';
   }
@@ -493,14 +503,24 @@ var ART={catch:'jungle',pizza:'kitchen',till:'market',thermo:'arctic',scale:'hau
   party:'party',fishing:'ocean',chests:'island',ski:'arctic',defuse:'lab',wizard:'haunted',owlflight:'forest',rocket:'space',snake:'jungle'};
 function bgOf(id,wide){var n=ART[id];return n?'story/bg/'+n+(!wide&&W.innerHeight>W.innerWidth?'_p':'_w')+'.webp':'';}
 var GAMES={arith:CATCH,frac:PIZZA,dec:TILL,neg:THERMO,alg:SCALE,geo:GRID,pow:LAVA,stat:SPACE};
+/* MAT-58: the Path Runner gets the same intro (with the player's avatar) before it starts */
+function runIntro(opt){
+  if(!W.MXML5||opt.noIntro)return RUN(opt);
+  var th=(THEMES&&(THEMES[opt.topic]||THEMES.arith))||{sky:['#7dd3fc','#bae6fd'],ground:'#65a30d'};
+  var ov=D.createElement('div');ov.className='mxrn';ov.id='tgRunIntro';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+  ov.style.setProperty('--sky1',th.sky[0]);ov.style.setProperty('--sky2',th.sky[1]);ov.style.setProperty('--ground',th.ground);
+  D.body.appendChild(ov);D.body.classList.add('mxrn-on');
+  var G={ov:ov,$:function(i){return ov.querySelector('#'+i);}};
+  playScenes(G,'runner',['Puzzle Temple',''],function(){if(ov.parentNode)ov.remove();RUN(opt);});
+}
 function start(opt){
   opt=opt||{};
   var g=GAMES[opt.topic];
-  if(!g||!W.MXML5)return RUN(opt); /* 🧩 order of operations keeps the Path Runner */
+  if(!g||!W.MXML5)return runIntro(opt); /* 🧩 order of operations keeps the Path Runner */
   close();frame(opt,opt.topic,g,g.help);
 }
 W.mxRunner.start=start;
-var stop0=W.mxRunner.stop;W.mxRunner.stop=function(){close();stop0();};
+var stop0=W.mxRunner.stop;W.mxRunner.stop=function(){close();var ri=D.getElementById('tgRunIntro');if(ri){ri.remove();D.body.classList.remove('mxrn-on');}stop0();};
 W.mxRunner.games=GAMES;
 /* every story game (the chapter games first, then the 1.3.0 ones), for game lists in the app and on the website */
 var MORE=[PARTY,FISHING,CHESTS,SKI,DEFUSE,WIZARD,OWL,ROCKET,SNAKE],TOPIC_OF={catch:'arith',pizza:'frac',till:'dec',thermo:'neg',scale:'alg',grid:'geo',lava:'pow',space:'stat'};
@@ -508,7 +528,7 @@ W.mxRunner.list=[CATCH,PIZZA,TILL,THERMO,{id:'runner',icon:'🧩',name:'Path Run
   return {id:g.id,icon:g.icon,img:emoSrc(g.icon),name:g.name,topic:g.topic||TOPIC_OF[g.id],world:lo[0],story:lo[1],art:bgOf(g.id,1)||'bg_road.jpg'};});
 W.mxRunner.emoSrc=emoSrc;W.mxRunner.emoHtml=emoHtml;
 W.mxRunner.play=function(id,opt){opt=opt||{};var g=[CATCH,PIZZA,TILL,THERMO,SCALE,GRID,LAVA,SPACE].concat(MORE).filter(function(x){return x.id===id;})[0];
-  if(!g)return RUN({topic:'ops',L:opt.L,onDone:opt.onDone});var tp=g.topic||TOPIC_OF[g.id];close();frame({topic:tp,L:opt.L,onDone:opt.onDone},tp,g,g.help);};
+  if(!g)return runIntro({topic:'ops',L:opt.L,onDone:opt.onDone});var tp=g.topic||TOPIC_OF[g.id];close();frame({topic:tp,L:opt.L,onDone:opt.onDone},tp,g,g.help);};
 
 var css=D.createElement('style');
 css.textContent='.tg-me{position:absolute;left:14px;bottom:calc(30px + env(safe-area-inset-bottom,0px));z-index:3;width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.4rem;background:#fff center/cover no-repeat;box-shadow:0 6px 16px rgba(0,0,0,.35);transition:left .35s cubic-bezier(.3,1.4,.5,1),top .35s cubic-bezier(.3,1.4,.5,1)}'
@@ -516,6 +536,16 @@ css.textContent='.tg-me{position:absolute;left:14px;bottom:calc(30px + env(safe-
  +'@keyframes tgHop{40%{transform:translateY(-40px) scale(1.1)}}@keyframes tgOops{20%,60%{transform:translateX(-10px) rotate(-8deg)}40%,80%{transform:translateX(10px) rotate(8deg)}}'
  +'.tg-cut{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%,var(--ground) 70%)}'
  +'.tg-cut-stage{position:relative;flex:1;overflow:hidden}.tg-act{position:absolute;transform:translate(-50%,-50%);opacity:0;animation-fill-mode:both;animation-duration:1s;line-height:1}'
+ +'.tg-cut-main{position:relative;flex:1;display:flex;flex-direction:column;min-height:0}'
+ +'.tg-hero{position:absolute;left:4%;bottom:2%;z-index:2;display:flex;flex-direction:column;align-items:center;pointer-events:none;animation:tgHeroIn .6s cubic-bezier(.3,1.5,.5,1) both}'
+ +'.tg-hero-av{width:clamp(120px,30vw,200px);height:clamp(150px,38vw,250px);display:flex;align-items:flex-end;justify-content:center;filter:drop-shadow(0 10px 12px rgba(0,0,0,.35));animation:tgHeroIdle 2.4s ease-in-out infinite}'
+ +'.tg-hero-av img{width:100%;height:100%;object-fit:contain;object-position:bottom}.tg-hero-e{font-size:5rem;line-height:1}'
+ +'.tg-hero-tag{margin-top:-6px;padding:3px 12px;border-radius:99px;background:#fff;color:#4c1d95;font-weight:900;font-size:.82rem;line-height:1.2;box-shadow:0 4px 0 rgba(0,0,0,.2)}'
+ +'.tg-hero.hop .tg-hero-av{animation:tgHeroHop .55s cubic-bezier(.3,1.5,.5,1),tgHeroIdle 2.4s .55s ease-in-out infinite}'
+ +'@keyframes tgHeroIn{0%{opacity:0;transform:translateX(-60px) scale(.8)}100%{opacity:1;transform:none}}'
+ +'@keyframes tgHeroIdle{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-8px) rotate(1.5deg)}}'
+ +'@keyframes tgHeroHop{0%{transform:translateY(0) scale(1,1)}30%{transform:translateY(4px) scale(1.08,.92)}60%{transform:translateY(-26px) scale(.96,1.05)}100%{transform:translateY(0) scale(1,1)}}'
+ +'@media (prefers-reduced-motion:reduce){.tg-hero,.tg-hero-av,.tg-hero.hop .tg-hero-av{animation:none!important}}'
  +'.tg-act .mh-av{width:1.4em!important;height:1.4em!important;font-size:.7em!important}'
  +'.a-rise{animation-name:aRise}.a-fall{animation-name:aFall;animation-duration:1.4s}.a-bounce{animation:aIn .5s both,aBounce .8s .5s infinite alternate}.a-sway{animation:aIn .5s both,aSway 2s .5s infinite alternate ease-in-out}'
  +'.a-flash{animation:aIn .3s both,aFlash .9s .3s infinite}.a-drift{animation:aIn .6s both,aDrift 4s .6s infinite alternate ease-in-out}.a-slide{animation-name:aSlide}.a-flyin{animation-name:aFly}.a-spin{animation:aIn .5s both,aSpin 3s .5s infinite linear}'
@@ -576,7 +606,7 @@ css.textContent+='.mx-e{width:1.15em;height:1.15em;object-fit:contain;vertical-a
  +'.tg-cans{display:flex;flex-direction:column;gap:10px}.tg-can{display:flex;align-items:center;gap:10px;border:0;border-radius:14px;padding:8px 14px;background:#fff;color:#1f2937;font:900 1.15rem inherit;font-family:inherit;cursor:pointer}.tg-can i{width:22px;height:30px;border-radius:5px;background:linear-gradient(#ef4444,#b91c1c)}'
  +'.tg-garden{position:absolute;inset:0 0 10px;border-radius:24px;background:rgba(22,101,52,.35)}.tg-apple{position:absolute;transform:translate(-50%,-50%);border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center}.tg-apple img{width:58px}.tg-apple b{background:#fff;color:#14532d;border-radius:10px;padding:1px 8px;font:900 1.05rem inherit;font-family:inherit}.tg-apple.eaten{opacity:0;transition:.3s}.tg-apple.bad{animation:tgOops .5s}.tg-snake{position:absolute;width:80px;transform:translate(-50%,-50%);transition:left .45s ease,top .45s ease;pointer-events:none}';
 D.head.appendChild(css);
-if(W.trAdd)W.trAdd({'Banana Catch':'Attrape-banane','Pizza Maker':'Pizzaïolo','Cash Register':'Caisse','Thermometer':'Thermomètre','Balance Scale':'Balance','Grid Builder':'Bâtisseur','Lava Jump':'Saut de lave','Asteroid Blaster':'Chasse aux astéroïdes','Skip':'Passer','Next':'Suivant',
+if(W.trAdd)W.trAdd({'Banana Catch':'Attrape-banane','Pizza Maker':'Pizzaïolo','Cash Register':'Caisse','Thermometer':'Thermomètre','Balance Scale':'Balance','Grid Builder':'Bâtisseur','Lava Jump':'Saut de lave','Asteroid Blaster':'Chasse aux astéroïdes','Skip':'Passer','Next':'Suivant','You':'Toi',
   'Round':'Manche','You won!':'Gagné !','Serve!':'Servir !','slices':'parts','Check':'Vérifier','Build':'Construire','Tap two corners':'Touche deux coins','area':'aire','perimeter':'périmètre','Area':'Aire','and perimeter':'et périmètre',
   'Put toppings on':'Garnis','of the pizza':'de la pizza','This pizza has':'Cette pizza a','slices. Top':'parts. Garnis','of it':'de celle-ci','Top':'Garnis','off':'de réduction','New price?':'Nouveau prix ?','It costs':'Ça coûte','You pay':'Tu paies','Change?':'Monnaie ?',
   'It is':'Il fait','It gets':'Il fait','warmer':'de plus','colder':'de moins','Now?':'Maintenant ?','Day':'Jour','night':'nuit','How many degrees colder is the night?':'De combien de degrés la nuit est-elle plus froide ?',
