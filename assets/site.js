@@ -473,7 +473,7 @@ function tfWireSection(m, again) {
     await fbPatch('/members/' + enc(u), { twoFactor: tf });
     tfRemember(u, since); $('tfState').textContent = 'On'; b.disabled = true; if (a) a.disabled = true;
     step.innerHTML = '<p class="sub"><b>Two-step sign-in is on</b></p><p class="sub">Save these 8 backup codes now. They are shown only once. Each one signs you in one time if you cannot get a code.</p>'
-      + '<pre id="tfCodes" translate="no" style="font:700 1.05rem/1.9 ui-monospace,monospace;text-align:center;user-select:all;-webkit-user-select:all">' + k.codes.map(esc).join('\n') + '</pre>'
+      + '<pre id="tfCodes" data-mx-mask translate="no" style="font:700 1.05rem/1.9 ui-monospace,monospace;text-align:center;user-select:all;-webkit-user-select:all">' + k.codes.map(esc).join('\n') + '</pre>'
       + '<div class="row-btns"><button type="button" class="btn ghost" id="tfCopy">📋 Copy</button><button type="button" class="btn pri" id="tfDone">I saved them</button></div>';
     $('tfCopy').onclick = function () { copy(k.codes.join('\n')); };
     $('tfDone').onclick = again;
@@ -496,10 +496,10 @@ function tfWireSection(m, again) {
       /* password → QR code and setup key → a code from the app */
       var lib = await totpLib(), s = lib.newSecret(), url = lib.uri(u, s);
       step.innerHTML = '<p class="sub">Open any authenticator app or browser extension and scan this code.</p>'
-        + '<div id="tfQr" style="width:190px;height:190px;margin:12px auto;background:#fff;border-radius:12px;overflow:hidden"></div>'
+        + '<div id="tfQr" data-mx-private style="width:190px;height:190px;margin:12px auto;background:#fff;border-radius:12px;overflow:hidden"></div>'
         + '<p class="sub">Cannot scan it? Type this setup key in the app instead:</p>'
-        + '<pre id="tfKey" translate="no" style="font:700 .95rem/1.7 ui-monospace,monospace;text-align:center;white-space:pre-wrap;user-select:all;-webkit-user-select:all">' + esc(lib.pretty(s)) + '</pre>'
-        + '<div class="row-btns" style="justify-content:center"><button type="button" class="btn ghost" id="tfKeyCopy">📋 <span>Copy setup key</span></button><a class="btn ghost" id="tfOpen" href="' + esc(url) + '">Open in an app on this device</a></div>'
+        + '<pre id="tfKey" data-mx-mask translate="no" style="font:700 .95rem/1.7 ui-monospace,monospace;text-align:center;white-space:pre-wrap;user-select:all;-webkit-user-select:all">' + esc(lib.pretty(s)) + '</pre>'
+        + '<div class="row-btns" style="justify-content:center"><button type="button" class="btn ghost" id="tfKeyCopy">📋 <span>Copy setup key</span></button><a class="btn ghost" id="tfOpen" data-mx-mask href="' + esc(url) + '">Open in an app on this device</a></div>'
         + '<form id="tfAF" class="mini"><label><span>6-digit code from the app</span><input id="tfA" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"></label><div class="err" id="tfAE" role="alert"></div><button class="btn pri wide" id="tfAGo">Turn on</button></form>';
       lib.qr($('tfQr'), url);
       $('tfKeyCopy').onclick = function () { copy(s); };

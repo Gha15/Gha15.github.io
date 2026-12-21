@@ -19,14 +19,14 @@ var OPT={
   hair:['none','short','spiky','long','bun','curly','mohawk','afro','ponytail','pigtails','buzz','sidepart'],
   hairColor:['#2b1b12','#6b3e1e','#d9a441','#e8e3d8','#c2410c','#7c3aed','#0ea5e9','#ec4899'],
   shirt:['#f97316','#8b5cf6','#22c55e','#0ea5e9','#ec4899','#facc15','#ef4444','#1e293b','#ffffff','#14b8a6','#a16207'],
-  shirtStyle:['tshirt','hoodie','jacket','striped','tank','sweater','pi','graph','symbols'],
+  shirtStyle:['tshirt','hoodie','jacket','striped','tank','sweater','pi','graph','symbols','matixtee','matixsuit'],
   shoes:['#111827','#ffffff','#ef4444','#2563eb','#16a34a','#facc15'],
   pants:['#1e3a8a','#1e293b','#78350f','#14532d','#6b7280','#7c3aed','#be185d'],
   pantsStyle:['long','shorts','skirt'],
-  hat:['none','cap','tophat','crown','party','wizard','beanie','helmet','cowboy','pirate','headband','bunny','santa','antlers','elf','gradcap','pihat','bulb','sigmahat','barhat','piehat','axesband','protractor','geohelm','sliderule'],
+  hat:['none','cap','tophat','crown','party','wizard','beanie','helmet','cowboy','pirate','headband','bunny','santa','antlers','elf','gradcap','pihat','bulb','sigmahat','barhat','piehat','axesband','protractor','geohelm','sliderule','matixcap'],
   face:['smile','happy','wink','cool','surprised','tongue'],
-  extra:['none','glasses','headphones','cape','backpack','star','scarf','wings','sunglasses','bowtie','snowflake','calculator','orbit','infinity'],
-  held:['none','pointer','whiteboard','chalk','numberline','mathbook','tape','dice','pencil','ruler','compass','magnifier','abacus','setsquare','eqstaff']
+  extra:['none','glasses','headphones','cape','backpack','star','scarf','wings','sunglasses','bowtie','snowflake','calculator','orbit','infinity','matixcape'],
+  held:['none','pointer','whiteboard','chalk','numberline','mathbook','tape','dice','pencil','ruler','compass','magnifier','abacus','setsquare','eqstaff','matixbook','matixtrophy']
 };
 var DEF={face:0,skin:0,hair:1,hairColor:0,shirt:0,shirtStyle:0,pants:0,pantsStyle:0,shoes:0,hat:0,extra:0,held:0};
 /* body parts are drawn at full size and the body group is shrunk; the head group is grown (chibi) */
@@ -79,6 +79,14 @@ function heldItem(kind){
     g.add(mesh(new TH.TorusGeometry(.2,.014,8,40),glow('#22d3ee'),0,1.08,0).rotateX(1.2));
     var pl=new TH.Group();pl.add(mesh(cap(.018,.018,.1),glow('#fde047'),0,0,0));pl.add(mesh(cap(.018,.018,.1),glow('#fde047'),0,0,0).rotateZ(Math.PI/2));pl.position.set(.22,1.22,0);g.add(pl);
     var eq=new TH.Group();eq.add(mesh(cap(.016,.016,.1),glow('#f472b6'),0,.03,0).rotateZ(Math.PI/2));eq.add(mesh(cap(.016,.016,.1),glow('#f472b6'),0,-.03,0).rotateZ(Math.PI/2));eq.position.set(-.22,.98,0);g.add(eq);g.position.y=-.4;}
+  /* Matix merch (Points → Rewards shop, lots of points; never in chests) */
+  if(kind==='matixbook'){g.add(mesh(new TH.BoxGeometry(.3,.38,.09),m(MXK,{roughness:.4}),0,.1,.06));g.add(mesh(new TH.BoxGeometry(.28,.36,.07),m('#fef3c7'),.014,.1,.068));
+    g.add(mesh(new TH.BoxGeometry(.04,.38,.095),m(MXP,{roughness:.35}),-.15,.1,.06));var mb=mxMark(.2,'#ffffff');mb.position.set(.01,.12,.11);g.add(mb);
+    g.add(mesh(new TH.BoxGeometry(.2,.018,.005),metal('#f5b301'),.01,-.03,.108));g.rotation.x=-.25;}
+  if(kind==='matixtrophy'){var tg2=metal('#f5b301');g.add(mesh(new TH.BoxGeometry(.2,.05,.14),m(MXK,{roughness:.35}),0,-.02,0));g.add(mesh(tube(.025,.14),tg2,0,.07,0));
+    var cupP=[[0,.14],[.05,.14],[.13,.22],[.16,.38],[.16,.4],[0,.4]].map(function(p){return new TH.Vector2(p[0],p[1]);});g.add(mesh(new TH.LatheGeometry(cupP,32),m('#f5b301',{metalness:.75,roughness:.28,side:TH.DoubleSide}),0,0,0));
+    [-1,1].forEach(function(sd){var hd2=mesh(new TH.TorusGeometry(.06,.014,8,24,Math.PI),tg2,sd*.16,.3,0);hd2.rotation.z=-sd*Math.PI/2;g.add(hd2);});
+    var mt=mxMark(.14,MXK);mt.position.set(0,.29,.15);mt.rotation.x=-.2;g.add(mt);}
   return g;
 }
 function whiteboard(){var g=new TH.Group();g.add(mesh(new TH.BoxGeometry(.5,.38,.03),m('#ffffff',{roughness:.25}),0,0,0));
@@ -92,6 +100,11 @@ function piMark(mat,w){var g=new TH.Group(),t=w*.14;
   var l=mesh(cap(t/2,t/2,w*.62),mat,-w*.2,0,0);l.rotation.z=-.08;g.add(l);
   var r=mesh(cap(t/2,t/2,w*.6),mat,w*.17,0,0);r.rotation.z=.12;g.add(r);
   var ft=mesh(cap(t/2.2,t/2.2,w*.12),mat,w*.28,-w*.33,0);ft.rotation.z=Math.PI/2.6;g.add(ft);return g;}
+/* Matix merch: the matix logo mark (the X of MATIX: a slash with a pink dot and an orange dot), about w wide, facing +z */
+var MXK='#14151a',MXP='#ff4fa3',MXO='#fb923c';
+function mxMark(w,ink){var g=new TH.Group();var sl=mesh(cap(w*.075,w*.075,w*.62),m(ink||MXK,{roughness:.35}),0,0,0);sl.rotation.z=-.47;g.add(sl);
+  var p1=mesh(sph(w*.13),m(MXP,{roughness:.3}),-w*.3,w*.28,0);p1.scale.z=.55;g.add(p1);var p2=mesh(sph(w*.13),m(MXO,{roughness:.3}),w*.3,-w*.28,0);p2.scale.z=.55;g.add(p2);return g;}
+function isLight(h){var n=parseInt(String(h).slice(1),16);return ((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)>150;}
 /* MAT-60: math prints for tops, drawn on a canvas once per colour (graph paper, + − × ÷ symbols) */
 var TEX={};
 function printTex(kind,col){var k=kind+col;if(TEX[k])return TEX[k];
@@ -118,9 +131,10 @@ function build(cfg){
       hairM=m(OPT.hairColor[cfg.hairColor]||OPT.hairColor[0],{roughness:.62}),dark=m('#1f2433',{roughness:.35}),white=m('#ffffff',{roughness:.3});
   var g=B;
   /* ---- legs and shoes: one smooth capsule each ---- */
-  var ps=OPT.pantsStyle[cfg.pantsStyle||0],shoeM=m(OPT.shoes[cfg.shoes||0]||OPT.shoes[0],{roughness:.4});
+  var suit=OPT.shirtStyle[cfg.shirtStyle||0]==='matixsuit',suitM=m(MXK,{roughness:.42});   /* Matix costume: one suit from neck to shoes */
+  var ps=suit?'long':OPT.pantsStyle[cfg.pantsStyle||0],shoeM=m(OPT.shoes[cfg.shoes||0]||OPT.shoes[0],{roughness:.4});
   [-.14,.14].forEach(function(x){
-    g.add(mesh(cap(.1,.085,.46),ps==='long'?pants:skin,x,.38,0));
+    g.add(mesh(cap(.1,.085,.46),suit?suitM:(ps==='long'?pants:skin),x,.38,0));
     if(ps==='shorts')g.add(mesh(cap(.115,.11,.16),pants,x,.56,0));
     var sh=mesh(sph(.13),shoeM,x,.07,.05);sh.scale.set(1,.62,1.42);g.add(sh);});
   if(ps==='skirt'){var sk=[[0,.75],[.25,.74],[.33,.56],[.36,.44],[0,.44]].map(function(p){return new TH.Vector2(p[0],p[1]);});g.add(mesh(new TH.LatheGeometry(new TH.SplineCurve(sk).getPoints(24),48),pants,0,0,0));}
@@ -128,24 +142,28 @@ function build(cfg){
   var key=[[0,.58],[.24,.6],[.285,.7],[.285,.9],[.27,1.1],[.25,1.3],[.2,1.44],[.11,1.5],[0,1.51]].map(function(p){return new TH.Vector2(p[0],p[1]);});
   var prof=new TH.SplineCurve(key).getPoints(36);prof[0].set(0,.58);prof[prof.length-1].set(0,1.51);
   var st=OPT.shirtStyle[cfg.shirtStyle||0];
-  var sCol=OPT.shirt[cfg.shirt]||OPT.shirt[0],bodyM=(st==='graph'||st==='symbols')?printTex(st,sCol):shirt;
+  var sCol=OPT.shirt[cfg.shirt]||OPT.shirt[0],bodyM=suit?suitM:((st==='graph'||st==='symbols')?printTex(st,sCol):shirt);
   var body=mesh(new TH.LatheGeometry(prof,64),bodyM,0,0,0);g.add(body);root.userData.body=body;
   g.add(mesh(cap(.095,.105,.1),skin,0,1.53,0));
   if(st==='pi'){var pe=piMark(m('#ffffff',{roughness:.35}),.3);pe.position.set(0,1.08,.282);pe.rotation.x=-.08;g.add(pe);}   /* MAT-60: the π hero emblem */
+  if(st==='matixtee'){var mk=mxMark(.32,isLight(sCol)?MXK:'#ffffff');mk.position.set(0,1.1,.282);mk.rotation.x=-.08;g.add(mk);}   /* Matix shirt: the logo on the chest */
+  if(suit){var mk2=mxMark(.38,'#ffffff');mk2.position.set(0,1.08,.285);mk2.rotation.x=-.08;g.add(mk2);
+    g.add(mesh(new TH.TorusGeometry(.13,.04,14,48),m(MXO),0,1.48,0).rotateX(Math.PI/2));g.add(mesh(new TH.CylinderGeometry(.288,.292,.07,64),m(MXP,{roughness:.35}),0,.66,0));
+    g.add(mesh(new TH.BoxGeometry(.1,.08,.03),metal('#f5b301'),0,.66,.29));}
   if(st==='striped')[.82,1.0,1.18].forEach(function(y){var rr=y<1?.287:(y<1.1?.28:.262);g.add(mesh(new TH.CylinderGeometry(rr,rr+.003,.06,64),white,0,y,0));});
   if(st==='hoodie'){var hood=mesh(new TH.TorusGeometry(.2,.07,16,48),shirt,0,1.45,-.09);hood.rotation.x=Math.PI/2.4;g.add(hood);
     var pk=mesh(sph(.2),shirt,0,.86,.2);pk.scale.set(1,.45,.35);g.add(pk);[-.06,.06].forEach(function(x){g.add(mesh(cap(.011,.011,.16),white,x,1.28,.25));});}
   if(st==='jacket'){g.add(mesh(new TH.BoxGeometry(.04,.62,.02),m('#e5e7eb'),0,1.04,.28));[-.1,.1].forEach(function(x){var l=mesh(cap(.035,.035,.22),dark,x,1.3,.24);l.rotation.z=x>0?-.5:.5;g.add(l);});}
   if(st==='sweater'){g.add(mesh(new TH.TorusGeometry(.13,.045,14,48),shirt,0,1.48,0).rotateX(Math.PI/2));var dm=mesh(new TH.OctahedronGeometry(.07),white,0,1.08,.28);dm.scale.set(1,1.2,.3);g.add(dm);}
   /* ---- arms: two smooth capsules each, round hands (MAT-57: no cuffs or rings) ---- */
-  var upM=st==='tank'?skin:shirt,lowM=(st==='tank'||st==='tshirt'||st==='striped')?skin:shirt;root.userData.arms=[];
+  var upM=suit?suitM:(st==='tank'?skin:shirt),lowM=suit?suitM:((st==='tank'||st==='tshirt'||st==='striped'||st==='matixtee')?skin:shirt);root.userData.arms=[];
   var held=OPT.held[cfg.held||0]||'none';
   [-1,1].forEach(function(sd){var ar=new TH.Group();ar.position.set(sd*.31,1.36,0);ar.userData.side=sd;ar.userData.hold=.2;
     ar.add(mesh(cap(.085,.075,.24),upM,0,-.14,0));
     ar.add(mesh(cap(.072,.066,.2),lowM,0,-.44,0));
     var hd=mesh(sph(.085),skin,0,-.66,0);hd.scale.set(1,1.05,.92);ar.add(hd);
     /* the held item goes in the right hand (seen on the left), the whiteboard on the other arm */
-    if(sd===-1&&held!=='none'&&held!=='whiteboard'){var it=heldItem(held);it.scale.setScalar(held==='numberline'||held==='eqstaff'?1.2:1.75);it.position.set(0,-.68,.06);ar.add(it);ar.rotation.x=-.25;ar.userData.hold=held==='numberline'||held==='eqstaff'?.32:.5;}
+    if(sd===-1&&held!=='none'&&held!=='whiteboard'){var it=heldItem(held);it.scale.setScalar(held==='numberline'||held==='eqstaff'?1.2:(held==='matixtrophy'?1.5:1.75));it.position.set(0,-.68,.06);ar.add(it);ar.rotation.x=-.25;ar.userData.hold=held==='numberline'||held==='eqstaff'?.32:.5;}
     if(sd===1&&held==='whiteboard'){var sh2=whiteboard();sh2.scale.setScalar(1.25);sh2.position.set(.06,-.5,.14);sh2.rotation.y=.25;ar.add(sh2);}
     ar.rotation.z=sd*ar.userData.hold;g.add(ar);root.userData.arms.push(ar);});
   /* ---- body extras ---- */
@@ -153,6 +171,8 @@ function build(cfg){
   if(ex==='calculator'){var cb=new TH.Group();cb.add(mesh(new TH.BoxGeometry(.24,.32,.05),m('#1e293b'),0,0,0));cb.add(mesh(new TH.BoxGeometry(.18,.07,.02),glow('#86efac'),0,.09,.03));
     for(var kr=0;kr<3;kr++)for(var kc=0;kc<3;kc++)cb.add(mesh(new TH.BoxGeometry(.045,.035,.02),m(kc===2?'#f97316':'#e2e8f0'),-.055+kc*.055,.0-kr*.055,.03));cb.position.set(.45,.86,.2);cb.rotation.z=-.2;g.add(cb);}
   if(ex==='cape'){var cp=mesh(new TH.CylinderGeometry(.3,.46,1.0,32,1,true,Math.PI*.65,Math.PI*.7),m('#dc2626',{side:TH.DoubleSide}),0,.98,-.02);g.add(cp);}
+  if(ex==='matixcape'){var cg=new TH.CylinderGeometry(.3,.48,1.02,32,1,true,Math.PI*.62,Math.PI*.76);g.add(mesh(cg,m(MXK,{roughness:.45,side:TH.FrontSide}),0,.97,-.02));g.add(mesh(cg,m(MXP,{roughness:.5,side:TH.BackSide}),0,.97,-.02));
+    var cm=mxMark(.34,'#ffffff');cm.position.set(0,1.02,-.42);cm.rotation.set(-.15,Math.PI,0);g.add(cm);g.add(mesh(new TH.TorusGeometry(.14,.03,10,40),m(MXO),0,1.47,0).rotateX(Math.PI/2));}
   if(ex==='backpack'){var bp=mesh(sph(.26),m('#22c55e'),0,1.06,-.32);bp.scale.set(1,1.15,.6);g.add(bp);var bpp=mesh(sph(.12),m('#16a34a'),0,.94,-.5);bpp.scale.set(1.2,.8,.5);g.add(bpp);}
   if(ex==='scarf'){g.add(mesh(new TH.TorusGeometry(.16,.065,14,48),m('#dc2626'),0,1.47,0).rotateX(Math.PI/2));g.add(mesh(cap(.045,.045,.22),m('#dc2626'),.1,1.3,.22));}
   if(ex==='wings')[-1,1].forEach(function(sd){var w=mesh(sph(.3),m('#ffffff',{transparent:true,opacity:.92}),sd*.32,1.25,-.32);w.scale.set(1.1,.7,.12);w.rotation.set(0,sd*.5,sd*.35);g.add(w);});
@@ -183,7 +203,7 @@ function build(cfg){
   [-.27,.27].forEach(function(x){var bl=mesh(sph(.06),m('#fb7185',{transparent:true,opacity:.42}),x,hy-.09,.33);bl.scale.set(1.2,.7,.4);g.add(bl);});
   /* ---- hair ---- */
   var hs=OPT.hair[cfg.hair]||'none';
-  var covered=/^(cap|beanie|helmet|sigmahat|barhat|piehat|pirate|cowboy|tophat|geohelm)$/.test(OPT.hat[cfg.hat]||'');   /* MAT-60: no hair poking through helmets */
+  var covered=/^(cap|beanie|helmet|sigmahat|barhat|piehat|pirate|cowboy|tophat|geohelm|matixcap)$/.test(OPT.hat[cfg.hat]||'');   /* MAT-60: no hair poking through helmets */
   if(covered&&/^(spiky|mohawk|bun|sidepart|curly|afro)$/.test(hs))hs='short';
   if(hs!=='none'){
     if(hs==='mohawk'){for(var i=0;i<5;i++)g.add(mesh(new TH.ConeGeometry(.07,.28,24),hairM,0,hy+.42-.02*Math.abs(i-2),-.2+i*.1));}
@@ -255,6 +275,9 @@ function build(cfg){
     var sr2=new TH.Group();sr2.add(mesh(new TH.BoxGeometry(.62,.1,.03),m('#fef9c3'),0,0,0));sr2.add(mesh(new TH.BoxGeometry(.62,.035,.035),m('#fde68a'),0,0,.01));
     for(var mk=0;mk<13;mk++)sr2.add(mesh(new TH.BoxGeometry(.006,mk%2?.025:.04,.005),m('#334155'),-.28+mk*.0467,.03,.018));
     sr2.add(mesh(new TH.BoxGeometry(.07,.13,.05),m('#bae6fd',{transparent:true,opacity:.5,roughness:.05}),.08,0,.01));sr2.position.set(0,hy+.27,.38);sr2.rotation.x=-.35;g.add(sr2);}
+  /* Matix merch: the Matix cap (black, pink peak, the logo on the front) */
+  if(hat==='matixcap'){g.add(mesh(new TH.SphereGeometry(.45,48,24,0,Math.PI*2,0,Math.PI/2),m(MXK,{roughness:.45}),0,hy+.08,0));var mbr=mesh(new TH.CylinderGeometry(.3,.3,.04,40,1,false,0,Math.PI),m(MXP,{roughness:.4}),0,hy+.1,.3);mbr.rotation.y=Math.PI/2;g.add(mbr);
+    g.add(mesh(sph(.05),m(MXO),0,hy+.53,0));var hm2=mxMark(.24,'#ffffff');hm2.position.set(0,hy+.3,.4);hm2.rotation.x=-.55;g.add(hm2);}
   /* ---- head extras ---- */
   if(ex==='glasses')[-.155,.155].forEach(function(x){g.add(mesh(new TH.TorusGeometry(.1,.016,10,40),dark,x,hy-.01,.4));});
   if(ex==='sunglasses'){[-.155,.155].forEach(function(x){var sg=mesh(sph(.1),dark,x,hy-.01,.37);sg.scale.set(1.05,.72,.35);g.add(sg);});g.add(mesh(cap(.013,.013,.08),dark,0,hy+.02,.405).rotateZ(Math.PI/2));}
@@ -364,8 +387,9 @@ W.mxBadgeIcons=function(p,size){var b=p&&p.badges;if(!b||typeof b!=='object')ret
 /* MAT-61: what the Rewards shop sells for the avatar (shop id -> [part, option]). Anything a member bought is always
    owned, even if an older page saved the list of owned parts over it (self-healing on load). */
 var SHOP_A3={m_grad:['hat','gradcap'],m_pi:['hat','pihat'],m_bulb:['hat','bulb'],m_calc:['extra','calculator'],m_orbit:['extra','orbit'],m_inf:['extra','infinity'],
-  m_prot:['hat','protractor'],m_eqst:['held','eqstaff'],h_wizard:['hat','wizard'],h_crown:['hat','crown'],x_phones:['extra','headphones']};
-var SHOP_ONLY={hat:['gradcap','pihat','bulb','protractor'],extra:['calculator','orbit','infinity'],held:['eqstaff']};
+  m_prot:['hat','protractor'],m_eqst:['held','eqstaff'],h_wizard:['hat','wizard'],h_crown:['hat','crown'],x_phones:['extra','headphones'],
+  mx_hat:['hat','matixcap'],mx_shirt:['shirtStyle','matixtee'],mx_book:['held','matixbook'],mx_cape:['extra','matixcape'],mx_trophy:['held','matixtrophy'],mx_costume:['shirtStyle','matixsuit']};
+var SHOP_ONLY={hat:['gradcap','pihat','bulb','protractor','matixcap'],extra:['calculator','orbit','infinity','matixcape'],held:['eqstaff','matixbook','matixtrophy'],shirtStyle:['matixtee','matixsuit']};
 if(!W.mxShopOnly)W.mxShopOnly=function(k,v){return !!(SHOP_ONLY[k]&&SHOP_ONLY[k].indexOf(v)>-1);};
 function heal(own,pr){var added=false;own=own||{};var sh=(pr&&pr.shop)||{};
   Object.keys(SHOP_A3).forEach(function(id){if(!sh[id])return;var k=SHOP_A3[id][0],i=OPT[k].indexOf(SHOP_A3[id][1]);if(i<0)return;own[k]=(own[k]||[0]).slice();if(own[k].indexOf(i)<0){own[k].push(i);added=true;}});

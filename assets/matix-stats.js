@@ -21,7 +21,12 @@
        every password box, new-password and reset fields, code boxes
        (secretField below); any element with class ph-mask or
        data-mx-mask is masked too
-     - the account, owner, teacher, school and slideshow pages are never
+     - the account, owner, teacher and school pages are recorded too (ghadi,
+       Dec 21); secrets shown there as text (backup codes, the authenticator
+       setup key and QR code, the passwords of accounts a teacher or school
+       just made, and the name, password lists typed to make them) carry
+       data-mx-mask / data-mx-private, so they stay masked or blocked
+     - the slideshow (#/present, #/live) and delete-account pages are never
        recorded: recording pauses there and starts again after
        (PRIVATE_ROUTES, PRIVATE_PATH)
      - pictures, videos and canvases (photos, 3D avatars) are blocked
@@ -71,9 +76,10 @@ function where(){
   return null;
 }
 var PLACE=where();
-/* MAT-56: pages and #/ routes that are never recorded (accounts, owner, classes) */
-var PRIVATE_PATH=/^\/(account|teacher|delete-account)(\/|$)/i;
-var PRIVATE_ROUTES={account:1,owner:1,users:1,teacher:1,live:1,school:1,present:1};
+/* MAT-56: pages and #/ routes that are never recorded (slideshows and deleting an account).
+   The account, owner, teacher and school pages are recorded since Dec 21, with every secret masked. */
+var PRIVATE_PATH=/^\/(delete-account)(\/|$)/i;
+var PRIVATE_ROUTES={live:1,present:1};
 function hashRoute(){try{return String(location.hash||'').replace(/^#\/?/,'').split(/[\/?]/)[0]||'home';}catch(e){return 'home';}}
 var REPLAY=PLACE==='web'&&!PRIVATE_PATH.test(String(location.pathname||''));   /* session replay on the website only, never in the apps */
 var PRIV=REPLAY&&!!PRIVATE_ROUTES[hashRoute()],PAUSED=false;
