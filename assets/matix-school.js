@@ -81,6 +81,8 @@ function newPw(u, p) {
     return false;
   });
 }
+/* "Could not load" in a box, only if it is still on screen: the page may have moved on (to sign-in) meanwhile (MAT-45) */
+function loadFail(id) { var b = $(id); if (b) b.innerHTML = '<p class="sub">' + esc(T('Could not load. Check your connection.')) + '</p>'; }
 function normU(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9_]/g, '').slice(0, 20); }
 
 /* ---------------- teacher: my classes ---------------- */
@@ -125,7 +127,7 @@ function teacher(c, parts) {
       mk.then(function (s2) { var cid = 'c' + rid(9); return put('/classes/' + cid, { name: name, school: s2, teacher: me, grade: g, at: Date.now() }).then(function () { location.hash = '#/teacher/classes/' + enc(cid); }); })
         .catch(function () { $('mxsGo').disabled = false; er.textContent = T('Could not save. Check your connection.'); });
     };
-  }).catch(function () { $('mxsList').innerHTML = '<p class="sub">' + esc(T('Could not load. Check your connection.')) + '</p>'; });
+  }).catch(function () { loadFail('mxsList'); });
 }
 
 function classPage(c, cid, made) {
@@ -182,7 +184,7 @@ function classPage(c, cid, made) {
     };
     $('mxsDelC').onclick = function () { if (!confirm(T('Delete the class') + ' “' + x.name + '”, ' + names.length + ' ' + T('student accounts and all its homework? This cannot be undone.'))) return;
       deleteClass(cid, x).then(function () { toast('🗑 ' + T('Class deleted')); location.hash = '#/teacher/classes'; }, function () { toast('Could not delete. Check your connection.', 'err'); }); };
-  }).catch(function () { $('mxsC').innerHTML = '<p class="sub">' + esc(T('Could not load. Check your connection.')) + '</p>'; });
+  }).catch(function () { loadFail('mxsC'); });
 }
 function showLogins(list, x, teachers, boxId) {
   var box = $(boxId || 'mxsLogins'); if (!box || !list.length) return;
@@ -262,7 +264,7 @@ function admin(c, parts) {
       Promise.all([put('/schools/' + id, { name: n, by: me, code: schoolCode(), at: Date.now() }), put('/school_admins/' + enc(me) + '/' + id, true)])
         .then(function () { location.hash = '#/school/' + enc(id); }, function () { $('mxaGo').disabled = false; $('mxaE').textContent = T('Could not save. Check your connection.'); });
     };
-  }).catch(function () { $('mxaB').innerHTML = '<p class="sub">' + esc(T('Could not load. Check your connection.')) + '</p>'; });
+  }).catch(function () { loadFail('mxaB'); });
 }
 function schoolPage(c, sid, sc, made) {
   Promise.all([raw('/classes'), raw('/teacher_school'), raw('/school_admins')]).then(function (r) {
@@ -317,7 +319,7 @@ function schoolPage(c, sid, sc, made) {
       else if (b.dataset.cls) { var x = cls[b.dataset.cls]; if (!confirm(T('Delete the class') + ' “' + x.name + '” ' + T('and its') + ' ' + cnt(x.students) + ' ' + T('student accounts?'))) return; b.disabled = true; deleteClass(b.dataset.cls, x).then(again, fail); }
       else if (b.id === 'mxaDel') { if (!confirm(T('Delete the school') + ' “' + sc.name + '”, ' + cids.length + ' ' + T('classes and') + ' ' + kids + ' ' + T('student accounts?'))) return; b.disabled = true; deleteSchool(sid, cids, cls, tch).then(function () { location.hash = '#/school'; }, fail); }
     };
-  }).catch(function () { $('mxaB').innerHTML = '<p class="sub">' + esc(T('Could not load. Check your connection.')) + '</p>'; });
+  }).catch(function () { loadFail('mxaB'); });
 }
 function makeTeacher(name, sid, pw, isAdm) {
   var base = normU(name) || (isAdm ? 'admin' : 'teacher'), tries = 0;
@@ -375,7 +377,7 @@ function owner(box) {
         Promise.all([put('/teachers/' + enc(u), null), S().fbPatch('/members/' + enc(u), { teacher: false })]).then(again, fail); }
     };
     function fail() { toast('Could not delete. Check your connection.', 'err'); again(); }
-  }).catch(function () { $('mxoS').innerHTML = '<p class="sub">' + esc(T('Could not load. Check your connection.')) + '</p>'; });
+  }).catch(function () { loadFail('mxoS'); });
 }
 
 if (W.trAdd) W.trAdd({"My school": "Mon école", "You make the school. Then you add its teachers, and they make their classes and student accounts. You can see and delete everything in your school.": "Tu crées l’école. Ensuite tu ajoutes ses enseignants, qui créent leurs classes et les comptes de leurs élèves. Tu peux tout voir et tout supprimer dans ton école.", "Code": "Code", "Make a school": "Créer une école", "School name": "Nom de l’école", "Make the school": "Créer l’école", "School code for teachers": "Code de l’école pour les enseignants", "Teachers type this code when they make a class, to join your school.": "Les enseignants tapent ce code en créant une classe, pour rejoindre ton école.", "New code": "Nouveau code", "Remove from school": "Retirer de l’école", "Delete account": "Supprimer le compte", "No teachers yet.": "Pas encore d’enseignant.", "Add teachers: one name per line": "Ajouter des enseignants : un nom par ligne", "Make their teacher accounts": "Créer leurs comptes enseignants", "Classes": "Classes", "Open the class": "Ouvrir la classe", "No classes yet.": "Pas encore de classe.", "Delete the school, its classes and student accounts": "Supprimer l’école, ses classes et les comptes élèves", "Make a new code? The old one stops working.": "Créer un nouveau code ? L’ancien ne marchera plus.", "Type at least one name.": "Écris au moins un nom.", "Remove": "Retirer", "from the school? Their classes stay.": "de l’école ? Ses classes restent.", "Delete the teacher account": "Supprimer le compte enseignant", "classes and their student accounts?": "classes et les comptes de leurs élèves ?", "Open as administrator": "Ouvrir comme administrateur", "administrator": "administrateur", "School code (from your school administrator)": "Code de l’école (donné par l’administrateur)", "Join a school with its code": "Rejoindre une école avec son code", "No school has that code. Ask your school administrator for it.": "Aucune école n’a ce code. Demande-le à l’administrateur de ton école."});

@@ -1152,6 +1152,12 @@ function route() {
 
 W.addEventListener('mxlang', function () { try { paintAuth(); } catch (e) {} });
 W.getUser = getUser;
+/* MAT-46: this browser was signed out everywhere (a password reset, or "sign out of all devices"): every database call
+   would be refused from now on, so sign out here and ask to sign in again */
+W.addEventListener('mx-auth-lost', function (e) {
+  if (!ME || !e || !e.detail || e.detail.u !== ME) return;
+  signOut(); openAuth('signin'); toast('Please sign in again.');
+});
 W.mxSite = { passFields: passFields, fbGet: fbGet, fbPut: fbPut, fbPatch: fbPatch, fbPost: fbPost, toast: toast, me: function () { return ME; }, isOwner: isOwner, isTeacher: isTeacher, isAdmin: isAdmin, deleteAccount: deleteAccount };
 function boot() {
   wireModal();

@@ -19,7 +19,7 @@ function loadAv(){
     Object.keys(START).forEach(function(k){if(!AV.own[k])AV.own[k]=START[k].slice();});
     var c=D.getElementById('content'),card=c&&c.querySelector('#mhAvCard');if(card){card.remove();addCard(c);}
     var cb=D.getElementById('mhCBody');if(cb&&cb.querySelector('#mhAvp')){cb.querySelector('#mhAvp').remove();addPicker(cb);}
-  });
+  })['catch'](function(){});   /* refused or offline: the avatar stays as it is (MAT-46) */
 }
 W.mxGameAvatar=function(){var src=A3()?A3().snapshot(cfg()):'';return src?{html:'<img class="mh-av3" alt="" src="'+src+'">',img:src}:{e:'🦉'};};
 function save(){try{S().fbPatch('/profiles/'+encodeURIComponent(S().me()),{avatar3d:cfg(),avatarItems3d:AV.own});}catch(e){}}
