@@ -140,6 +140,27 @@ function changePassword(u,pass){
 function signOut(u){u=u||mem.u;if(u)ls(RT_KEY+u,null);mem={u:null,tok:null,exp:0,uid:null};}
 /* true when this device can get a token for the member without asking for the password again */
 function hasSession(u){u=u||curUser();return !!(u&&ls(RT_KEY+u));}
+/* ---------- password reset service (FIREBASE_LOCKDOWN_PLAN.md step 9; the website repo's api/reset, on Vercel) ----------
+   The one place its address is set. Every call resolves (never rejects): {ok:true,...} or {err:'off'} when the
+   service cannot be reached or is not set up yet, {err:'busy'} for too many tries, or the service's own {err}. */
+var RESET_API='https://api.matixthemathclub.com/api/reset/';
+function resetCall(ep,body,tok){
+  var h={'Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;
+  return fetch((W.MX_RESET_API||RESET_API)+ep,{method:'POST',headers:h,body:JSON.stringify(body)})
+    .then(function(r){
+      return r.json().then(null,function(){return null;}).then(function(j){
+        if(r.status===429)return {err:'busy'};
+        if(r.status===503||r.status>=500||!j)return {err:'off'};
+        return j;
+      });
+    },function(){return {err:'off'};});
+}
+W.mxReset={
+  start:function(u,email){return resetCall('start',{username:u,email:email});},
+  finish:function(u,code,pass){return resetCall('finish',{username:u,code:code,newPassword:pass});},
+  /* someone else's password (owner, teacher, school admin): the server checks who may */
+  setFor:function(u,pass){return token().then(function(t){return t?resetCall('set-for',{username:u,newPassword:pass},t):{err:'auth'};});}
+};
 W.mxAuth={on:ON,signIn:signIn,link:link,create:create,createFor:createFor,changePassword:changePassword,signOut:signOut,token:token,hasSession:hasSession,db:DB,
   needsNewPassword:function(u){return !!ls(NEED_KEY+(u||curUser()));}};
 })(window);

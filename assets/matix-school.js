@@ -70,6 +70,17 @@ function wireUpload(id, ta, er) {
   };
 }
 function askPw(who) { var p = prompt(T('New password for') + ' ' + who + ' (' + T('at least 6 characters') + ')', kidPass()); if (p == null) return null; p = p.trim(); if (p.length < 6 || p.length > 40) { toast('Use a password with at least 6 characters.', 'err'); return null; } return p; }
+/* "New password" for a student, teacher or administrator: the club's reset service sets it (Firebase Auth and /members)
+   and signs that account out everywhere. The service decides who may: owners for anyone, otherwise only accounts you made. */
+function newPw(u, p) {
+  var svc = W.mxReset;
+  if (!svc) { toast(T('Resetting a password needs the club’s help for now. Ask the owner (or your teacher) for a new password.'), 'err'); return Promise.resolve(false); }
+  return svc.setFor(u, p).then(function (r) {
+    if (r && r.ok) return true;
+    toast(W.mxResetErr ? W.mxResetErr(r) : 'Could not save. Check your connection.', 'err');
+    return false;
+  });
+}
 function normU(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9_]/g, '').slice(0, 20); }
 
 /* ---------------- teacher: my classes ---------------- */
@@ -157,7 +168,7 @@ function classPage(c, cid, made) {
         .catch(function () { $('mxsAddGo').disabled = false; er.textContent = T('Could not save. Check your connection.'); });
     };
     $('mxsC').querySelectorAll('[data-pw]').forEach(function (b) { b.onclick = function () { var u = b.dataset.pw, p = askPw(st[u] + ' (@' + u + ')'); if (!p) return;
-      S().passFields(u, p, { passwordChangedAt: Date.now(), sessionRev: Date.now() }).then(function (rec) { return S().fbPatch('/members/' + enc(u), rec); }).then(function () { showLogins([{ name: st[u], u: u, p: p }], x); }).catch(function () { toast('Could not save. Check your connection.', 'err'); }); }; });
+      newPw(u, p).then(function (ok) { if (ok) showLogins([{ name: st[u], u: u, p: p }], x); }); }; });
     $('mxsC').querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { var u = b.dataset.rm; if (!confirm(T('Delete the account of') + ' ' + st[u] + ' (@' + u + ')? ' + T('Their homework results are deleted too.'))) return;
       b.disabled = true; deleteKid(u, cid).then(again, function () { b.disabled = false; toast('Could not delete. Check your connection.', 'err'); }); }; });
     $('mxsC').querySelectorAll('[data-delhw]').forEach(function (b) { b.onclick = function () { if (!confirm(T('Delete this homework and its results?'))) return; var h = b.dataset.delhw;
@@ -295,7 +306,7 @@ function schoolPage(c, sid, sc, made) {
     $('mxaB').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tpw || b.dataset.apw) { var pu = b.dataset.tpw || b.dataset.apw, np = askPw('@' + pu); if (!np) return;
-        S().passFields(pu, np, { passwordChangedAt: Date.now(), sessionRev: Date.now() }).then(function (rec) { return S().fbPatch('/members/' + enc(pu), rec); }).then(function () { toast('🔑 @' + pu + ': ' + np); }, fail); }
+        newPw(pu, np).then(function (ok) { if (ok) toast('🔑 @' + pu + ': ' + np); }); }
       else if (b.dataset.aout) { if (!confirm(T('Remove') + ' @' + b.dataset.aout + ' ' + T('as an administrator of this school? Their account stays.'))) return; put('/school_admins/' + enc(b.dataset.aout) + '/' + enc(sid), null).then(again, fail); }
       else if (b.dataset.out) { if (!confirm(T('Remove') + ' @' + b.dataset.out + ' ' + T('from the school? Their classes stay.'))) return; put('/teacher_school/' + enc(b.dataset.out) + '/' + enc(sid), null).then(again, fail); }
       else if (b.dataset.delt) { var u = b.dataset.delt, theirs = cids.filter(function (k) { return cls[k].teacher === u; });

@@ -1,0 +1,9 @@
+{
+  "name": "matix-website",
+  "private": true,
+  "description": "The Matix website (GitHub Pages) and its password reset service (api/, Vercel only).",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

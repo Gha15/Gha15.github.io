@@ -151,6 +151,20 @@ function checkCode(u, purpose, code) {
   });
 }
 function codeErr(r) { return r.err === 'expired' ? 'That code expired. Send a new one.' : r.err === 'locked' ? 'Too many wrong tries. Send a new code.' : r.err === 'none' ? 'No active code. Send a new one.' : 'Wrong code.' + (r.left > 0 ? ' Tries left: ' + r.left : ''); }
+/* the password reset service (assets/matix-auth.js mxReset, api/reset on Vercel) */
+function resetSvc() { var off = function () { return Promise.resolve({ err: 'off' }); }; return W.mxReset || { start: off, finish: off, setFor: off }; }
+function resetErr(r) {
+  var e = r && r.err;
+  if (e === 'off') return 'Resetting a password needs the club’s help for now. Ask the owner (or your teacher) for a new password.';
+  if (e === 'busy') return 'Too many tries. Wait a little and try again.';
+  if (e === 'short') return 'Password too short (min 6).';
+  if (e === 'input') return 'Type your username and a real email address.';
+  if (e === 'denied') return 'You can’t set a new password for this account.';
+  if (e === 'wrong') return 'Wrong code.' + (r.left > 0 ? ' Tries left: ' + r.left : '');
+  if (e === 'expired' || e === 'locked' || e === 'none') return codeErr(r);
+  return 'Something went wrong. Try again.';
+}
+W.mxResetErr = resetErr;
 function sendErr(e) {
   var m = String(e && e.message || e);
   if (m.indexOf('wait:') === 0) return 'Wait a moment before asking for another code (' + m.slice(5) + 's).';
@@ -547,12 +561,12 @@ function showView(v, arg) {
       + codeFld('aC') + '<div class="err" id="aE" role="alert"></div><button class="btn pri wide" id="aGo">Verify my email</button></form>'
       + '<p class="swap"><button type="button" class="link" id="aResend">Send a new code</button> · <button type="button" class="link" id="aLater">Later</button></p>';
   } else if (v === 'forgot') {
-    h = '<h2 id="authTitle">🔑 Forgot your password?</h2><p class="sub">Type your username and the email on your account. We will email you a 6-digit code.</p><form id="af">'
+    h = '<h2 id="authTitle">🔑 Forgot your password?</h2><p class="sub">Type your username and the email on your account. We will email you an 8-character code.</p><form id="af">'
       + fld('Username', 'aU', 'text', 'username') + fld('Email', 'aM', 'email', 'email') + '<div class="err" id="aE" role="alert"></div><button class="btn pri wide" id="aGo">Send reset code</button></form>'
       + '<p class="swap"><button type="button" class="link" id="aIn">← Back to sign in</button></p>';
   } else if (v === 'reset') {
-    h = '<h2 id="authTitle">📬 Check your email</h2><p class="sub">We sent a 6-digit code to <b>' + esc(maskEmail(arg.email)) + '</b>.</p><form id="af">'
-      + codeFld('aC') + fld('New password', 'aP', 'password', 'new-password') + fld('Repeat new password', 'aP2', 'password', 'new-password')
+    h = '<h2 id="authTitle">📬 Check your email</h2><p class="sub">If the username and email match, we sent an 8-character code to <b>' + esc(maskEmail(arg.email)) + '</b>. It works for 15 minutes.</p><form id="af">'
+      + '<label>8-character code<input id="aC" class="code" autocomplete="one-time-code" autocapitalize="characters" maxlength="11" placeholder="ABCD-EFGH"></label>' + fld('New password', 'aP', 'password', 'new-password') + fld('Repeat new password', 'aP2', 'password', 'new-password')
       + '<div class="err" id="aE" role="alert"></div><button class="btn pri wide" id="aGo">Change password</button></form>'
       + '<p class="swap"><button type="button" class="link" id="aResend">Send a new code</button> · <button type="button" class="link" id="aIn">Back to sign in</button></p>';
   }
@@ -561,7 +575,8 @@ function showView(v, arg) {
   function on(id, fn) { var n = $(id); if (n) n.onclick = fn; }
   on('aJoin', function () { showView('join'); }); on('aKid', function () { showView('kid'); }); on('aIn', function () { showView('signin'); }); on('aForgot', function () { showView('forgot'); });
   on('aLater', function () { closeAuth(); toast('You can verify your email any time from your account.'); });
-  on('aResend', function () { issueCode(arg.u, v === 'reset' ? 'reset' : 'verify', arg.email, v === 'verify' ? { email: arg.email } : undefined).then(function () { toast('📬 New code sent'); }, function (x) { if ($('aE')) $('aE').textContent = sendErr(x); }); });
+  if (v === 'reset') on('aResend', function () { resetSvc().start(arg.u, arg.email).then(function (r) { if (r.ok) toast('📬 New code sent'); else if ($('aE')) $('aE').textContent = resetErr(r); }); });
+  else on('aResend', function () { issueCode(arg.u, v === 'reset' ? 'reset' : 'verify', arg.email, v === 'verify' ? { email: arg.email } : undefined).then(function () { toast('📬 New code sent'); }, function (x) { if ($('aE')) $('aE').textContent = sendErr(x); }); });
   if (v === 'two') {
     tfWire(arg.u, arg.ways, function (left) {
       tfRemember(arg.u, arg.since); closeAuth(); setUser(arg.u, arg.keep); toast('👋 Signed in as @' + arg.u);
@@ -603,26 +618,17 @@ function showView(v, arg) {
     } else if (v === 'forgot') {
       var u = normU($('aU').value), em = normE($('aM').value);
       if (!u || !validEmail(em)) { done(); er.textContent = 'Type your username and a real email address.'; return; }
-      fbGet('/members/' + enc(u)).then(function (m) {
-        if (!m || !m.email) { done(); er.textContent = 'This account has no email connected yet. Ask the owner for help.'; return; }
-        if (normE(m.email) !== em && mail2(m) !== em) { done(); er.textContent = 'That username and email do not match.'; return; }
-        return issueCode(u, 'reset', em).then(function () { showView('reset', { u: u, email: em }); });
-      }).catch(function (x) { done(); er.textContent = sendErr(x); });
+      /* the club's reset service checks the email and sends the code (signed out, the database cannot be read) */
+      resetSvc().start(u, em).then(function (r) { done(); if (r.ok) showView('reset', { u: u, email: em }); else er.textContent = resetErr(r); });
     } else if (v === 'reset') {
       var p1 = $('aP').value, p2 = $('aP2').value;
       if (!p1 || p1.length < 6) { done(); er.textContent = 'Password too short (min 6).'; return; }
       if (p1 !== p2) { done(); er.textContent = 'The two passwords are different.'; return; }
-      checkCode(arg.u, 'reset', $('aC').value).then(function (r) {
-        if (!r.ok) { done(); er.textContent = codeErr(r); return; }
-        var rev = Date.now();
-        /* a code sent to the backup email says nothing about the main one */
-        return fbGet('/members/' + enc(arg.u)).then(function (m) {
-          var x = { passwordChangedAt: rev, sessionRev: rev }; if (m && normE(m.email) === arg.email) x.emailVerified = true;
-          return passFields(arg.u, p1, x);
-        }).then(function (rec) { return fbPatch('/members/' + enc(arg.u), rec); }).then(function () {
-          showView('signin'); $('aU').value = arg.u; $('aP').focus(); toast('🔑 Password changed. Sign in with your new password.');
-        });
-      }).catch(function () { done(); er.textContent = 'Something went wrong. Try again.'; });
+      /* the service checks the code, sets the new password (Firebase Auth and /members) and signs every device out */
+      resetSvc().finish(arg.u, $('aC').value, p1).then(function (r) {
+        done(); if (!r.ok) { er.textContent = resetErr(r); return; }
+        showView('signin'); $('aU').value = arg.u; $('aP').focus(); toast('🔑 Password changed. Sign in with your new password.');
+      });
     }
   };
 }
