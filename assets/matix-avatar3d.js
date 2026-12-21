@@ -30,7 +30,7 @@ var OPT={
 };
 var DEF={face:0,skin:0,hair:1,hairColor:0,shirt:0,shirtStyle:0,pants:0,pantsStyle:0,shoes:0,hat:0,extra:0,held:0};
 /* body parts are drawn at full size and the body group is shrunk; the head group is grown (chibi) */
-var BODY=.72,HEAD=1.32,NECK=1.57*BODY,HY=NECK+.42*HEAD-.07;
+var BODY=.88,HEAD=1.04,NECK=1.57*BODY,HY=NECK+.42*HEAD-.07;
 var MATS={};
 function m(c,o){var k=c+JSON.stringify(o||{});if(MATS[k])return MATS[k];
   return (MATS[k]=new TH.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:0},o||{})));}
@@ -306,7 +306,7 @@ function snapshot(cfg,size){
 function portrait(cfg,size){
   size=size||96;var key='p3'+size+JSON.stringify(cfg||{});if(cache[key]!==undefined)return cache[key];
   try{var r=renderer();r.setSize(size,size);
-    var S=scene(),ch=build(Object.assign({},DEF,cfg||{}));ch.rotation.y=-.3;S.sc.add(ch);S.cam.fov=30;S.cam.position.set(0,1.78,3.7);S.cam.lookAt(0,1.6,0);S.cam.updateProjectionMatrix();
+    var S=scene(),ch=build(Object.assign({},DEF,cfg||{}));ch.rotation.y=-.3;S.sc.add(ch);S.cam.fov=30;S.cam.position.set(0,HY+.16,3.3);S.cam.lookAt(0,HY-.04,0);S.cam.updateProjectionMatrix();
     r.render(S.sc,S.cam);cache[key]=r.domElement.toDataURL('image/png');}catch(e){cache[key]='';}
   return cache[key];
 }
