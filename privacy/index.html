@@ -192,15 +192,14 @@
     <li>You can turn all of this off with the “Allow anonymous usage stats” switch (in the apps: Settings → More settings; on the website: the box at the bottom of the page). It is also off when your browser sends Do Not Track or Global Privacy Control.</li>
   </ul>
   <h3>Session replays on the website (PostHog)</h3>
-  <p>On matixthemathclub.com (not in the apps), PostHog may record a replay of some visits: how the page looked and where the mouse or finger moved, clicked and scrolled. We use it to find pages where people get stuck. A replay shows the normal text of the page, such as headings, buttons, lessons and games, but no personal information:</p>
+  <p>On matixthemathclub.com (not in the apps), PostHog may record a replay of some visits: how the page looked and where the mouse or finger moved, clicked and scrolled. We use it to find pages where people get stuck. Only the Matix owner can watch replays. A replay shows the page as you saw it, including its text, usernames shown on the page and what you type into boxes, with these limits:</p>
   <ul>
-    <li>Everything typed into a box is hidden (shown as stars), including usernames, emails and passwords.</li>
-    <li>Names and personal details are hidden too: your name in the top bar, the sign-in window, Top players and event leaderboards, class homework and pop-up messages.</li>
-    <li>Your account page, the sign-in pages and the teacher, school and owner pages are never recorded. Recording pauses there and starts again on the next normal page.</li>
+    <li>Passwords and one-time codes are always hidden (shown as stars), including new passwords and password reset codes.</li>
+    <li>Your account page and the teacher, school and owner pages are never recorded. Recording pauses there and starts again on the next normal page.</li>
     <li>Pictures, videos, 3D avatars and drawings are not recorded; an empty box is shown instead.</li>
     <li>No console messages, network requests or what the page sends to our servers are recorded.</li>
     <li>Email addresses, one-time codes and sign-in tokens are removed from page addresses before anything is sent.</li>
-    <li>A replay is not linked to your account, name or email, and no profile is made of you.</li>
+    <li>A replay is not linked to your account in PostHog, and no profile is made of you, but a replay can show your username or email if they were on the screen or typed in.</li>
   </ul>
   <p>Replays are stored by PostHog in the EU and deleted after a limited time under its retention rules. They are off when the “Allow anonymous usage stats” box is off, or when your browser sends Do Not Track or Global Privacy Control.</p>
   <p><a class="top" href="#top">↑ Back to top</a></p>
@@ -212,7 +211,7 @@
     <tr><td>Google Firebase Realtime Database (Google LLC)</td><td>Account, profile, posts, ideas, progress, scores and live quiz games (and chat messages only as end-to-end encrypted text it cannot read)</td><td>Stores and syncs the club’s data</td></tr>
     <tr><td>EmailJS</td><td>Your email address, username and a one-time code</td><td>Sends verification and password-reset emails</td></tr>
     <tr><td>Sentry (Functional Software, Inc.), stored in the EU</td><td>Error reports, as described in <a href="#p4">section 4</a></td><td>Finding and fixing bugs and crashes</td></tr>
-    <tr><td>PostHog (PostHog Inc.), stored in the EU</td><td>Anonymous usage counts and, on the website only, session replays that show page text but hide typing, names and account pages, as described in <a href="#p4">section 4</a></td><td>Seeing which parts of Matix are used</td></tr>
+    <tr><td>PostHog (PostHog Inc.), stored in the EU</td><td>Anonymous usage counts and, on the website only, session replays of the page and what is typed, with passwords and codes hidden, as described in <a href="#p4">section 4</a></td><td>Seeing which parts of Matix are used</td></tr>
     <tr><td>Google STUN servers (Google LLC)</td><td>Your device’s public network address, only while a call is connecting</td><td>Lets two devices find each other for a direct call (no audio or video passes through them)</td></tr>
     <tr><td>YouTube (Google LLC), privacy-enhanced mode</td><td>The network address of the teacher’s class screen, only while a live quiz question with a video the teacher added is shown</td><td>Playing that video</td></tr>
     <tr><td>Cloudflare cdnjs</td><td>Your device’s network address, only when a teacher uploads an Excel or CSV sheet</td><td>Loading the tool that reads the sheet on the teacher’s device</td></tr>

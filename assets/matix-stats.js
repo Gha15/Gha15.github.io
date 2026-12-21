@@ -15,15 +15,14 @@
    Session replay (MAT-56): on the WEBSITE ONLY, PostHog may record a
    replay of the page so we can see where people get stuck. Never in the
    Android or Apple app. In a replay:
-     - normal page text (headings, buttons, lessons, games) is shown, so a
-       replay can be followed
-     - everything typed into a box is masked (shown as ***), and so is the
-       text of anything personal: the top bar name, the sign-in window,
-       messages that pop up, Top players and event leaderboards, homework
-       from a class, account details and user lists (MASK below; any
-       element with class ph-mask or data-mx-mask is masked too)
-     - the account, owner, teacher, school, slideshow and sign-in pages are
-       never recorded: recording pauses there and starts again after
+     - page text and what is typed are shown (only the owner can see the
+       replays), including names and the sign-in window
+     - passwords and one-time codes are always masked (shown as ***):
+       every password box, new-password and reset fields, code boxes
+       (secretField below); any element with class ph-mask or
+       data-mx-mask is masked too
+     - the account, owner, teacher, school and slideshow pages are never
+       recorded: recording pauses there and starts again after
        (PRIVATE_ROUTES, PRIVATE_PATH)
      - pictures, videos and canvases (photos, 3D avatars) are blocked
      - no console logs, no network requests, no headers or bodies
@@ -72,28 +71,38 @@ function where(){
   return null;
 }
 var PLACE=where();
-/* MAT-56: pages and #/ routes that are never recorded (names, accounts, classes, sign-in) */
-var PRIVATE_PATH=/^\/(sign-?in|account|teacher|delete-account)(\/|$)/i;
-var PRIVATE_ROUTES={account:1,owner:1,users:1,teacher:1,live:1,school:1,present:1,signin:1};
+/* MAT-56: pages and #/ routes that are never recorded (accounts, owner, classes) */
+var PRIVATE_PATH=/^\/(account|teacher|delete-account)(\/|$)/i;
+var PRIVATE_ROUTES={account:1,owner:1,users:1,teacher:1,live:1,school:1,present:1};
 function hashRoute(){try{return String(location.hash||'').replace(/^#\/?/,'').split(/[\/?]/)[0]||'home';}catch(e){return 'home';}}
 var REPLAY=PLACE==='web'&&!PRIVATE_PATH.test(String(location.pathname||''));   /* session replay on the website only, never in the apps */
 var PRIV=REPLAY&&!!PRIVATE_ROUTES[hashRoute()],PAUSED=false;
-/* text shown in a replay is masked inside these (inputs are always masked) */
-var MASK=['#who','#authModal','.toast','#mxgTop','#xmBoard','.xm-lb','#mxhw','#acBody','#owBody','.urow',
-  '.ph-mask','[data-mx-mask]','[data-mx-private]'].join(',');
-/* attributes in a replay: class, id and style stay (so the page keeps its look); words a person could
-   read (title, alt, aria-label, placeholder, value…) are masked, and everything inside MASK is masked */
-var READABLE_ATTR=/^(title|alt|placeholder|value|label|content|summary|aria-label|aria-description|aria-valuetext|aria-placeholder|aria-roledescription|aria-braillelabel)$/;
+/* text in a replay is masked only inside these (opt-in, for anything private added later) */
+var MASK=['.ph-mask','[data-mx-mask]','[data-mx-private]'].join(',');
+/* a box that holds a secret: passwords (current, new, reset) and one-time codes. Its value is always masked,
+   even if a page shows the password as text. */
+function secretField(el){
+  try{
+    if(!el)return true;
+    var ty=String(el.type||el.getAttribute&&el.getAttribute('type')||'').toLowerCase();
+    var ac=String(el.getAttribute&&el.getAttribute('autocomplete')||'').toLowerCase();
+    var nm=String((el.id||'')+' '+(el.name||'')+' '+(el.className||'')).toLowerCase();
+    return ty==='password'||/password|one-time-code/.test(ac)||/pass|pwd|\bcode\b/.test(nm)||!!(el.closest&&el.closest(MASK));
+  }catch(e){return true;}
+}
+/* typed text: every input goes through here (maskAllInputs stays on); only secrets stay masked */
+function maskInput(v,el){try{return secretField(el)?String(v||'').replace(/./g,'*'):v;}catch(e){return '***';}}
+/* attributes: the value of a secret box and anything inside MASK are masked; the rest is kept
+   (sign-in tokens in links are still taken out by cleanHref) */
 function maskAttr(name,value,el){
   try{
     if(typeof value!=='string'||!value)return value;
     var n=String(name||'').toLowerCase();
     if(n==='class'||n==='id'||n==='style'||n.indexOf('rr_')===0)return value;
-    if(READABLE_ATTR.test(n)||(el&&el.closest&&el.closest(MASK)))return value.replace(/\S/g,'*');
-    return text(value);
+    if((n==='value'&&el&&/^(input|textarea)$/i.test(el.tagName||'')&&secretField(el))||(el&&el.closest&&el.closest(MASK)))return value.replace(/\S/g,'*');
+    return value;
   }catch(e){return '***';}
 }
-
 /* the folder this file was loaded from, so the boot module is found on the website and in the apps */
 var BASE=(function(){try{var s=D.currentScript&&D.currentScript.src;if(s)return s.replace(/[^\/]*$/,'');}catch(e){}return 'js/';})();
 
@@ -195,7 +204,8 @@ var REPLAY_OPTS={
   advanced_disable_feature_flags:true,   /* …but feature flags themselves stay off */
   advanced_disable_feature_flags_on_first_load:true,
   session_recording:{
-    maskAllInputs:true,
+    maskAllInputs:true,                  /* every box goes through maskInput, which only hides secrets */
+    maskInputFn:maskInput,
     maskInputOptions:{password:true,email:true,text:true,textarea:true,number:true,tel:true,search:true,url:true,select:true},
     maskTextSelector:MASK,
     maskAllElementAttributes:false,
