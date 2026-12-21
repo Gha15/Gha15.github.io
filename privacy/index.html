@@ -102,7 +102,7 @@
   <p><a class="top" href="#top">↑ Back to top</a></p>
 
   <h2 id="privacy" style="font-size:1.6rem;color:var(--ink)">Privacy policy</h2>
-  <p class="muted">Effective date: November 24, 2026 · Last updated: December 15, 2026</p>
+  <p class="muted">Effective date: November 24, 2026 · Last updated: December 21, 2026</p>
 
   <div class="card" aria-label="Who this policy is about">
     <dl>
@@ -187,9 +187,20 @@
   <p>To learn which parts of Matix are used, the apps and the website send a few anonymous counts to PostHog: which screen was opened (for example “games”), which game was finished and for which grade band (for example “5-6”), and which lesson topic was finished, plus the platform and the Matix version.</p>
   <ul>
     <li>No name, username, email, chat, homework or class is ever sent, and no profile is made of you.</li>
-    <li>Nothing is stored on your device for this (no cookies), and there is no recording of the screen, no heatmaps and no tracking of what you type. To count visits without cookies, PostHog uses your device’s network address and browser type to make an anonymous code that changes every day; it does not store them.</li>
-    <li>You can turn this off with the “Allow anonymous usage stats” switch (in the apps: Settings → More settings; on the website: the box at the bottom of the page). It is also off when your browser sends Do Not Track or Global Privacy Control.</li>
+    <li>In the Android and Apple apps, nothing is stored on your device for this (no cookies), and there is no recording of the screen, no heatmaps and no tracking of what you type. To count visits without cookies, PostHog uses your device’s network address and browser type to make an anonymous code that changes every day; it does not store them.</li>
+    <li>On the website only, some visits are recorded as a <b>session replay</b> (see below). For this, the website keeps a random visit number in your browser’s session storage. It is not a cookie, and it is deleted when you close the tab.</li>
+    <li>You can turn all of this off with the “Allow anonymous usage stats” switch (in the apps: Settings → More settings; on the website: the box at the bottom of the page). It is also off when your browser sends Do Not Track or Global Privacy Control.</li>
   </ul>
+  <h3>Session replays on the website (PostHog)</h3>
+  <p>On matixthemathclub.com (not in the apps), PostHog may record a replay of some visits: how the page looked and where the mouse or finger moved, clicked and scrolled. We use it to find pages where people get stuck. A replay is made so that it shows no personal information:</p>
+  <ul>
+    <li>All text on the page is hidden (shown as stars), and so is everything typed into a box, including usernames, emails, passwords and chat.</li>
+    <li>Pictures, videos, 3D avatars and drawings are not recorded; an empty box is shown instead.</li>
+    <li>No console messages, network requests or what the page sends to our servers are recorded.</li>
+    <li>Email addresses, one-time codes and sign-in tokens are removed from page addresses before anything is sent.</li>
+    <li>A replay is not linked to your account, name or email, and no profile is made of you.</li>
+  </ul>
+  <p>Replays are stored by PostHog in the EU and deleted after a limited time under its retention rules. They are off when the “Allow anonymous usage stats” box is off, or when your browser sends Do Not Track or Global Privacy Control.</p>
   <p><a class="top" href="#top">↑ Back to top</a></p>
 
   <h2 id="p5">5. Service providers we share data with</h2>
@@ -199,7 +210,7 @@
     <tr><td>Google Firebase Realtime Database (Google LLC)</td><td>Account, profile, posts, ideas, progress, scores and live quiz games (and chat messages only as end-to-end encrypted text it cannot read)</td><td>Stores and syncs the club’s data</td></tr>
     <tr><td>EmailJS</td><td>Your email address, username and a one-time code</td><td>Sends verification and password-reset emails</td></tr>
     <tr><td>Sentry (Functional Software, Inc.), stored in the EU</td><td>Error reports, as described in <a href="#p4">section 4</a></td><td>Finding and fixing bugs and crashes</td></tr>
-    <tr><td>PostHog (PostHog Inc.), stored in the EU</td><td>Anonymous usage counts, as described in <a href="#p4">section 4</a></td><td>Seeing which parts of Matix are used</td></tr>
+    <tr><td>PostHog (PostHog Inc.), stored in the EU</td><td>Anonymous usage counts and, on the website only, session replays with all text and typing hidden, as described in <a href="#p4">section 4</a></td><td>Seeing which parts of Matix are used</td></tr>
     <tr><td>Google STUN servers (Google LLC)</td><td>Your device’s public network address, only while a call is connecting</td><td>Lets two devices find each other for a direct call (no audio or video passes through them)</td></tr>
     <tr><td>YouTube (Google LLC), privacy-enhanced mode</td><td>The network address of the teacher’s class screen, only while a live quiz question with a video the teacher added is shown</td><td>Playing that video</td></tr>
     <tr><td>Cloudflare cdnjs</td><td>Your device’s network address, only when a teacher uploads an Excel or CSV sheet</td><td>Loading the tool that reads the sheet on the teacher’s device</td></tr>
@@ -213,7 +224,7 @@
     <li>Account and club data are kept while your account exists.</li>
     <li>One-time email codes expire after 15 minutes and are deleted when used.</li>
     <li>Live quiz players, answers and scores are deleted when the teacher closes the game.</li>
-    <li>Error reports and anonymous usage counts are kept by Sentry and PostHog for a limited time under their own retention rules, then deleted. They are not linked to your account.</li>
+    <li>Error reports, anonymous usage counts and website session replays are kept by Sentry and PostHog for a limited time under their own retention rules, then deleted. They are not linked to your account.</li>
     <li>When an account is deleted, a backup is kept for up to 30 days so a mistaken deletion can be undone, and is then deleted.</li>
   </ul>
   <p><a class="top" href="#top">↑ Back to top</a></p>

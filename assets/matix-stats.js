@@ -12,12 +12,25 @@
      lesson_finished {topic}
    plus platform and app_version on each one.
 
+   Session replay (MAT-56): on the WEBSITE ONLY, PostHog may record a
+   replay of the page so we can see where people get stuck. Never in the
+   Android or Apple app. In a replay:
+     - every piece of text and every input is masked (shown as ***)
+     - pictures, videos and canvases (photos, 3D avatars) are blocked
+     - no console logs, no network requests, no headers or bodies
+     - emails, codes and sign-in tokens are removed from page addresses
+   Which visits are recorded is set in PostHog (sample rate, URL triggers).
+   Replay needs a session id between pages, so the website keeps a random
+   id in sessionStorage (cleared when the tab is closed; no cookies).
+   The recorder is our own copy (vendor/posthog-recorder.js), nothing is
+   loaded from PostHog's servers except the replay settings.
+
    Privacy first (many members are children):
      - posthog-js is loaded only when the first event is sent, only if stats
        are allowed, and from our own files (no CDN, nothing loaded from PostHog)
      - cookieless_mode 'always': nothing is stored on the device, no cookies
      - person_profiles 'never', identify() is never called
-     - no autocapture, no page views, no session recording, no heatmaps,
+     - no autocapture, no page views, no session recording in the apps (website: see above), no heatmaps,
        no surveys, no feature flags, no console logs, no error capture
      - URL, referrer, screen size, language and time zone are removed before
        sending; emails and codes are removed from every value
@@ -46,6 +59,7 @@ function where(){
   return null;
 }
 var PLACE=where();
+var REPLAY=PLACE==='web';   /* MAT-56: session replay on the website only, never in the apps */
 
 /* the folder this file was loaded from, so the boot module is found on the website and in the apps */
 var BASE=(function(){try{var s=D.currentScript&&D.currentScript.src;if(s)return s.replace(/[^\/]*$/,'');}catch(e){}return 'js/';})();
@@ -88,14 +102,44 @@ var DROP=['$current_url','$pathname','$referrer','$referring_domain',
   '$screen_height','$screen_width','$viewport_height','$viewport_width','$window_id','$pageview_id',
   '$prev_pageview_pathname','$prev_pageview_id','$search_engine','$ip','title','$title',
   '$set','$set_once','$unset','$groups','$anon_distinct_id','$user_id','$device_id'];
+/* random ids made by posthog-js (uuids): the code filter must not touch them, or a part such as
+   "8b1c-08d9" looks like a code and the session can no longer be linked */
+var IDS={'$session_id':1,'$window_id':1,'$insert_id':1,'distinct_id':1,'$device_id':1,'token':1,'$lib_version':1};
+/* MAT-56: a replay chunk. Keep it whole (the recorder needs $window_id and the page address to
+   play it back), but take emails, codes and tokens out of every address in it. Text and inputs
+   are already masked by the recorder before they get here. */
+function cleanHref(o,depth){
+  if(!o||typeof o!=='object'||depth>6)return;
+  if(Array.isArray(o)){for(var i=0;i<o.length;i++)cleanHref(o[i],depth+1);return;}
+  for(var k in o){
+    if(!Object.prototype.hasOwnProperty.call(o,k))continue;
+    var v=o[k];
+    if(typeof v==='string'){if(k==='href'||k==='url'||k==='$current_url')o[k]=text(v);}
+    else if(v&&typeof v==='object')cleanHref(v,depth+1);
+  }
+}
+function scrubSnapshot(ev){
+  var p=ev.properties||{};
+  ['$referrer','$referring_domain','$ip','$set','$set_once','$unset','$groups','$user_id'].forEach(function(k){delete p[k];});
+  Object.keys(p).forEach(function(k){
+    if(/^(\$initial_|\$referr|utm_|\$utm_|gclid|fbclid)/.test(k)){delete p[k];return;}
+    if(k!=='$snapshot_data'&&typeof p[k]==='string'&&!IDS[k])p[k]=text(p[k]);
+  });
+  cleanHref(p.$snapshot_data,0);
+  delete ev.$set;delete ev.$set_once;
+  ev.properties=p;
+  return ev;
+}
 function scrub(ev){
   try{
-    if(!ev||!EVENTS[ev.event]||!enabled())return null;
+    if(!ev||!enabled())return null;
+    if(REPLAY&&ev.event==='$snapshot')return scrubSnapshot(ev);
+    if(!EVENTS[ev.event])return null;
     var p=ev.properties||{};
     DROP.forEach(function(k){delete p[k];});
     Object.keys(p).forEach(function(k){
       if(/^(\$initial_|\$referr|utm_|\$utm_|gclid|fbclid|\$session_entry_)/.test(k)){delete p[k];return;}
-      if(typeof p[k]==='string')p[k]=text(p[k]);
+      if(typeof p[k]==='string'&&!IDS[k])p[k]=text(p[k]);
     });
     delete ev.$set;delete ev.$set_once;
     ev.properties=p;
@@ -110,11 +154,29 @@ function flush(){
   var q=QUEUE;QUEUE=[];
   q.forEach(function(x){if(enabled())try{PH.capture(x[0],x[1]);}catch(e){}});
 }
-W.__mxStatsReady=function(posthog){
+/* MAT-56: the website's settings for session replay (see the top of this file) */
+var REPLAY_OPTS={
+  persistence:'sessionStorage',          /* a session id that lasts until the tab is closed; no cookies */
+  disable_session_recording:false,
+  advanced_disable_flags:false,          /* needed to load the replay settings (sample rate, triggers) */
+  advanced_disable_feature_flags:true,   /* …but feature flags themselves stay off */
+  advanced_disable_feature_flags_on_first_load:true,
+  session_recording:{
+    maskAllInputs:true,
+    maskInputOptions:{password:true,email:true,text:true,textarea:true,number:true,tel:true,search:true,url:true,select:true},
+    maskTextSelector:'*',
+    maskAllElementAttributes:true,
+    blockSelector:'img,picture,video,audio,canvas,iframe,svg image,[data-mx-private]',
+    recordHeaders:false,
+    recordBody:false,
+    captureCanvas:{recordCanvas:false}
+  }
+};
+W.__mxStatsReady=function(posthog,ext){
   try{
     if(PH||!posthog||typeof posthog.init!=='function')return;
     if(!enabled()){QUEUE=[];return;}
-    posthog.init(KEY,{
+    var opts={
       api_host:HOST,
       cookieless_mode:'always',
       person_profiles:'never',
@@ -140,7 +202,16 @@ W.__mxStatsReady=function(posthog){
       respect_dnt:true,
       property_denylist:DROP.slice(),
       before_send:scrub
-    });
+    };
+    if(REPLAY&&ext&&ext.sessionRecording){
+      delete opts.cookieless_mode;   /* PostHog cannot record in cookieless mode */
+      for(var k in REPLAY_OPTS)opts[k]=REPLAY_OPTS[k];
+      /* $window_id and $current_url are needed to play a replay back: keep them out of the deny list
+         (scrub() still removes them from the three normal events) */
+      opts.property_denylist=DROP.filter(function(k){return k!=='$window_id'&&k!=='$current_url';});
+      opts.__extensionClasses=ext;
+    }
+    posthog.init(KEY,opts);
     PH=posthog;
     flush();
   }catch(e){PH=null;}
@@ -148,14 +219,23 @@ W.__mxStatsReady=function(posthog){
 function load(){
   if(PH||LOADING||!enabled())return;
   LOADING=true;
-  var go=function(){
+  var boot=function(){
     try{
       var s=D.createElement('script');
       s.type='module';
-      s.src=BASE+'matix-stats-boot.js';
+      s.src=BASE+(REPLAY?'matix-stats-boot-web.js?v=1':'matix-stats-boot.js');
       s.onerror=function(){QUEUE=[];};   /* offline or blocked: drop the queue, keep the app working */
       (D.head||D.documentElement).appendChild(s);
     }catch(e){}
+  };
+  /* website: the replay recorder (our own copy) first, then PostHog; stats still work if it fails */
+  var go=!REPLAY?boot:function(){
+    try{
+      var r=D.createElement('script');
+      r.src=BASE+'vendor/posthog-recorder.js?v=1';
+      r.onload=r.onerror=boot;
+      (D.head||D.documentElement).appendChild(r);
+    }catch(e){boot();}
   };
   if(typeof W.requestIdleCallback==='function')W.requestIdleCallback(go,{timeout:4000});else setTimeout(go,1500);
 }
@@ -171,7 +251,7 @@ function send(name,props){
 /* ---------- the "Allow anonymous usage stats" switch ---------- */
 function setEnabled(on){
   store(PREF,on?'on':'off');
-  if(!on)QUEUE=[];
+  if(!on){QUEUE=[];try{if(PH&&PH.stopSessionRecording)PH.stopSessionRecording();}catch(e){}}
   paint();
 }
 function t(s){try{return typeof W.tr==='function'?W.tr(s):s;}catch(e){return s;}}
