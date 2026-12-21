@@ -17,9 +17,9 @@ var OPT={
   shoes:['#111827','#ffffff','#ef4444','#2563eb','#16a34a','#facc15'],
   pants:['#1e3a8a','#1e293b','#78350f','#14532d','#6b7280','#7c3aed','#be185d'],
   pantsStyle:['long','shorts','skirt'],
-  hat:['none','cap','tophat','crown','party','wizard','beanie','helmet','cowboy','pirate','headband','bunny','santa','antlers','elf'],
+  hat:['none','cap','tophat','crown','party','wizard','beanie','helmet','cowboy','pirate','headband','bunny','santa','antlers','elf','gradcap','pihat','bulb'],
   face:['smile','happy','wink','cool','surprised','tongue'],
-  extra:['none','glasses','headphones','cape','backpack','star','scarf','wings','sunglasses','bowtie','snowflake']
+  extra:['none','glasses','headphones','cape','backpack','star','scarf','wings','sunglasses','bowtie','snowflake','calculator','orbit','infinity']
 };
 var DEF={face:0,skin:0,hair:1,hairColor:0,shirt:0,shirtStyle:0,pants:0,pantsStyle:0,shoes:0,hat:0,extra:0};
 function m(c,o){return new TH.MeshPhysicalMaterial(Object.assign({color:c,roughness:.45,metalness:.02,clearcoat:.25,clearcoatRoughness:.4},o||{}));}
@@ -109,8 +109,15 @@ function build(cfg){
   if(hat==='santa'){var sr=m('#dc2626'),sw=m('#ffffff',{roughness:.9});g.add(mesh(new TH.TorusGeometry(.4,.07,20,96),sw,0,top-.04,0).rotateX(Math.PI/2));var sc2=mesh(new TH.ConeGeometry(.38,.62,72),sr,.04,top+.24,0);sc2.rotation.z=-.35;g.add(sc2);g.add(mesh(new TH.SphereGeometry(.09,32,24),sw,.26,top+.46,0));}
   if(hat==='antlers'){var an=m('#92400e');var hb3=mesh(new TH.TorusGeometry(.43,.035,16,96,Math.PI),an,0,hy+.08,0);hb3.rotation.y=Math.PI/2;g.add(hb3);[-1,1].forEach(function(sd){var a1=mesh(new TH.CylinderGeometry(.035,.045,.42,24),an,sd*.24,top+.16,0);a1.rotation.z=-sd*.35;g.add(a1);var a2=mesh(new TH.CylinderGeometry(.028,.032,.2,24),an,sd*.36,top+.26,0);a2.rotation.z=-sd*1.0;g.add(a2);var a3=mesh(new TH.CylinderGeometry(.026,.03,.18,24),an,sd*.17,top+.3,0);a3.rotation.z=sd*.4;g.add(a3);});g.add(mesh(new TH.SphereGeometry(.07,32,24),m('#ef4444',{emissive:'#7f1d1d'}),0,hy-.02,.43));}
   if(hat==='elf'){var eg=m('#16a34a'),ey=m('#facc15');g.add(mesh(new TH.CylinderGeometry(.43,.43,.08,72),m('#dc2626'),0,top-.04,0));var ec=mesh(new TH.ConeGeometry(.36,.7,72),eg,-.05,top+.3,0);ec.rotation.z=.45;g.add(ec);g.add(mesh(new TH.SphereGeometry(.08,32,24),ey,-.34,top+.58,0));}
+  /* MAT-54: math items (Points → Rewards shop; never in chests) */
+  if(hat==='gradcap'){var gc=m('#1e293b');g.add(mesh(new TH.CylinderGeometry(.34,.38,.18,72),gc,0,top+.02,0));var bd=mesh(new TH.BoxGeometry(.78,.04,.78),gc,0,top+.13,0);bd.rotation.y=Math.PI/4;g.add(bd);g.add(mesh(new TH.SphereGeometry(.04,24,18),m('#facc15'),0,top+.16,0));var ts=mesh(new TH.CylinderGeometry(.015,.015,.32,12),m('#facc15'),.36,top,.0);g.add(ts);g.add(mesh(new TH.CylinderGeometry(.05,.03,.1,16),m('#facc15'),.36,top-.18,0));}
+  if(hat==='pihat'){var pg=m('#facc15',{metalness:.7,roughness:.25});var hbp=mesh(new TH.TorusGeometry(.43,.035,16,96),pg,0,hy+.2,0);hbp.rotation.x=Math.PI/2;g.add(hbp);g.add(mesh(new TH.BoxGeometry(.46,.07,.07),pg,0,top+.24,0));[-.11,.11].forEach(function(x){var lg=mesh(new TH.BoxGeometry(.07,.24,.07),pg,x,top+.1,0);lg.rotation.z=x>0?-.12:0;g.add(lg);});}
+  if(hat==='bulb'){var hbb=mesh(new TH.TorusGeometry(.43,.035,16,96),m('#334155'),0,hy+.2,0);hbb.rotation.x=Math.PI/2;g.add(hbb);g.add(mesh(new TH.CylinderGeometry(.015,.015,.3,12),m('#334155'),0,top+.1,0));g.add(mesh(new TH.CylinderGeometry(.07,.07,.08,24),m('#94a3b8',{metalness:.6}),0,top+.28,0));g.add(mesh(new TH.SphereGeometry(.13,32,24),m('#fde047',{emissive:'#facc15',emissiveIntensity:.8,transparent:true,opacity:.95}),0,top+.42,0));}
   /* extra */
   var ex=OPT.extra[cfg.extra];
+  if(ex==='calculator'){var cb=mesh(new TH.BoxGeometry(.26,.36,.06),m('#1e293b'),.52,1.05,.25);cb.rotation.z=-.2;g.add(cb);var scr=mesh(new TH.BoxGeometry(.2,.08,.02),m('#86efac',{emissive:'#22c55e',emissiveIntensity:.4}),.54,1.17,.29);scr.rotation.z=-.2;g.add(scr);for(var kr=0;kr<3;kr++)for(var kc=0;kc<3;kc++){var ky=mesh(new TH.BoxGeometry(.045,.035,.02),m(kc===2?'#f97316':'#e2e8f0'),.47+kc*.06+kr*.012,1.07-kr*.06+kc*.012,.29);ky.rotation.z=-.2;g.add(ky);}}
+  if(ex==='orbit'){var orb=mesh(new TH.TorusGeometry(.62,.012,12,96),m('#a78bfa',{emissive:'#8b5cf6',emissiveIntensity:.4}),0,hy+.1,0);orb.rotation.set(Math.PI/2.4,0,.2);g.add(orb);['#f97316','#22c55e','#0ea5e9','#ec4899'].forEach(function(cl,i){var a=i*Math.PI/2;g.add(mesh(new TH.BoxGeometry(.09,.09,.09),m(cl,{emissive:cl,emissiveIntensity:.3}),Math.cos(a)*.62,hy+.1+Math.sin(a)*.18,Math.sin(a)*.6));});}
+  if(ex==='infinity'){var im=m('#fde047',{emissive:'#facc15',emissiveIntensity:.7,metalness:.4,roughness:.2});[-.13,.13].forEach(function(x){var t=mesh(new TH.TorusGeometry(.12,.025,16,64),im,x,hy+.72,0);t.rotation.x=Math.PI/2.3;g.add(t);});}
   if(ex==='glasses')[-.14,.14].forEach(function(x){var r=mesh(new TH.TorusGeometry(.09,.018,16,60),dark,x,hy+.05,.41);g.add(r);});
   if(ex==='headphones'){var hb=mesh(new TH.TorusGeometry(.45,.04,16,72,Math.PI),m('#111827'),0,hy+.05,0);g.add(hb);[-.44,.44].forEach(function(x){g.add(mesh(new TH.CylinderGeometry(.12,.12,.1,48),m('#ec4899'),x,hy,0).rotateZ(Math.PI/2));});}
   if(ex==='cape'){var cp=mesh(new TH.BoxGeometry(.8,1,.04),m('#dc2626'),0,1.0,-.36);cp.rotation.x=.12;g.add(cp);}
