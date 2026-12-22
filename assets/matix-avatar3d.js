@@ -133,10 +133,12 @@ function build(cfg){
   /* ---- legs and shoes: one smooth capsule each ---- */
   var suit=OPT.shirtStyle[cfg.shirtStyle||0]==='matixsuit',suitM=m(MXK,{roughness:.42});   /* Matix costume: one suit from neck to shoes */
   var ps=suit?'long':OPT.pantsStyle[cfg.pantsStyle||0],shoeM=m(OPT.shoes[cfg.shoes||0]||OPT.shoes[0],{roughness:.4});
+  root.userData.legs=[];   /* MAT-66: each leg turns at the hip, so the avatar can run in 3D games */
   [-.14,.14].forEach(function(x){
-    g.add(mesh(cap(.1,.085,.46),suit?suitM:(ps==='long'?pants:skin),x,.38,0));
-    if(ps==='shorts')g.add(mesh(cap(.115,.11,.16),pants,x,.56,0));
-    var sh=mesh(sph(.13),shoeM,x,.07,.05);sh.scale.set(1,.62,1.42);g.add(sh);});
+    var lg=new TH.Group();lg.position.set(x,.62,0);g.add(lg);root.userData.legs.push(lg);
+    lg.add(mesh(cap(.1,.085,.46),suit?suitM:(ps==='long'?pants:skin),0,-.24,0));
+    if(ps==='shorts')lg.add(mesh(cap(.115,.11,.16),pants,0,-.06,0));
+    var sh=mesh(sph(.13),shoeM,0,-.55,.05);sh.scale.set(1,.62,1.42);lg.add(sh);});
   if(ps==='skirt'){var sk=[[0,.75],[.25,.74],[.33,.56],[.36,.44],[0,.44]].map(function(p){return new TH.Vector2(p[0],p[1]);});g.add(mesh(new TH.LatheGeometry(new TH.SplineCurve(sk).getPoints(24),48),pants,0,0,0));}
   /* ---- body: a soft pear-shaped torso (a spline through the key points) ---- */
   var key=[[0,.58],[.24,.6],[.285,.7],[.285,.9],[.27,1.1],[.25,1.3],[.2,1.44],[.11,1.5],[0,1.51]].map(function(p){return new TH.Vector2(p[0],p[1]);});

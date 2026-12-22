@@ -364,7 +364,7 @@ W.mxEventKit={site:site,me:me,isOwner:isOwner,get:get,getStrict:getStrict,put:pu
 function badgesHtml(){
   var r=REW||{},ids=Object.keys(r).filter(function(k){return r[k]&&(r[k].badge||r[k].ny);});
   return '<h3 class="mxa-h" style="margin:0">🏅 '+E(T('Badges'))+'</h3>'
-    +(ids.length?'<div class="xm-badges">'+ids.map(function(k){var v=r[k];return '<div class="xm-badge"><span>'+(v.ny?'🎆':'🎄')+'</span><div>'+(v.ny?E(T('New Year'))+' '+E(v.ny):E(T('Christmas 2026')))+'<br><small>'+(v.right||0)+'/12 '+E(T('right'))+' · ⭐ '+(v.score||0)+'</small></div></div>';}).join('')+'</div>'
+    +(ids.length?'<div class="xm-badges">'+ids.map(function(k){var v=r[k];return '<div class="xm-badge"><span>'+(v.ny?'🎆':'🎄')+'</span><div>'+(v.ny?E(T('New Year'))+' '+E(v.ny):E(T('Christmas 2026')))+'<br><small>'+(v.ny?'':(v.right||0)+'/12 '+E(T('right'))+' · ')+'⭐ '+(v.score||0)+'</small></div></div>';}).join('')+'</div>'
       +(has('games')?'<div class="xm-games"><button type="button" class="btn" data-xg="tree">🎄 '+E(T('Tree Trim'))+'</button><button type="button" class="btn ghost" data-xg="snow">❄️ '+E(T('Snowball Sums'))+'</button></div>':'')
     :'<p class="mxa-note" style="margin:6px 0 0">'+E(T('Win badges in live events like the Christmas Math Event.'))+'</p>');
 }
