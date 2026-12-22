@@ -1,11 +1,12 @@
 /* =====================================================================
    🎄🎆 Matix seasons (1.2.9, MAT-63 / MAT-64 / MAT-65): the look follows the date on the
    member's own device (their time zone), so no update is needed to switch.
-     December 1 to 30     Christmas: snow and a red-green line on the bars
-     December 31 to Jan 6 New Year: gold and violet, confetti, the New Year logo, and on Home a
+     December 1 to 25     Christmas: snow and a red-green line on the bars
+     December 26 to Jan 6 New Year: gold and violet, confetti, the New Year logo, and on Home a
                           countdown to their local midnight, then "Happy New Year"
      the rest of the year the normal look
-   The Christmas math event itself (countdown, questions, rewards) stays in matix-xmas.js.
+   The live events themselves (questions, rewards) are in matix-xmas.js and matix-newyear.js; the New Year
+   event shows inside the countdown banner here.
    The same file runs in the Android app (js/), the Apple app (Web/js/) and on the website (assets/).
    Nothing here reads or writes the database.
    Website only: ?season=newyear, ?season=christmas or ?season=normal previews a look.
@@ -25,7 +26,7 @@ function off(k){try{return localStorage.getItem(k)==='off';}catch(e){return fals
 /* ---------- which season is it, by the local date ---------- */
 function seasonAt(d){
   var m=d.getMonth(),day=d.getDate();
-  if((m===11&&day===31)||(m===0&&day<=6))return 'newyear';
+  if((m===11&&day>=26)||(m===0&&day<=6))return 'newyear';
   if(m===11)return 'christmas';
   return '';
 }
@@ -35,7 +36,7 @@ function season(){return FORCE!==null?FORCE:seasonAt(new Date());}
 /* the next January 1 at 00:00 on this device; in the first days of January the party is on already */
 function party(d){return d.getMonth()===0&&d.getDate()<=6;}
 function newYear(d){return new Date(d.getFullYear()+1,0,1,0,0,0,0);}
-W.mxSeason={at:seasonAt,now:season};
+W.mxSeason={at:seasonAt,now:season,burst:burst,left:left,paint:function(){banner();}};
 
 /* ---------- styles ---------- */
 function logo(n){return 'body.mx-ny img[src$="'+n+'.svg"]{content:url("'+IMG+n+'-ny.svg");height:auto!important}';}
@@ -53,7 +54,7 @@ css.textContent=''
  +'body.mx-ny .brand-ic{content:url("/assets/matix-icon-ny.svg")}'
  +'.ny-ban{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:12px auto;max-width:860px;padding:16px 18px;border-radius:18px;color:#fff;background:radial-gradient(circle at 88% 10%,rgba(250,204,21,.35),transparent 45%),linear-gradient(135deg,#1e1b4b,#5b21b6);border:1px solid rgba(250,204,21,.55);box-shadow:0 10px 24px -12px rgba(0,0,0,.5);font-weight:700;cursor:pointer}'
  +'.ny-ban b{font-size:1.1rem;color:#fff}.ny-ban .ny-cd{margin-inline-start:auto;font-size:1.35rem;font-weight:900;font-variant-numeric:tabular-nums;direction:ltr;background:rgba(0,0,0,.28);color:#fde047;padding:4px 14px;border-radius:999px;white-space:nowrap}'
- +'.ny-conf{position:fixed;top:-20px;width:9px;height:15px;border-radius:2px;z-index:100009;pointer-events:none;animation:nyFall linear forwards}@keyframes nyFall{to{transform:translateY(112vh) rotate(720deg);opacity:.9}}'
+ +'.ny-ban .ny-go{margin-inline-start:auto;background:#fde047;color:#3b0764;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:900;cursor:pointer}.ny-ban .ny-cd+.ny-go{margin-inline-start:0}.ny-ban .ny-live{background:#ef4444;color:#fff;padding:2px 8px;border-radius:6px}.ny-ban small{flex-basis:100%;font-size:.92rem;font-weight:600;opacity:.9}.ny-conf{position:fixed;top:-20px;width:9px;height:15px;border-radius:2px;z-index:100009;pointer-events:none;animation:nyFall linear forwards}@keyframes nyFall{to{transform:translateY(112vh) rotate(720deg);opacity:.9}}'
  +'@media (prefers-reduced-motion:reduce){.xm-snow,.ny-conf{display:none}}';
 D.head.appendChild(css);
 
@@ -93,20 +94,32 @@ function left(ms){
   var s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400);
   return (d?d+' '+T('d')+' ':'')+two(Math.floor(s%86400/3600))+':'+two(Math.floor(s%3600/60))+':'+two(s%60);
 }
+/* the live event, when matix-newyear.js is on the page: {state:'none'|'soon'|'live'|'ended', title, owner} */
+function event(){try{return (W.mxNyEvent&&W.mxNyEvent())||{state:'none'};}catch(e){return {state:'none'};}}
+function tap(){var e=event();if((e.state!=='none'||e.owner)&&W.mxNyOpen)W.mxNyOpen();else burst();}
+function html(on,y,e){
+  var go=function(t){return '<button type="button" class="ny-go">'+E(T(t))+'</button>';},hi='<b>🎉 '+E(T('Happy New Year'))+' '+y+'!</b>',cd='<span class="ny-cd" id="nyCd" role="timer" aria-live="off"></span>',ti=E(e.title||'');
+  if(season()!=='newyear')return '<b>🎆 '+E(T('New Year live event'))+'</b>'+go(e.state==='none'?'Add it':'Open')+'<small>'+E(T(e.state==='none'?'Owner: add it once, it starts by itself on January 1.':'Owner: it is added and starts by itself on January 1.'))+'</small>';
+  if(!on){
+    var h='<b>🎆 '+E(T('Countdown to'))+' '+y+'</b>'+cd;
+    if(e.state==='soon')return h+go('See more')+'<small>'+ti+': '+E(T('live at midnight, all day on January 1.'))+'</small>';
+    if(e.owner)return h+go('Add it')+'<small>'+E(T('Owner: add the New Year live event. It starts by itself.'))+'</small>';
+    return h;
+  }
+  if(e.state==='live')return '<span class="ny-live">LIVE</span>'+hi+go('Join now!')+'<small>'+ti+': '+E(T('open all day today.'))+'</small>';
+  if(e.state==='ended')return hi+go('Results')+'<small>'+ti+' '+E(T('is over. See the winners and your rewards.'))+'</small>';
+  return hi+'<span>'+E(T('Tap for confetti'))+'</span>';
+}
 function banner(){
-  var b=$('nyBan'),c=$('content');
-  if(season()!=='newyear'||!c||!onHome()){if(b)b.remove();return;}
-  var now=new Date(),on=party(now),y=on?now.getFullYear():now.getFullYear()+1,k=(on?'p':'c')+y+T('Happy New Year');
+  var b=$('nyBan'),c=$('content'),now=new Date(),e=event();
+  if(!c||!onHome()||!(season()==='newyear'||(e.owner&&now.getMonth()===11))){if(b)b.remove();return;}
+  var on=party(now),y=on?now.getFullYear():now.getFullYear()+1,h=html(on,y,e);
   if(!b){
     b=D.createElement('div');b.id='nyBan';b.className='ny-ban';b.setAttribute('role','button');b.tabIndex=0;
-    b.onclick=burst;b.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();burst();}};
+    b.onclick=tap;b.onkeydown=function(ev){if(ev.target===b&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();tap();}};
   }
   if(b.parentNode!==c)c.insertBefore(b,c.firstChild);
-  if(b.dataset.k!==k){
-    b.dataset.k=k;
-    b.innerHTML=on?'<b>🎉 '+E(T('Happy New Year'))+' '+y+'!</b><span>'+E(T('Tap for confetti'))+'</span>'
-      :'<b>🎆 '+E(T('Countdown to'))+' '+y+'</b><span class="ny-cd" id="nyCd" role="timer" aria-live="off"></span>';
-  }
+  if(b.__h!==h){b.__h=h;b.innerHTML=h;}
   var cd=$('nyCd');if(cd){var t=left(newYear(now)-now);if(cd.textContent!==t)cd.textContent=t;}
 }
 
@@ -136,7 +149,7 @@ function boot(){
   try{new MutationObserver(function(){if(LAST!=='newyear'||tm)return;tm=setTimeout(function(){tm=null;banner();},150);}).observe($('content')||D.body,{childList:true});}catch(e){}
   W.addEventListener('hashchange',function(){setTimeout(banner,50);});
 }
-try{if(typeof W.trAdd==='function')W.trAdd({'Countdown to':'Compte à rebours vers','Happy New Year':'Bonne année','Tap for confetti':'Touche pour des confettis'},'fr');}catch(e){}
+try{if(typeof W.trAdd==='function')W.trAdd({'Countdown to':'Compte à rebours vers','Happy New Year':'Bonne année','Tap for confetti':'Touche pour des confettis','New Year live event':'Événement en direct du Nouvel An','Add it':'L’ajouter','Owner: add it once, it starts by itself on January 1.':'Propriétaire : ajoute-le une fois, il commence tout seul le 1er janvier.','Owner: it is added and starts by itself on January 1.':'Propriétaire : il est ajouté et commence tout seul le 1er janvier.','Owner: add the New Year live event. It starts by itself.':'Propriétaire : ajoute l’événement en direct du Nouvel An. Il commence tout seul.','live at midnight, all day on January 1.':'en direct à minuit, toute la journée du 1er janvier.','open all day today.':'ouvert toute la journée.'},'fr');}catch(e){}
 
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
 })();

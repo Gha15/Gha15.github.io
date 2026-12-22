@@ -91,11 +91,11 @@ var MAKERS=[
   function(r){var a=ri(r,2,5),b=ri(r,2,5);return ['🧦 Each stocking holds '+a+' toys and '+b+' sweets. How many things are in 8 stockings?',(a+b)*8];},
   function(r){var a=ri(r,100,999);return ['🌟 Round '+a+' to the nearest ten.',Math.round(a/10)*10];}
 ];
-function questions(seed){
-  var r=rng(seed),order=MAKERS.map(function(_,i){return i;});
+function questions(seed,makers){
+  var MK=makers||MAKERS,r=rng(seed),order=MK.map(function(_,i){return i;});
   for(var i=order.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=order[i];order[i]=order[j];order[j]=t;}
   return order.slice(0,12).map(function(i){
-    var q=MAKERS[i](r),ans=q[1],opts=[ans],tries=0;
+    var q=MK[i](r),ans=q[1],opts=[ans],tries=0;
     while(opts.length<4&&tries++<50){var d=ans+(ri(r,1,9)*(r()<.5?-1:1))*(ans>40?ri(r,1,3):1);if(d>=0&&opts.indexOf(d)<0)opts.push(d);}
     while(opts.length<4)opts.push(ans+opts.length*7);
     for(var k=opts.length-1;k>0;k--){var m=Math.floor(r()*(k+1)),s=opts[k];opts[k]=opts[m];opts[m]=s;}
@@ -171,7 +171,7 @@ function bannerHtml(){
   if(st==='waiting')return '<b>🎅 '+title+'</b><span>'+E(T('It starts as soon as the owner is here!'))+'</span><button type="button" class="xm-go">'+E(T('Open'))+'</button>';
   if(st==='live')return '<span class="xm-live">LIVE</span><b>🎄 '+title+'</b><button type="button" class="xm-go">'+E(T('Join now!'))+'</button>';
   if(st==='ended'&&EV&&Date.now()-(EV.endsAt||EV.at||0)<3*86400000)return '<b>🎁 '+title+'</b><span>'+E(T('is over. See the winners and your rewards.'))+'</span><button type="button" class="xm-go">'+E(T('Results'))+'</button>';
-  if(st==='none'&&isOwner())return '<b>🎄 '+E(T('Christmas Math Event'))+'</b><span>'+E(T('Owner: pick a date and time for the live event.'))+'</span><button type="button" class="xm-go">'+E(T('Set it up'))+'</button>';
+  if(st==='none'&&isOwner()&&!(W.mxSeason&&W.mxSeason.now()==='newyear'))return '<b>🎄 '+E(T('Christmas Math Event'))+'</b><span>'+E(T('Owner: pick a date and time for the live event.'))+'</span><button type="button" class="xm-go">'+E(T('Set it up'))+'</button>';
   return '';
 }
 function paintBanner(){
@@ -257,12 +257,28 @@ function drawPlay(st){
   },function(){box.innerHTML='<div class="xm-card">'+E(T('Could not save. Check your connection.'))+' <button type="button" class="xm-btn ghost" id="xmRe">🔁</button></div>';var b=$('xmRe');if(b)b.onclick=function(){drawPlay(st);};});
 }
 function runQuiz(box){
-  var qs=questions(EV.seed||12345),i=0,score=0,right=0,tm=null,t0=0,LIM=25000;
-  PLAY={qs:qs};
+  PLAY={};
+  quiz(box,questions(EV.seed||12345),function(){return $('xmPlay')&&PLAY;},finish);
+  function finish(right,score,total){
+    PLAY=null;var u=me();
+    box.innerHTML='<div class="xm-card"><p class="xm-sub">'+E(T('Saving…'))+'</p></div>';
+    put('/eventPlays/'+enc(EV.id)+'/'+enc(u),{score:score,right:right,total:total,at:Date.now()}).then(function(){
+      return grant(right,score);
+    }).then(function(rec){
+      box.innerHTML='<div class="xm-card"><div class="xm-big">🎉</div><h3 style="margin:0;text-align:center">'+right+' / '+total+' '+E(T('right'))+' · ⭐ '+score+'</h3>'
+        +(rec?'<p class="xm-sub" style="text-align:center;margin:8px 0 0">'+E(T('Your Christmas rewards are yours to keep!'))+'</p>':'<p class="xm-sub">'+E(T('Could not save. Check your connection, then open the event again.'))+'</p>')+'</div>';
+      try{if(W.lxConfetti)W.lxConfetti();}catch(e){}
+      drawRewards();drawBoard();
+    });
+  }
+}
+/* the 12 timed questions, shared with the New Year event; alive() says the page is still open */
+function quiz(box,qs,alive,finish){
+  var i=0,score=0,right=0,tm=null,t0=0,LIM=25000;
   function next(){
     clearInterval(tm);
-    if(!$('xmPlay')||!PLAY)return;
-    if(i>=qs.length)return finish();
+    if(!alive())return;
+    if(i>=qs.length)return finish(right,score,qs.length);
     var q=qs[i];t0=Date.now();
     box.innerHTML='<div class="xm-card"><p class="xm-sub" style="margin:0">'+E(T('Question'))+' '+(i+1)+' / '+qs.length+' · ⭐ '+score+'</p><div class="xm-bar"><i id="xmT" style="width:100%"></i></div>'
       +'<div class="xm-q">'+E(q.q)+'</div><div class="xm-opts">'+q.opts.map(function(o){return '<button type="button" data-v="'+o+'">'+o+'</button>';}).join('')+'</div></div>';
@@ -276,18 +292,6 @@ function runQuiz(box){
     }
     box.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){pick(Number(b.dataset.v),b);};});
     tm=setInterval(function(){var p=1-(Date.now()-t0)/LIM,bar=$('xmT');if(bar)bar.style.width=Math.max(0,p*100)+'%';if(p<=0)pick(NaN,null);},200);
-  }
-  function finish(){
-    PLAY=null;var u=me();
-    box.innerHTML='<div class="xm-card"><p class="xm-sub">'+E(T('Saving…'))+'</p></div>';
-    put('/eventPlays/'+enc(EV.id)+'/'+enc(u),{score:score,right:right,total:qs.length,at:Date.now()}).then(function(){
-      return grant(right,score);
-    }).then(function(rec){
-      box.innerHTML='<div class="xm-card"><div class="xm-big">🎉</div><h3 style="margin:0;text-align:center">'+right+' / '+qs.length+' '+E(T('right'))+' · ⭐ '+score+'</h3>'
-        +(rec?'<p class="xm-sub" style="text-align:center;margin:8px 0 0">'+E(T('Your Christmas rewards are yours to keep!'))+'</p>':'<p class="xm-sub">'+E(T('Could not save. Check your connection, then open the event again.'))+'</p>')+'</div>';
-      try{if(W.lxConfetti)W.lxConfetti();}catch(e){}
-      drawRewards();drawBoard();
-    });
   }
   next();
 }
@@ -352,12 +356,15 @@ function playGame(kind){
   round();
 }
 W.mxXmasGame=playGame;
+/* what matix-newyear.js needs from here */
+W.mxEventKit={site:site,me:me,isOwner:isOwner,get:get,getStrict:getStrict,put:put,toast:toast,T:T,E:E,enc:enc,ri:ri,questions:questions,quiz:quiz,payPoints:payPoints,
+  loadRewards:loadRewards,rewards:function(){return REW||{};},addReward:function(u,id,rec){REW=REW||{};REW[id]=rec;REW_FOR=u;var b=$('xmBadges');if(b)b.remove();paintBadges();}};
 
 /* ---------- Badges in My User (apps) and My account (website) ---------- */
 function badgesHtml(){
-  var r=REW||{},ids=Object.keys(r).filter(function(k){return r[k]&&r[k].badge;});
+  var r=REW||{},ids=Object.keys(r).filter(function(k){return r[k]&&(r[k].badge||r[k].ny);});
   return '<h3 class="mxa-h" style="margin:0">🏅 '+E(T('Badges'))+'</h3>'
-    +(ids.length?'<div class="xm-badges">'+ids.map(function(k){var v=r[k];return '<div class="xm-badge"><span>🎄</span><div>'+E(T('Christmas 2026'))+'<br><small>'+(v.right||0)+'/12 '+E(T('right'))+' · ⭐ '+(v.score||0)+'</small></div></div>';}).join('')+'</div>'
+    +(ids.length?'<div class="xm-badges">'+ids.map(function(k){var v=r[k];return '<div class="xm-badge"><span>'+(v.ny?'🎆':'🎄')+'</span><div>'+(v.ny?E(T('New Year'))+' '+E(v.ny):E(T('Christmas 2026')))+'<br><small>'+(v.right||0)+'/12 '+E(T('right'))+' · ⭐ '+(v.score||0)+'</small></div></div>';}).join('')+'</div>'
       +(has('games')?'<div class="xm-games"><button type="button" class="btn" data-xg="tree">🎄 '+E(T('Tree Trim'))+'</button><button type="button" class="btn ghost" data-xg="snow">❄️ '+E(T('Snowball Sums'))+'</button></div>':'')
     :'<p class="mxa-note" style="margin:6px 0 0">'+E(T('Win badges in live events like the Christmas Math Event.'))+'</p>');
 }
@@ -396,7 +403,7 @@ function boot(){
 }
 
 /* ---------- French ---------- */
-var FR={'Christmas Math Event':'Événement de maths de Noël','starts in':'commence dans','See more':'Voir plus','It starts as soon as the owner is here!':'Ça commence dès que le propriétaire est là !','Open':'Ouvrir','Join now!':'Rejoins maintenant !','is over. See the winners and your rewards.':'est terminé. Vois les gagnants et tes récompenses.','Results':'Résultats','Owner: pick a date and time for the live event.':'Propriétaire : choisis une date et une heure pour l’événement en direct.','Set it up':'Préparer','Back':'Retour','No Christmas event is planned yet. Check back soon!':'Aucun événement de Noël n’est prévu pour l’instant. Reviens bientôt !','Starts':'Commence','When it starts, everyone answers the same 12 Christmas math questions. Everybody who finishes wins Christmas rewards that stay with you forever.':'Quand ça commence, tout le monde répond aux mêmes 12 questions de maths de Noël. Tous ceux qui finissent gagnent des récompenses de Noël qu’ils gardent pour toujours.','It is time! The event starts as soon as the owner presses Start. Stay on this page.':'C’est l’heure ! L’événement commence dès que le propriétaire appuie sur Démarrer. Reste sur cette page.','Your rewards':'Tes récompenses','Rewards to win':'Récompenses à gagner','Christmas 2026 badge':'Badge Noël 2026','Christmas theme':'Thème de Noël','2 Christmas games':'2 jeux de Noël','Santa hat':'Bonnet de Père Noël','Reindeer antlers (6 right)':'Bois de renne (6 justes)','Elf hat (9 right)':'Bonnet de lutin (9 justes)','Snowflake (9 right)':'Flocon (9 justes)','Tree Trim':'Décore le sapin','Snowball Sums':'Calculs boules de neige','Leaderboard':'Classement','players':'joueurs','You played!':'Tu as joué !','Score':'Score','right':'justes','The event is over.':'L’événement est terminé.','12 questions, 25 seconds each. Right answers give 10 points, fast ones a bonus. You can play once.':'12 questions, 25 secondes chacune. Une bonne réponse donne 10 points, une rapide un bonus. Tu peux jouer une fois.','Start the questions':'Commencer les questions','Question':'Question','Saving…':'Enregistrement…','Your Christmas rewards are yours to keep!':'Tes récompenses de Noël sont à toi pour toujours !','Could not save. Check your connection, then open the event again.':'Impossible d’enregistrer. Vérifie ta connexion, puis rouvre l’événement.','Owner':'Propriétaire','Name':'Nom','Date and time':'Date et heure','Open for':'Ouvert pendant','Plan the event':'Planifier l’événement','Save changes':'Enregistrer','Start now':'Démarrer maintenant','End the event':'Terminer l’événement','The event never starts by itself: you have to be here and press Start. Members see the countdown on Home.':'L’événement ne démarre jamais tout seul : tu dois être là et appuyer sur Démarrer. Les membres voient le compte à rebours sur l’accueil.','Pick a date and time.':'Choisis une date et une heure.','Could not save. Check your connection.':'Impossible d’enregistrer. Vérifie ta connexion.','Saved':'Enregistré','The event is live!':'L’événement est en direct !','End the event now?':'Terminer l’événement maintenant ?','Win it in the Christmas event':'Gagne-le pendant l’événement de Noël','Best':'Record','Play again':'Rejouer','Badges':'Badges','Christmas 2026':'Noël 2026','Win badges in live events like the Christmas Math Event.':'Gagne des badges pendant les événements en direct, comme l’événement de maths de Noël.','Your reward from the Christmas event. Yours to keep.':'Ta récompense de l’événement de Noël. À toi pour toujours.','Use it':'L’utiliser','Christmas theme on':'Thème de Noël activé','Sign in to take part and win the rewards.':'Connecte-toi pour participer et gagner les récompenses.','d':'j','points':'points','Points':'Points','30 min':'30 min','1 hour':'1 heure','2 hours':'2 heures','3 hours':'3 heures','24 hours':'24 heures'};
+var FR={'Christmas Math Event':'Événement de maths de Noël','New Year':'Nouvel An','starts in':'commence dans','See more':'Voir plus','It starts as soon as the owner is here!':'Ça commence dès que le propriétaire est là !','Open':'Ouvrir','Join now!':'Rejoins maintenant !','is over. See the winners and your rewards.':'est terminé. Vois les gagnants et tes récompenses.','Results':'Résultats','Owner: pick a date and time for the live event.':'Propriétaire : choisis une date et une heure pour l’événement en direct.','Set it up':'Préparer','Back':'Retour','No Christmas event is planned yet. Check back soon!':'Aucun événement de Noël n’est prévu pour l’instant. Reviens bientôt !','Starts':'Commence','When it starts, everyone answers the same 12 Christmas math questions. Everybody who finishes wins Christmas rewards that stay with you forever.':'Quand ça commence, tout le monde répond aux mêmes 12 questions de maths de Noël. Tous ceux qui finissent gagnent des récompenses de Noël qu’ils gardent pour toujours.','It is time! The event starts as soon as the owner presses Start. Stay on this page.':'C’est l’heure ! L’événement commence dès que le propriétaire appuie sur Démarrer. Reste sur cette page.','Your rewards':'Tes récompenses','Rewards to win':'Récompenses à gagner','Christmas 2026 badge':'Badge Noël 2026','Christmas theme':'Thème de Noël','2 Christmas games':'2 jeux de Noël','Santa hat':'Bonnet de Père Noël','Reindeer antlers (6 right)':'Bois de renne (6 justes)','Elf hat (9 right)':'Bonnet de lutin (9 justes)','Snowflake (9 right)':'Flocon (9 justes)','Tree Trim':'Décore le sapin','Snowball Sums':'Calculs boules de neige','Leaderboard':'Classement','players':'joueurs','You played!':'Tu as joué !','Score':'Score','right':'justes','The event is over.':'L’événement est terminé.','12 questions, 25 seconds each. Right answers give 10 points, fast ones a bonus. You can play once.':'12 questions, 25 secondes chacune. Une bonne réponse donne 10 points, une rapide un bonus. Tu peux jouer une fois.','Start the questions':'Commencer les questions','Question':'Question','Saving…':'Enregistrement…','Your Christmas rewards are yours to keep!':'Tes récompenses de Noël sont à toi pour toujours !','Could not save. Check your connection, then open the event again.':'Impossible d’enregistrer. Vérifie ta connexion, puis rouvre l’événement.','Owner':'Propriétaire','Name':'Nom','Date and time':'Date et heure','Open for':'Ouvert pendant','Plan the event':'Planifier l’événement','Save changes':'Enregistrer','Start now':'Démarrer maintenant','End the event':'Terminer l’événement','The event never starts by itself: you have to be here and press Start. Members see the countdown on Home.':'L’événement ne démarre jamais tout seul : tu dois être là et appuyer sur Démarrer. Les membres voient le compte à rebours sur l’accueil.','Pick a date and time.':'Choisis une date et une heure.','Could not save. Check your connection.':'Impossible d’enregistrer. Vérifie ta connexion.','Saved':'Enregistré','The event is live!':'L’événement est en direct !','End the event now?':'Terminer l’événement maintenant ?','Win it in the Christmas event':'Gagne-le pendant l’événement de Noël','Best':'Record','Play again':'Rejouer','Badges':'Badges','Christmas 2026':'Noël 2026','Win badges in live events like the Christmas Math Event.':'Gagne des badges pendant les événements en direct, comme l’événement de maths de Noël.','Your reward from the Christmas event. Yours to keep.':'Ta récompense de l’événement de Noël. À toi pour toujours.','Use it':'L’utiliser','Christmas theme on':'Thème de Noël activé','Sign in to take part and win the rewards.':'Connecte-toi pour participer et gagner les récompenses.','d':'j','points':'points','Points':'Points','30 min':'30 min','1 hour':'1 heure','2 hours':'2 heures','3 hours':'3 heures','24 hours':'24 heures'};
 try{if(typeof W.trAdd==='function')W.trAdd(FR,'fr');}catch(e){}
 
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
