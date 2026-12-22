@@ -1,7 +1,9 @@
 /* =====================================================================
    🎆 New Year live event (1.2.9, MAT-66 to MAT-74). Rides on matix-xmas.js (mxEventKit), matix-season.js, matix-nygame.js.
    - The owner adds it once. It opens by itself at local midnight on January 1 and stays open all that day.
-   - The lobby is a 3D square you walk around in (MAT-72, mode 'plaza' of matix-nygame.js); without 3D it is a list of avatars.
+   - Everything happens in the 3D lobby, a square you walk around in (MAT-72, mode 'plaza' of matix-nygame.js): the games,
+     the countdown, rewards, leaderboard, your avatar, how it works, and for owners the owner tools and the test zone.
+     There is no other page. Only a device that cannot show 3D gets a plain menu with the same questions as a quiz: flat().
      Only who is here and in which game is shared, never where they stand, so 3D needs no extra database use.
    - Avatar first, then the lobby (MAT-67): everybody who is in the event now, how many of 100 are in each game, and
      the lobby game Sparkle Party, which never fills up.
@@ -221,23 +223,34 @@ function looks(u,then){
   return null;
 }
 /* ---------- the 3D square ---------- */
-var HUB=null,IN_HUB=false;   /* IN_HUB: come back to the square after a game */
+var HUB=null,FLAT=false;   /* FLAT: this device cannot show 3D */
 function hubPeople(){
   var h=here(),us=Object.keys(h).filter(function(u){return u!==me();}).sort(function(a,c){return (h[a]==='lobby'?0:1)-(h[c]==='lobby'?0:1)||(a<c?-1:1);}),list=[],n={party:count('party')};
   us.slice(0,18).forEach(function(u){var c=looks(u,soonLobby);if(c)list.push({u:u,g:h[u],cfg:c});});
   IDS.forEach(function(g){n[g]=Math.min(CAP,count(g));});
   return {list:list,counts:n,total:us.length+1};
 }
-function openHub(note){
-  if(HUB||PLAYING||!W.mxNyGame||!$('nyOv')||state()!=='live'||!me())return;
-  IN_HUB=true;
-  HUB=W.mxNyGame.play('plaza',{cfg:look(),year:yearNow(),cap:CAP,panel:own()?function(){panel();}:null,max:(navigator.hardwareConcurrency||4)<5?6:10,T:T,gold:golden(),people:hubPeople,note:note,active:function(){IDLE=Date.now();},
-    enter:function(id){HUB=null;if(state()!=='live')return draw();GO(id);},quit:function(){HUB=null;IN_HUB=false;draw();}});
-  if(!HUB)IN_HUB=false;
+/* what the signs and stands in the square show */
+function hubInfo(){
+  var st=state(),r=EV&&rewards()[EV.id],o={lock:'',line:'',why:'',medal:TIERS[r?Number(r.tier)||0:0][0],goals:done(MINE).length+' / '+GOALS.length,top:tops().slice(0,5).map(function(x){return {u:x.u,s:x.s,me:x.u===me()};})};
+  if(st==='none'){o.lock='🔒';o.line=T('No New Year event is planned yet.');}
+  else if(st==='soon'){o.lock='🔒';o.line='⏳ '+SE.left(new Date(Number(EV.year),0,1).getTime()-Date.now());o.why=T('Not open yet');}
+  else if(st==='ended'){o.lock='🏁';o.line='🏁 '+T('The event is over.');o.why=T('The event is over.');}
+  else if(!me()){o.lock='🔒';o.line=o.why=T('Sign in to take part and win the rewards.');}
+  return o;
 }
-function shutHub(){if(HUB){var h=HUB;h.stop();HUB=null;IN_HUB=false;}}
+function openHub(note){
+  if(HUB||PLAYING||FLAT||!W.mxNyGame||!W.THREE||!$('nyOv'))return;
+  var st=state();LOOK=JSON.stringify(look());
+  HUB=W.mxNyGame.play('plaza',{cfg:look(),year:yearNow(),cap:CAP,boss:own(),chip:SIM?'🧪 '+T('Test zone'):'',first:st==='live'&&!!me()&&!READY,max:(navigator.hardwareConcurrency||4)<5?6:10,T:T,gold:golden(),people:hubPeople,info:hubInfo,
+    note:note||(st==='none'&&own()?T('Tap the crown to add the event.'):st==='soon'?T('Look around while you wait. The games open at midnight.'):st==='ended'?T('Thank you for playing! Your rewards are yours to keep.'):''),
+    active:function(){IDLE=Date.now();},busy:function(){return !!$('nyPanel')||D.body.classList.contains('ny-edit');},back:function(){if(!$('nyPanel'))return D.body.classList.contains('ny-edit');shutPanel();return true;},
+    ready:function(){if(READY||!me()||state()!=='live')return;READY=true;IDLE=Date.now();beat('lobby');lobbyLoad();},edit:edit,open:function(id){if(PANS[id])PANS[id]();},
+    enter:function(id){HUB=null;if(state()!=='live'||!me())return draw();go(id);},quit:function(){if(!HUB)return;HUB=null;close();}});
+  if(!HUB)FLAT=true;
+}
+function shutHub(){if(HUB){var h=HUB;HUB=null;h.stop();}}
 W.mxNyHub=function(){return HUB;};
-var GO=function(){};
 /* =====================================================================
    rooms: what players in the same game see of each other (MAT-74)
    ===================================================================== */
@@ -374,7 +387,7 @@ function gifts(have){
 function giftPop(v){
   var g=GIFTS[v.gift]||GIFTS.small,o=D.createElement('div');o.id='nyPop';o.className='ny-pop';o.setAttribute('role','alert');
   o.innerHTML='<span class="ny-pop-c" aria-hidden="true">'+g[0]+'</span><div><b>'+E(T('A gift from the owner!'))+'</b><p>'+E(T(g[1]))+(v.by?' · @'+E(v.by):'')+'</p></div><div class="ny-pop-b"><button type="button" class="xm-btn" id="nyPopX">'+E(T('Thank you!'))+'</button></div>';
-  D.body.appendChild(o);try{SE.burst();}catch(e){}var t=setTimeout(function(){o.remove();},12000);$('nyPopX').onclick=function(){clearTimeout(t);o.remove();};drawRewards();
+  D.body.appendChild(o);try{SE.burst();}catch(e){}var t=setTimeout(function(){o.remove();},12000);$('nyPopX').onclick=function(){clearTimeout(t);o.remove();};repaint();
 }
 /* to: a list of names */
 function gift(to,kind){
@@ -385,7 +398,11 @@ function gift(to,kind){
     if(n)ownerWrite();K.toast(n===to.length?g[0]+' '+T('Gift sent')+' · '+n:T('Could not save. Check your connection.')+' '+n+' / '+to.length,n?'ok':undefined);
   });
 }
-function shutPanel(){var o=$('nyPanel');if(o)o.remove();}
+var PAN='';   /* which panel is open, so it can be drawn again when something changed */
+function shutPanel(){var o=$('nyPanel');if(o)o.remove();PAN='';}
+function head(t){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>'+t+'</h3><button type="button" class="g" id="nyPc" aria-label="'+E(T('Close'))+'">✕</button></div>';}
+function page(k,h){var old=PAN===k&&$('nyPanel'),y=old?old.firstChild.scrollTop:0,o=sheet(h);PAN=k;if(y)o.firstChild.scrollTop=y;if($('nyPc'))$('nyPc').onclick=shutPanel;return o;}
+function repaint(){if(HUB)HUB.sync();if(PAN&&PANS[PAN]&&$('nyPanel')&&PAN!=='boss')PANS[PAN]();}
 function sheet(h){shutPanel();var o=D.createElement('div');o.id='nyPanel';o.className='ny-pan';o.innerHTML='<div role="dialog" aria-modal="true">'+h+'</div>';D.body.appendChild(o);o.addEventListener('pointerdown',function(e){e.stopPropagation();IDLE=Date.now();if(e.target===o)shutPanel();});return o;}
 function others(){var h=here();return Object.keys(h).filter(function(u){return u!==me();}).sort(function(a,b){return (h[a]==='lobby'?1:0)-(h[b]==='lobby'?1:0)||(a<b?-1:1);});}
 function panel(){
@@ -414,13 +431,13 @@ function give(to,all){
 function stopWatch(){var w=WATCHING;if(!w)return;WATCHING=null;clearInterval(w.iv);if(w.stop)w.stop();if(w.net)w.net.close();if($('nyWatch'))$('nyWatch').remove();if(w.game){GAME=null;w.game.stop();}PLAYING=false;}
 /* games played together: the owner is in the room but not on the floor. Alone: every answered question is shown again here */
 function watch(u){
-  var v=LOB[u]||{},mode=v.g,M=W.mxNyGame&&W.mxNyGame.MODES,m=M&&M[mode==='party'?'lobby':mode],back=!!HUB||IN_HUB;
+  var v=LOB[u]||{},mode=v.g,M=W.mxNyGame&&W.mxNyGame.MODES,m=M&&M[mode==='party'?'lobby':mode];
   if(!m||mode==='lobby'||(!v.r&&(mode==='party'||MULTI.indexOf(mode)>-1))){K.toast(T('This player is not in a game now.'));if($('nyPc'))panel();return;}
   if(PLAYING)return;
   if(!looks(u,function(){})&&!v.tried){v.tried=1;setTimeout(function(){watch(u);},900);return;}
-  shutPanel();shutHub();IN_HUB=back;PLAYING=true;if(!SIM)ownerWrite();
+  shutPanel();shutHub();PLAYING=true;if(!SIM)ownerWrite();
   var w=WATCHING={u:u},multi=mode==='party'||MULTI.indexOf(mode)>-1,q=[],seen=-1,opt={cfg:LOOKS[u]||{},year:yearNow(),count:PER,watch:true,T:T,level:1};
-  function done(why){if(WATCHING!==w)return;w.game=null;GAME=null;stopWatch();if(!$('nyOv')||SIM&&!SIM.db)return;draw();if(back)openHub();if(why)K.toast(why);if(own())panel();}
+  function done(why){if(WATCHING!==w)return;w.game=null;GAME=null;stopWatch();if(!$('nyOv')||SIM&&!SIM.db)return;draw();if(why)K.toast(why);if(own())panel();}
   opt.quit=function(){done();};opt.done=function(){done('🏁 @'+u+' '+T('finished the game'));};
   if(multi){opt.net=w.net=net(mode,v.r,0,u);}
   else{
@@ -430,7 +447,7 @@ function watch(u){
     else w.stop=listen(livePath(u),take);
   }
   w.game=GAME=W.mxNyGame.play(mode==='party'?'lobby':mode,opt);
-  if(!GAME){stopWatch();return;}
+  if(!GAME){stopWatch();draw();return;}
   var b=D.createElement('div');b.id='nyWatch';b.className='ny-watch';b.innerHTML='<b>👀 @'+E(u)+' <small id="nyWs"></small></b><button type="button" id="nyWg" aria-label="'+E(T('Gift'))+'">🎁</button>';D.body.appendChild(b);
   $('nyWg').onclick=function(){give([u]);};
   w.iv=setInterval(function(){
@@ -439,28 +456,9 @@ function watch(u){
   },1000);
 }
 W.mxNyWatch=watch;
-var LOB_KEY='',LOB_W=0;
+var LOB_W=0;
 function soonLobby(){if(!LOB_W)LOB_W=setTimeout(function(){LOB_W=0;drawLobby();},250);}
-function drawLobby(){
-  var b=$('nyLobby');
-  if(HUB){HUB.sync();return;}
-  if(!b||PLAYING)return;
-  var h=here(),us=Object.keys(h).sort(function(a,c){return a===me()?-1:c===me()?1:(h[a]==='lobby'?0:1)-(h[c]==='lobby'?0:1)||(a<c?-1:1);}),show=us.slice(0,18),M=W.mxNyGame?W.mxNyGame.MODES:{};
-  var cf=show.map(function(u){return looks(u,soonLobby);}),key=JSON.stringify([show.map(function(u){return [u,h[u]];}),us.length,cf]);
-  if(key!==LOB_KEY){
-    LOB_KEY=key;
-    b.innerHTML='<div class="ny-stage"><div class="ny-stage-h"><b>'+E(T('Lobby'))+'</b><span>🟢 '+us.length+' '+E(T(us.length===1?'player here':'players here'))+'</span></div>'+(W.mxNyGame&&W.THREE?'<div style="text-align:center"><button type="button" class="xm-btn" id="nyWalk">🌃 '+E(T('Enter the 3D lobby'))+'</button></div>':'')+'<div class="ny-crowd">'
-      +show.map(function(u,i){var p='';try{p=cf[i]&&W.mxAvatar3D?W.mxAvatar3D.snapshot(cf[i],160):'';}catch(e){}
-        return '<div class="ny-p'+(u===me()?' me':'')+(h[u]==='lobby'?'':' in')+'" style="--d:'+(i%5)*.17+'s">'+(p?'<img alt="" src="'+p+'">':'<i>🙂</i>')+'<b>'+E(u===me()?T('You'):'@'+u)+'</b><small>'+(h[u]==='lobby'?'':(M[h[u]]?M[h[u]].e+' '+E(T(h[u]==='party'?'Playing':M[h[u]].n)):h[u]==='party'?'🪩 '+E(T('Playing')):''))+'</small></div>';}).join('')
-      +(us.length>18?'<div class="ny-p"><i>+'+(us.length-18)+'</i><b>'+E(T('more'))+'</b></div>':'')+'</div></div>';
-  }
-  if($('nyWalk'))$('nyWalk').onclick=function(){openHub();};
-  var full=0;
-  D.querySelectorAll('#nyPlay [data-nyc]').forEach(function(x){var n=Math.min(CAP,count(x.dataset.nyc)),f=n>=CAP;if(f)full++;x.textContent='👥 '+n+' / '+CAP+(f?' · '+T('FULL'):'');x.closest('button').classList.toggle('full',f);});
-  var pc=$('nyPartyN');if(pc)pc.textContent='👥 '+count('party')+' '+T('dancing now');
-  var p=$('nyParty');if(p)p.classList.toggle('hot',full===IDS.length);
-  var ft=$('nyFull');if(ft)ft.style.display=full===IDS.length?'':'none';
-}
+function drawLobby(){if(HUB)HUB.sync();}
 
 /* =====================================================================
    the owner is on (MAT-70)
@@ -493,6 +491,7 @@ function ownerTick(){
     if(on!==was)paintOwner();
   },function(){});
 }
+var SAY3='You have the owner bonus. The golden trail stays on while the owner is here.',SAY4='Finish any game now: +50 points, a special badge and a golden trail.';
 var SAY='THE OWNER IS ON',SAY2='Play the live event to get special stuff like bonus points and other stuff!';
 /* on the page, and as a system notification when the member allowed them. At most once every 30 minutes */
 function tell(){
@@ -518,9 +517,10 @@ function canAsk(){
 }
 function askNotify(){try{if(W.MatixAndroid)W.mxNotify.ask();else Notification.requestPermission().then(paintOwner);}catch(e){}}
 function paintOwner(){
+  if(HUB&&state()==='live'&&me()&&!own()&&ownerOn()&&READY)HUB.note('👑 '+T(SAY)+'! '+T(rewards()[EV.id+'-owner']?SAY3:SAY4),15000);
   var b=$('nyOwn');if(!b)return;
   var got=EV&&rewards()[EV.id+'-owner'];
-  b.innerHTML=state()!=='live'||!me()||own()?'':ownerOn()?'<div class="ny-gold">👑 <b>'+E(T(SAY))+'</b> '+E(T(got?'You have the owner bonus. The golden trail stays on while the owner is here.':'Finish any game now: +50 points, a special badge and a golden trail.'))+'</div>'
+  b.innerHTML=state()!=='live'||!me()||own()?'':ownerOn()?'<div class="ny-gold">👑 <b>'+E(T(SAY))+'</b> '+E(T(got?SAY3:SAY4))+'</div>'
     :canAsk()?'<button type="button" class="xm-btn ghost" id="nyAsk">🔔 '+E(T('Tell me when the owner is on'))+'</button>':'';
   if($('nyAsk'))$('nyAsk').onclick=askNotify;
 }
@@ -530,15 +530,9 @@ function paintOwner(){
    ===================================================================== */
 var css=D.createElement('style');
 css.textContent='.xm-ov.ny{background:radial-gradient(ellipse at top,#4c1d95,#0f0a2a 70%)}.xm-ov.ny .xm-opts button{background:#7c3aed}.xm-ov.ny .xm-opts button:nth-child(2){background:#be185d}.xm-ov.ny .xm-opts button:nth-child(3){background:#1d4ed8}.xm-ov.ny .xm-opts button:nth-child(4){background:#b45309}'
- +'.ny-av{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.ny-av img{width:150px;height:150px;border-radius:26px;background:radial-gradient(circle at 50% 35%,rgba(253,224,71,.5),rgba(167,139,250,.25))}.ny-av>div{flex:1;min-width:190px}'
- +'.ny-modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}.ny-modes button{border:0;border-radius:20px;padding:16px 12px;font:inherit;font-weight:900;color:#fff;cursor:pointer;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.3)}.ny-modes button:nth-child(1){background:linear-gradient(160deg,#ec4899,#9d174d)}.ny-modes button:nth-child(2){background:linear-gradient(160deg,#8b5cf6,#4c1d95)}.ny-modes button:nth-child(3){background:linear-gradient(160deg,#0ea5e9,#075985)}.ny-modes button:nth-child(4){background:linear-gradient(160deg,#f97316,#9a3412)}'
- +'.ny-modes span{display:block;font-size:2.4rem;line-height:1.2}.ny-modes small{display:block;font-weight:600;opacity:.9;margin-top:2px}.ny-modes em{display:inline-block;margin-top:8px;font-style:normal;background:rgba(0,0,0,.28);border-radius:99px;padding:3px 10px;font-size:.85rem}'
- +'.ny-modes button.full{filter:grayscale(.75);opacity:.75}.ny-modes em+em{margin-inline-start:0;display:block;margin:6px auto 0;width:max-content;max-width:100%}'
- +'.ny-stage{border-radius:22px;overflow:hidden;margin:14px 0;border:1px solid rgba(250,204,21,.45);background:radial-gradient(ellipse at 50% 110%,rgba(244,114,182,.55),transparent 60%),radial-gradient(circle at 15% 0,rgba(56,189,248,.3),transparent 40%),radial-gradient(circle at 85% 0,rgba(253,224,71,.28),transparent 40%),linear-gradient(#0f0a2a,#3b1578)}'
- +'.ny-stage-h{display:flex;justify-content:space-between;gap:10px;padding:12px 16px 0;font-weight:800}.ny-crowd{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 2px;padding:6px 8px 12px;max-height:330px;overflow:auto}'
- +'.ny-p{width:84px;text-align:center;font-size:.78rem}.ny-p img,.ny-p i{display:block;width:84px;height:84px;margin:0 auto -4px;font-style:normal;font-size:2rem;line-height:84px;animation:nyDance .85s ease-in-out infinite alternate;animation-delay:var(--d)}.ny-p b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ny-p.me b{color:#fde047}.ny-p small{opacity:.8;display:block;min-height:1.1em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ny-p.in img{opacity:.6;animation:none}@keyframes nyDance{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-7px) rotate(3deg)}}body.no-motion .ny-p img{animation:none}'
- +'.ny-party{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;border:0;border-radius:20px;padding:14px 16px;font:inherit;font-weight:900;color:#fff;text-align:start;cursor:pointer;background:linear-gradient(100deg,#db2777,#7c3aed,#0ea5e9);box-shadow:0 5px 0 rgba(0,0,0,.3)}.ny-party span{font-size:2.4rem}.ny-party small{display:block;font-weight:600;opacity:.92}.ny-party.hot{outline:3px solid #fde047}'
- +'.ny-modes.two button:nth-child(1){background:linear-gradient(160deg,#22c55e,#166534)}.ny-modes.two button:nth-child(2){background:linear-gradient(160deg,#eab308,#854d0e)}.ny-modes.two button:nth-child(3){background:linear-gradient(160deg,#38bdf8,#1e3a8a)}'
+ +'.ny-modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:12px 0}.ny-modes button{border:0;border-radius:20px;padding:16px 12px;font:inherit;font-weight:900;color:#fff;cursor:pointer;background:#6d28d9}.ny-modes span{display:block;font-size:2.2rem;line-height:1.2}.ny-modes small{display:block;font-weight:600;opacity:.9}'
+ +'.ny-list{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:12px 0;font-weight:700}.ny-list small{display:block;font-weight:600;opacity:.85}.ny-list>span{font-size:1.5rem}'
+ +'.ny-tog{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ny-pan .ny-tog button{background:rgba(255,255,255,.16);color:#fff}.ny-pan .ny-tog button[aria-pressed=true]{background:#fde047;color:#3b0764}.ny-pan .xm-card{margin:10px 0}'
  +'.ny-pan{position:fixed;inset:0;z-index:100011;background:rgba(8,5,28,.78);display:flex;align-items:flex-end;justify-content:center;color:#fff;font-family:inherit}.ny-pan>div{width:min(620px,100%);max-height:86vh;overflow:auto;box-sizing:border-box;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:linear-gradient(#3b1578,#160b3c);border-top:2px solid #fde047}.ny-pan h3{margin:0}.ny-pan p{margin:6px 0 10px;color:#ddd6fe;font-weight:600}'
  +'.ny-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.14)}.ny-row img,.ny-row i{width:52px;height:52px;border-radius:14px;background:rgba(253,224,71,.18);font-style:normal;text-align:center;line-height:52px}.ny-row>div{flex:1;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis}.ny-row small{display:block;font-weight:600;opacity:.85}'
  +'.ny-pan button,.ny-watch button{min-height:44px;border:0;border-radius:99px;padding:6px 14px;font:inherit;font-weight:800;color:#3b0764;background:#fde047;cursor:pointer}.ny-pan button.g{background:rgba(255,255,255,.16);color:#fff}.ny-pan button:disabled{opacity:.4}.ny-gifts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.ny-gifts button{border-radius:18px;padding:12px;min-height:84px}.ny-gifts span{display:block;font-size:1.9rem}'
@@ -546,94 +540,112 @@ css.textContent='.xm-ov.ny{background:radial-gradient(ellipse at top,#4c1d95,#0f
  +'.ny-goal{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;padding:7px 0;font-weight:700}.ny-goal u{grid-column:2;height:7px;border-radius:9px;background:rgba(255,255,255,.16);overflow:hidden;text-decoration:none}.ny-goal u i{display:block;height:100%;background:#fde047;border-radius:9px}.ny-goal.ok{opacity:.75}.ny-goal.ok u i{background:#4ade80}'
  +'.ny-gold{background:linear-gradient(100deg,#fde047,#f59e0b);color:#3b0764;border-radius:16px;padding:12px 16px;margin:12px 0;font-weight:700}'
  +'.ny-pop{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:100011;width:min(480px,calc(100vw - 24px));box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:16px;border-radius:22px;color:#3b0764;background:linear-gradient(120deg,#fef08a,#fbbf24);box-shadow:0 18px 50px -10px rgba(0,0,0,.6);font-family:inherit}.ny-pop-c{font-size:2.4rem}.ny-pop>div:nth-child(2){flex:1;min-width:190px}.ny-pop b{font-size:1.15rem}.ny-pop p{margin:2px 0 0;font-weight:600;color:inherit}.ny-pop-b{display:flex;gap:8px;width:100%;justify-content:flex-end}.ny-pop .xm-btn{margin:0;background:#5b21b6;color:#fff}.ny-pop .xm-btn.ghost{background:rgba(59,7,100,.14);color:#3b0764}'
- +'.ny-test{position:sticky;top:0;z-index:5;background:#fde047;color:#3b0764;border-radius:0 0 18px 18px;padding:10px 14px;font-weight:800}.ny-test div{display:flex;gap:6px;margin-top:6px;overflow-x:auto;padding-bottom:4px}.ny-test button{flex:none;white-space:nowrap;min-height:40px;border:2px solid #5b21b6;border-radius:99px;padding:4px 12px;font:inherit;font-weight:800;background:transparent;color:#3b0764;cursor:pointer}.ny-test button[aria-pressed=true]{background:#5b21b6;color:#fff}'
  +'body.ny-edit .mh-custom{z-index:100012}';
 D.head.appendChild(css);
+var ENDING=false;
 function close(){
   if(SIM)return endTest();
-  shutPanel();leave();var o=$('nyOv');if(o)o.remove();PLAYING=false;SHOWN='';LOOK='';LOB_KEY='';SE.paint();
+  shutPanel();shutHub();leave();var o=$('nyOv');if(o)o.remove();PLAYING=false;SHOWN='';LOOK='';GOT='';SE.paint();
 }
+/* the dark screen behind the 3D: loading, saving, and the plain menu when there is no 3D */
+function shell(h){var o=$('nyOv');if(!o)return;o.innerHTML='<div class="xm-in"><div class="xm-top"><button type="button" id="nyX">← '+E(T('Back'))+'</button></div>'+(h||'')+'<div id="nyPlay"></div></div>';$('nyX').onclick=close;}
 function open(){
   var o=$('nyOv');
   if(!o){o=D.createElement('div');o.id='nyOv';o.className='xm-ov ny';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',title());D.body.appendChild(o);o.addEventListener('pointerdown',function(){IDLE=Date.now();});}
-  o.innerHTML='<div class="xm-in"><p class="xm-sub">'+E(T('Loading…'))+'</p></div>';
-  Promise.all([load(true),K.loadRewards(true)]).then(function(){if($('nyOv')){gifts(rewards());draw();}});
+  if(HUB||PLAYING)return;
+  shell('<p class="xm-sub">'+E(T('Loading…'))+'</p>');
+  Promise.all([load(true),K.loadRewards(true)]).then(function(){if($('nyOv')&&!HUB&&!PLAYING){gifts(rewards());draw();}});
 }
 W.mxNyOpen=open;
 var SHOWN='';
-function draw(){
-  var o=$('nyOv');if(!o)return;
-  LOB_KEY='';
-  if(HUB&&state()!=='live')shutHub();
-  var st=SHOWN=state(),u=me(),h=(SIM?testBar():'')+'<div class="xm-in"><div class="xm-top"><button type="button" id="nyX">← '+E(T('Back'))+'</button></div><div class="xm-big" aria-hidden="true">🎆</div><h1 class="xm-h">'+E(title())+'</h1>';
-  if(st==='none')h+='<p class="xm-sub">'+E(T('No New Year event is planned yet.'))+'</p>';
-  if(st==='soon')h+='<div class="xm-big" id="nyOvCd"></div><p class="xm-sub">'+E(T('It opens by itself at midnight and stays open all day on January 1, in your own time zone. Meet everybody in the lobby, bring your avatar and dance and play seven 3D math games, alone or together. The more you play and the higher your score, the more you win.'))+'</p>';
-  if(st!=='none'&&!u)h+='<div class="xm-card">'+E(T('Sign in to take part and win the rewards.'))+'</div>';
-  h+='<div id="nyOwn"></div><div id="nyLobby"></div><div id="nyPlay"></div><div id="nyRew"></div><div id="nyBoard"></div>'+(own()?owner(st):'')+'</div>';
-  o.innerHTML=h;$('nyX').onclick=close;
-  if(SIM)wireTest();
-  if(own())wire(st);
-  paintOwner();
-  if(u&&(st==='live'||st==='ended'))drawPlay(st);
-  if(u&&st==='soon'){drawAvatar($('nyPlay'),false);drawRewards();}
-  if(st==='live'||st==='ended')drawBoard();
+/* show the lobby as things are now */
+function draw(note){
+  if(!$('nyOv')||PLAYING)return;
+  var st=SHOWN=state();
+  shutHub();shell('');openHub(note);if(!HUB)flat(st);
+  if(me()&&EV&&(st==='live'||st==='ended')){loadMine();loadBoard();}
+  if(st==='live'&&READY&&!WHERE){beat('lobby');lobbyLoad();}
+  if(st==='live'&&!note&&ownerOn())paintOwner();
+}
+/* no 3D on this device: the same questions as a quiz, and the same panels */
+function flat(st){
+  var M=W.mxNyGame?W.mxNyGame.MODES:{};READY=true;
+  shell('<div class="xm-big" aria-hidden="true">🎆</div><h1 class="xm-h">'+E(title())+'</h1><p class="xm-sub">'+E(T('This device cannot show the 3D lobby. You can still play: the same questions as a quiz, with the same rewards.'))+'</p>'
+    +(st==='soon'?'<div class="xm-big" id="nyOvCd"></div>':st==='none'?'<p class="xm-sub">'+E(T('No New Year event is planned yet.'))+'</p>':st==='ended'?'<p class="xm-sub">'+E(T('The event is over.'))+'</p>':''));
+  $('nyPlay').innerHTML=(st==='live'&&me()?'<div class="ny-modes">'+SOLO.map(function(g){var m=M[g]||{e:'🎆',n:g};return '<button type="button" data-nym="'+g+'"><span>'+m.e+'</span>'+E(T(m.n))+'</button>';}).join('')+'</div>':'')
+    +[['rew','🎁','Rewards'],['top','🏆','Leaderboard'],['info','ℹ️','How it works']].concat(own()?[['boss','👑','Owner'],['test','🧪','Test zone']]:[]).map(function(b){return '<button type="button" class="xm-btn ghost" data-nyp="'+b[0]+'">'+b[1]+' '+E(T(b[2]))+'</button>';}).join('');
+  D.querySelectorAll('#nyPlay [data-nym]').forEach(function(x){x.onclick=function(){if(state()!=='live')return draw();if(count(x.dataset.nym)>=CAP){K.toast(T('This game is full. Try another one, or the lobby game!'));return;}go(x.dataset.nym);};});
+  D.querySelectorAll('#nyPlay [data-nyp]').forEach(function(x){x.onclick=function(){PANS[x.dataset.nyp]();};});
   clock();
 }
-function drawRewards(){
-  var b=$('nyRew');if(!b||!EV)return;
-  var r=rewards()[EV.id],t=TIERS[r?Number(r.tier)||0:0],c=function(e,x){return '<div class="'+(r?'':'off')+'"><span>'+e+'</span>'+E(x)+'</div>';},n=done(MINE).length;
-  b.innerHTML='<div class="xm-card"><h3 style="margin:0 0 8px">🎁 '+E(T(r?'Your rewards':'Rewards to win'))+'</h3><div class="xm-rw">'+c(t[0],T(t[1])+' '+T('badge')+' '+EV.year)+c('⭐',r?'+'+won()+' '+T('points'):T('Points'))+c('🎨',T('New Year theme'))+(rewards()[EV.id+'-owner']?c('👑',T('Played with the owner')):'')+(hasTrail()?c('✨',T('Golden trail')):'')+'</div>'
-    +'<h3 style="margin:16px 0 4px">🎯 '+E(T('Goals'))+' · '+n+' / '+GOALS.length+'</h3><p class="xm-sub" style="margin:0 0 4px">'+E(T('Every goal gives points. 2 goals make your badge bronze, 4 silver, 7 gold and 10 diamond.'))+'</p>'
-    +GOALS.map(function(g){var v=Math.min(g[4],value(MINE,g[3])),ok=v>=g[4];return '<div class="ny-goal'+(ok?' ok':'')+'"><span>'+(ok?'✅':g[1])+'</span><span>'+E(T(g[2]))+'</span><b>+'+g[5]+'</b><u><i style="width:'+Math.round(100*v/g[4])+'%"></i></u></div>';}).join('')+'</div>';
+/* my own scores: read once per visit */
+var GOT='';
+function loadMine(){
+  var sim=SIM,key=EV.id+'|'+me()+(SIM?'|'+SIM.role:'');if(GOT===key)return;GOT=key;
+  strict(playsPath(me())).then(function(mine){
+    if(SIM!==sim||GOT!==key)return;MINE=mine;repaint();
+    var have=rewards();gifts(have);
+    /* finish a reward that did not save */
+    if(mine){var id=EV.id,miss=!have[id]||done(mine).some(function(g){return !have[id+'-'+g[0]];})||IDS.some(function(k){var m=(mine.modes||{})[k];return m&&Number(m.r)>0&&!have[id+'-'+k];});if(miss)grant(mine).then(function(g){if(g&&g.length)repaint();});}
+  },function(){if(GOT===key)GOT='';});
 }
-/* everybody's scores: read when the page opens and after your own score changes, at most every 3 minutes otherwise */
+/* everybody's scores: read when the lobby opens, at most every 3 minutes */
 var BOARD=null,BOARD_AT=0,BOARD_ID='';
-function drawBoard(){
-  if(!EV)return;
-  var id=EV.id,sim=SIM;
-  function show(o){
-    var b=$('nyBoard');if(!b)return;
-    var a=Object.keys(o||{}).map(function(k){var v=o[k]||{};return {u:k,s:Number(k===me()&&MINE?MINE.score:v.score)||0};});
-    if(MINE&&me()&&!a.some(function(x){return x.u===me();}))a.push({u:me(),s:Number(MINE.score)||0});
-    a.sort(function(x,y){return y.s-x.s;});
-    b.innerHTML='<div class="xm-card"><h3 style="margin:0">🏆 '+E(T('Leaderboard'))+'</h3><p class="xm-sub" style="margin:4px 0 0">'+a.length+' '+E(T('players'))+'</p><ol class="xm-lb">'
-      +a.slice(0,10).map(function(x,i){return '<li class="'+(x.u===me()?'me':'')+'"><span>'+(i<3?['🥇','🥈','🥉'][i]:(i+1)+'.')+' @'+E(x.u)+'</span><b>'+x.s+'</b></li>';}).join('')+'</ol></div>';
-  }
-  if(SIM){var o={};FAKE.slice(0,9).forEach(function(u,i){o[u]={score:470-i*47};});return show(o);}
-  if(BOARD&&BOARD_ID===id&&Date.now()-BOARD_AT<180000)return show(BOARD);
-  K.getStrict(playsPath()).then(function(v){if(SIM!==sim)return;BOARD=v||{};BOARD_AT=Date.now();BOARD_ID=id;show(BOARD);},function(){});
+function tops(){
+  var o=SIM?{}:EV&&BOARD_ID===EV.id&&BOARD||{},st=state();if(!EV||st!=='live'&&st!=='ended')return [];
+  if(SIM)FAKE.slice(0,9).forEach(function(u,i){o[u]={score:470-i*47};});
+  var a=Object.keys(o).map(function(k){return {u:k,s:Number(k===me()&&MINE?MINE.score:(o[k]||{}).score)||0};});
+  if(MINE&&me()&&!a.some(function(x){return x.u===me();}))a.push({u:me(),s:Number(MINE.score)||0});
+  return a.sort(function(x,y){return y.s-x.s;});
 }
-/* step 1: your avatar. The editor is the one from My User / My account */
+function loadBoard(){
+  if(SIM||!EV||(BOARD_ID===EV.id&&Date.now()-BOARD_AT<180000))return;
+  var id=EV.id;BOARD_AT=Date.now();if(BOARD_ID!==id)BOARD=null;BOARD_ID=id;
+  K.getStrict(playsPath()).then(function(v){if(BOARD_ID!==id)return;BOARD=v||{};repaint();},function(){if(BOARD_ID===id)BOARD_AT=0;});
+}
+/* the avatar. The editor is the one from My User / My account */
 function look(){try{return W.mxAvatarCfg?W.mxAvatarCfg():{};}catch(e){return {};}}
-function pic(){try{return W.mxAvatar3D?W.mxAvatar3D.snapshot(look(),320):'';}catch(e){return '';}}
+function dress(){var k=JSON.stringify(look());if(HUB&&k!==LOOK){LOOK=k;HUB.look(look());}}
 function edit(){
   if(!W.mxOpenCustomize)return;
   D.body.classList.add('ny-edit');W.mxOpenCustomize();
   var b=$('mhBack'),was=b&&b.onclick;if(!b){D.body.classList.remove('ny-edit');return;}
   b.textContent='✓ '+T('Done');
-  b.onclick=function(){if(was)was.call(b);D.body.classList.remove('ny-edit');LOOK='';paintLook();drawLobby();};
+  b.onclick=function(){if(was)was.call(b);D.body.classList.remove('ny-edit');dress();};
 }
-function paintLook(){var i=$('nyPic');if(!i)return;var k=JSON.stringify(look());if(k===LOOK)return;LOOK=k;var p=pic();if(p)i.src=p;}
-function drawAvatar(b,join){
-  if(!b||!W.mxAvatar3D||!W.mxOpenCustomize)return false;
-  b.innerHTML='<div class="xm-card"><div class="ny-av"><img id="nyPic" alt="'+E(T('Your avatar'))+'"><div><h3 style="margin:0">'+E(T(join?'First, your avatar':'Your avatar'))+'</h3><p class="xm-sub" style="margin:6px 0 4px">'+E(T('This is you in the game. Change anything you like.'))+'</p>'
-    +(join?'<button type="button" class="xm-btn" id="nyJoin">✓ '+E(T('Go to the lobby'))+'</button>':'')+'<button type="button" class="xm-btn ghost" id="nyEdit">🎨 '+E(T('Edit avatar'))+'</button></div></div></div>';
-  LOOK='';paintLook();$('nyEdit').onclick=edit;return true;
-}
-function modesHtml(m){
-  var M=W.mxNyGame?W.mxNyGame.MODES:{};
-  function grid(L,c){return '<div class="ny-modes '+c+'">'+L.map(function(id){var o=M[id]||{e:'🎆',n:id,d:''},d=m&&m[id];
-    return '<button type="button" data-nym="'+id+'"><span>'+o.e+'</span>'+E(T(o.n))+'<small>'+E(T(o.d))+'</small><em>'+(d?'🏅 '+E(T('Best'))+' '+(Number(d.s)||0):'▶ '+E(T('Play')))+'</em><em data-nyc="'+id+'">👥 0 / '+CAP+'</em></button>';}).join('')+'</div>';}
-  return (W.mxNyGame&&W.THREE?'<h3 style="margin:14px 0 0">🤝 '+E(T('Play together'))+'</h3>'+grid(MULTI,'two')+'<h3 style="margin:18px 0 0">🎮 '+E(T('Play alone'))+'</h3>':'')+grid(SOLO,'')
-    +'<p class="ny-gold" id="nyFull" style="display:none">'+E(T('All the games are full. Play the lobby game until somebody leaves!'))+'</p>'
-    +(W.mxNyGame?'<button type="button" class="ny-party" id="nyParty"><span>🪩</span><div>'+E(T('Sparkle Party'))+' · '+E(T('lobby game'))+'<small>'+E(T('One dance floor for everybody: grab the numbers that fit your rule, and dance the same move as somebody else for a bonus. Never full.'))+'</small><small><b id="nyPartyN"></b>'+(MINE&&MINE.lobby?' · 🏅 '+E(T('Best'))+' '+(Number(MINE.lobby.b)||0):'')+'</small></div></button>':'');
-}
+/* ---------- the panels of the stands ---------- */
+var PANS={
+  rew:function(){
+    if(!EV)return page('rew',head('🎁 '+E(T('Rewards')))+'<p>'+E(T('No New Year event is planned yet.'))+'</p>');
+    var r=rewards()[EV.id],t=TIERS[r?Number(r.tier)||0:0],c=function(e,x){return '<div class="'+(r?'':'off')+'"><span>'+e+'</span>'+E(x)+'</div>';},n=done(MINE).length;
+    page('rew',head('🎁 '+E(T(r?'Your rewards':'Rewards to win')))+'<div class="xm-rw" style="margin-top:10px">'+c(t[0],T(t[1])+' '+T('badge')+' '+EV.year)+c('⭐',r?'+'+won()+' '+T('points'):T('Points'))+c('🎨',T('New Year theme'))+(rewards()[EV.id+'-owner']?c('👑',T('Played with the owner')):'')+(hasTrail()?c('✨',T('Golden trail')):'')+'</div>'
+      +(MINE?'<p>⭐ '+E(T('Score'))+': '+(Number(MINE.score)||0)+' · 🎮 '+(Number(MINE.plays)||0)+' '+E(T('games played'))+'</p>':'')
+      +'<h3 style="margin:16px 0 4px">🎯 '+E(T('Goals'))+' · '+n+' / '+GOALS.length+'</h3><p>'+E(T('Every goal gives points. 2 goals make your badge bronze, 4 silver, 7 gold and 10 diamond.'))+'</p>'
+      +GOALS.map(function(g){var v=Math.min(g[4],value(MINE,g[3])),ok=v>=g[4];return '<div class="ny-goal'+(ok?' ok':'')+'"><span>'+(ok?'✅':g[1])+'</span><span>'+E(T(g[2]))+'</span><b>+'+g[5]+'</b><u><i style="width:'+Math.round(100*v/g[4])+'%"></i></u></div>';}).join(''));
+  },
+  top:function(){
+    var a=tops(),i=0;while(i<a.length&&a[i].u!==me())i++;
+    page('top',head('🏆 '+E(T('Leaderboard')))+'<p>'+a.length+' '+E(T('players'))+'</p><ol class="xm-lb">'+a.slice(0,10).map(function(x,k){return '<li class="'+(x.u===me()?'me':'')+'"><span>'+(k<3?['🥇','🥈','🥉'][k]:(k+1)+'.')+' @'+E(x.u)+'</span><b>'+x.s+'</b></li>';}).join('')
+      +(i>9&&i<a.length?'<li class="me"><span>'+(i+1)+'. @'+E(a[i].u)+'</span><b>'+a[i].s+'</b></li>':'')+'</ol><p>'+E(T('Play as often as you like. Your best score in each game counts.'))+'</p>');
+    if(EV&&(state()==='live'||state()==='ended'))loadBoard();
+  },
+  info:function(){
+    var M=W.mxNyGame?W.mxNyGame.MODES:{},w=weak(),row=function(g){var m=M[g==='party'?'lobby':g],b=g==='party'?MINE&&MINE.lobby&&MINE.lobby.b:MINE&&MINE.modes&&MINE.modes[g]&&MINE.modes[g].s;return m?'<span>'+m.e+'</span><div>'+E(T(m.n))+(b?' · 🏅 '+E(T('Best'))+' '+Number(b):'')+'<small>'+E(T(m.d))+'</small></div>':'';};
+    page('info',head('🎆 '+E(title()))+'<p>'+E(T('It opens by itself at midnight and stays open all day on January 1, in your own time zone. Meet everybody in the lobby, bring your avatar and dance and play seven 3D math games, alone or together. The more you play and the higher your score, the more you win.'))+'</p>'
+      +(me()?'':'<div class="ny-gold">'+E(T('Sign in to take part and win the rewards.'))+'</div>')+'<div id="nyOwn"></div>'
+      +'<h3>🤝 '+E(T('Play together'))+'</h3><div class="ny-list">'+['party'].concat(MULTI).map(row).join('')+'</div><h3>🎮 '+E(T('Play alone'))+'</h3><div class="ny-list">'+SOLO.map(row).join('')+'</div>'
+      +'<p>🧠 '+E(T('Questions get harder when you are right and easier when you miss, and bring back what you got wrong.'))+'</p>'+(w?'<p>💡 '+E(T('Practise next'))+': <b>'+E(T(SKILL[w]))+'</b></p>':''));
+    paintOwner();
+  },
+  boss:function(){if(own())owner();},
+  test:function(){if(SIM||own())testPanel();}
+};
 /* start one game: in 3D, or the same questions as a normal quiz when 3D is not available */
 function start(mode,done){
   if(PLAYING)return;PLAYING=true;AD=null;
   var sim=SIM,together=mode==='party'||MULTI.indexOf(mode)>-1;
   if(!together||!W.mxNyGame||!W.THREE){beat(mode);return begin(mode,done,null);}
-  if(!SIM)K.toast('🤝 '+T('Looking for players…'));
+  shell('<div class="xm-big" aria-hidden="true">🤝</div><p class="xm-sub" style="text-align:center">'+E(T('Looking for players…'))+'</p>');
   findRoom(mode).then(function(n){if(SIM!==sim||!$('nyOv')){n.close();return;}begin(mode,done,n);});
 }
 function begin(mode,done,n){
@@ -641,125 +653,101 @@ function begin(mode,done,n){
   function over(){PLAYING=false;GAME=null;ROOMS=null;if(n)n.close();if(live)put(livePath(me()),null);}
   function feed(x){live=!SIM&&(live||ON.on||ON.w);if(live&&EV){x.g=mode;x.at={'.sv':'timestamp'};send(livePath(me()),x);}}
   var end=function(r){over();r.multi=!!n&&mode!=='party';done(r,gold||(ownerOn()&&!own()));};
-  GAME=W.mxNyGame?W.mxNyGame.play(mode==='party'?'lobby':mode,{cfg:look(),year:yearNow(),count:PER,make:make,said:said,sent:n?null:feed,net:n,gold:golden(),level:Math.floor(adapt().lv)-1,T:T,done:end,quit:function(){over();beat('lobby');var h=IN_HUB;draw();if(h)openHub();}}):null;
+  GAME=W.mxNyGame?W.mxNyGame.play(mode==='party'?'lobby':mode,{cfg:look(),year:yearNow(),count:PER,make:make,said:said,sent:n?null:feed,net:n,gold:golden(),level:Math.floor(adapt().lv)-1,T:T,done:end,quit:function(){over();if(ENDING)return;beat('lobby');draw();}}):null;
   if(GAME)return;
   if(n){n.close();ROOMS=null;}
-  if(mode==='party'){PLAYING=false;beat('lobby');return;}
+  if(mode==='party'){PLAYING=false;beat('lobby');draw();return;}
+  shell('');
   K.quiz($('nyPlay'),{length:PER,make:make,said:said},function(){return $('nyPlay')&&PLAYING;},function(right,score,total){end({score:score,right:right,total:total});});
 }
 W.mxNyGameNow=function(){return GAME;};
-function drawPlay(st){
-  var u=me(),path=playsPath(u),sim=SIM,card=function(h){var b=$('nyPlay');if(b)b.innerHTML='<div class="xm-card">'+h+'</div>';};
-  function failed(again){card(E(T('Could not save. Check your connection.'))+' <button type="button" class="xm-btn ghost" id="nyRe" aria-label="'+E(T('Try again'))+'">🔁</button>');var b=$('nyRe');if(b)b.onclick=again;}
-  function menu(){
-    var b=$('nyPlay');if(!b)return;var m=MINE&&MINE.modes||{};
-    if(st!=='live'){card(MINE?'<h3 style="margin:0">✅ '+E(T('You played!'))+'</h3><p class="xm-sub" style="margin:6px 0 0">'+E(T('Score'))+': <b>'+(Number(MINE.score)||0)+'</b> · '+(Number(MINE.plays)||0)+' '+E(T('games played'))+'</p>':E(T('The event is over.')));return;}
-    if(!READY&&drawAvatar(b,true)){$('nyJoin').onclick=function(){READY=true;IDLE=Date.now();beat('lobby');lobbyLoad();menu();openHub();};return;}
-    if(!WHERE){beat('lobby');lobbyLoad();}
-    var w=weak();
-    card('<h3 style="margin:0">'+E(T('Pick a game'))+'</h3><p class="xm-sub" style="margin:6px 0 0">'+E(T('Play as often as you like. Your best score in each game counts.'))+(MINE?' ⭐ '+(Number(MINE.score)||0)+' · 🎮 '+(Number(MINE.plays)||0):'')+'</p>'+modesHtml(m)
-      +'<p class="xm-sub" style="margin:14px 0 0">🧠 '+E(T('Questions get harder when you are right and easier when you miss, and bring back what you got wrong.'))+'</p>'+(w?'<p class="xm-sub" style="margin:10px 0 0">💡 '+E(T('Practise next'))+': <b>'+E(T(SKILL[w]))+'</b></p>':'')+'<button type="button" class="xm-btn ghost" id="nyEdit">🎨 '+E(T('Edit avatar'))+'</button>');
-    if($('nyEdit'))$('nyEdit').onclick=edit;
-    drawLobby();
-    b.querySelectorAll('[data-nym]').forEach(function(x){x.onclick=function(){
-      if(state()!=='live')return draw();
-      if(count(x.dataset.nym)>=CAP){K.toast(T('This game is full. Try another one, or the lobby game!'));return;}
-      go(x.dataset.nym);};});
-    if($('nyParty'))$('nyParty').onclick=function(){if(state()!=='live')return draw();go('party');};
-  }
-  GO=go;
-  function go(mode){start(mode,function(res,gold){if(SIM!==sim)return;save(mode,res,gold);});}
-  function save(mode,res,gold){
-    card('<p class="xm-sub">'+E(T('Saving…'))+'</p>');PLAYING=true;beat('lobby');
-    /* read again first: another device may have finished a game too */
-    strict(path).then(function(cur){
-      var r=Object.assign({plays:0},cur||{}),b;r.modes=Object.assign({},r.modes);
-      if(mode==='party'){b=r.lobby||{b:0,n:0};r.lobby={b:Math.max(Number(b.b)||0,res.score),n:(Number(b.n)||0)+1};}
-      else if(!r.modes[mode]||res.score>Number(r.modes[mode].s))r.modes[mode]={s:res.score,r:Math.max(res.right,Number(r.modes[mode]&&r.modes[mode].r)||0),t:res.total};
-      if(res.multi)r.multi={n:(Number(r.multi&&r.multi.n)||0)+1,w:(Number(r.multi&&r.multi.w)||0)+(res.win?1:0)};
-      r.plays=(Number(r.plays)||0)+1;r.right=r.total=0;r.score=Math.min(100,Number(r.lobby&&r.lobby.b)||0);
-      Object.keys(r.modes).forEach(function(k){var v=r.modes[k];r.score+=Number(v.s)||0;r.right+=Number(v.r)||0;r.total+=Number(v.t)||0;});
-      r.at=Date.now();
-      return put(path,r).then(function(ok){if(!ok)throw new Error('save');MINE=r;return grant(r,gold);});
-    }).then(function(got){
-      if(SIM!==sim)return;
-      PLAYING=false;SE.burst();var hub=IN_HUB;draw();
-      var names=(got||[]).map(function(k){var g=GOALS.filter(function(x){return x[0]===k;})[0];return g?T(g[2])+' +'+g[5]:k==='owner'?'👑 '+T('Owner bonus')+' +50':'';}).filter(Boolean);
-      if(hub)openHub('⭐ '+res.score+(names.length?' · 🎯 '+names.join(' · '):''));
-      if(!got)K.toast(T('Your score is saved. A reward could not be saved yet, it comes when you open the event again.'));
-      else if(!HUB)K.toast('⭐ '+res.score+(names.length?' · 🎯 '+names.join(' · '):''),'ok');
-    },function(){PLAYING=false;IN_HUB=false;if($('nyOv')&&SIM===sim)failed(function(){save(mode,res,gold);});});
-  }
-  strict(path).then(function(mine){
+function card(h){var b=$('nyPlay');if(b)b.innerHTML='<div class="xm-card">'+h+'</div>';}
+function go(mode){var sim=SIM;start(mode,function(res,gold){if(SIM!==sim)return;save(mode,res,gold);});}
+function save(mode,res,gold){
+  var sim=SIM,path=playsPath(me());
+  shell('');card('<p class="xm-sub">'+E(T('Saving…'))+'</p>');PLAYING=true;beat('lobby');
+  /* read again first: another device may have finished a game too */
+  strict(path).then(function(cur){
+    var r=Object.assign({plays:0},cur||{}),b;r.modes=Object.assign({},r.modes);
+    if(mode==='party'){b=r.lobby||{b:0,n:0};r.lobby={b:Math.max(Number(b.b)||0,res.score),n:(Number(b.n)||0)+1};}
+    else if(!r.modes[mode]||res.score>Number(r.modes[mode].s))r.modes[mode]={s:res.score,r:Math.max(res.right,Number(r.modes[mode]&&r.modes[mode].r)||0),t:res.total};
+    if(res.multi)r.multi={n:(Number(r.multi&&r.multi.n)||0)+1,w:(Number(r.multi&&r.multi.w)||0)+(res.win?1:0)};
+    r.plays=(Number(r.plays)||0)+1;r.right=r.total=0;r.score=Math.min(100,Number(r.lobby&&r.lobby.b)||0);
+    Object.keys(r.modes).forEach(function(k){var v=r.modes[k];r.score+=Number(v.s)||0;r.right+=Number(v.r)||0;r.total+=Number(v.t)||0;});
+    r.at=Date.now();
+    return put(path,r).then(function(ok){if(!ok)throw new Error('save');MINE=r;return grant(r,gold);});
+  }).then(function(got){
     if(SIM!==sim)return;
-    MINE=mine;if(!$('nyPlay'))return;
-    menu();drawRewards();if(!mine)gifts(rewards());
-    /* finish a reward that did not save */
-    if(mine){var r=rewards(),id=EV.id,miss=!r[id]||done(mine).some(function(g){return !r[id+'-'+g[0]];})||IDS.some(function(k){var m=(mine.modes||{})[k];return m&&Number(m.r)>0&&!r[id+'-'+k];});gifts(r);if(miss)grant(mine).then(function(g){if(g&&g.length)drawRewards();});}
-  },function(){failed(function(){drawPlay(st);});});
+    var names=(got||[]).map(function(k){var g=GOALS.filter(function(x){return x[0]===k;})[0];return g?T(g[2])+' +'+g[5]:k==='owner'?'👑 '+T('Owner bonus')+' +50':'';}).filter(Boolean),say='⭐ '+res.score+(names.length?' · 🎯 '+names.join(' · '):'');
+    PLAYING=false;SE.burst();draw(say);
+    if(!got)K.toast(T('Your score is saved. A reward could not be saved yet, it comes when you open the event again.'));
+    else if(!HUB)K.toast(say,'ok');
+  },function(){
+    PLAYING=false;if(!$('nyOv')||SIM!==sim)return;
+    card(E(T('Could not save. Check your connection.'))+'<div><button type="button" class="xm-btn" id="nyRe">🔁 '+E(T('Try again'))+'</button><button type="button" class="xm-btn ghost" id="nyBk">'+E(T('Go to the lobby'))+'</button></div>');
+    $('nyRe').onclick=function(){save(mode,res,gold);};$('nyBk').onclick=function(){draw();};
+  });
 }
 
 /* ---------- owner: add it once ---------- */
-function owner(st){
-  return '<div class="xm-card"><h3 style="margin:0">👑 '+E(T('Owner'))+'</h3><label for="nyTitle">'+E(T('Name'))+'</label><input id="nyTitle" maxlength="60" value="'+E(title())+'">'
+function owner(){
+  var st=state();
+  page('boss',head('👑 '+E(T('Owner')))+(st==='live'?'<p>'+E(T('See who is here, watch a player’s game live and send gifts.'))+'</p><button type="button" id="nyPan">👀 '+E(T('Players'))+'</button>':'')
+    +'<div class="xm-card"><label for="nyTitle">'+E(T('Name'))+'</label><input id="nyTitle" maxlength="60" value="'+E(title())+'">'
     +'<div><button type="button" class="xm-btn" id="nySave">'+(st==='none'?'➕ '+E(T('Add the event')):'💾 '+E(T('Save changes')))+'</button>'+(st==='none'?'':'<button type="button" class="xm-btn ghost" id="nyOff">🗑 '+E(T('Remove the event'))+'</button>')+'</div>'
-    +'<p class="xm-sub" style="margin:8px 0 0">'+E(T('It starts by itself at midnight on January 1 and ends when that day ends, in each member’s own time zone. You do not need to be online.'))+'</p>'
-    +'<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="nyShare" style="width:22px;height:22px"'+(shareOn()?' checked':'')+'> '+E(T('During the event, tell members when I am on (they get the owner bonus)'))+'</label><div id="nyErr" style="color:#fecaca"></div></div>'
-    +(st==='live'?'<div class="xm-card"><h3 style="margin:0">👀 '+E(T('Watch and gift'))+'</h3><p class="xm-sub" style="margin:6px 0 0">'+E(T('See who is here, watch a player’s game live and send gifts.'))+'</p><button type="button" class="xm-btn" id="nyPan">👑 '+E(T('Players'))+'</button></div>':'')
-    +(SIM?'':'<div class="xm-card" id="nyTry"><h3 style="margin:0">🧪 '+E(T('Test zone'))+'</h3><p class="xm-sub" style="margin:6px 0 0">'+E(T('Only owners see this. Try the whole event now with pretend players: the lobby, the games, the rewards and the owner bonus. Nothing is saved and nobody is told.'))+'</p><button type="button" class="xm-btn" data-nyz="member">👤 '+E(T('Test as member'))+'</button><button type="button" class="xm-btn ghost" data-nyz="owner">👑 '+E(T('Test as owner'))+'</button></div>');
-}
-function wire(st){
+    +'<p style="margin:8px 0 0">'+E(T('It starts by itself at midnight on January 1 and ends when that day ends, in each member’s own time zone. You do not need to be online.'))+'</p>'
+    +'<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="nyShare" style="width:22px;height:22px"'+(shareOn()?' checked':'')+'> '+E(T('During the event, tell members when I am on (they get the owner bonus)'))+'</label><div id="nyErr" style="color:#fecaca"></div></div>');
   function save(off){
     /* read first, so scores are never lost and an offline page cannot overwrite */
     strict(PATH).then(function(cur){
       var y=yearNow(),same=cur&&Number(cur.year)===y;
       var ev={id:SIM?EV.id:'newyear-'+y,year:y,title:$('nyTitle').value.trim()||T('New Year Math Event'),seed:(same&&cur.seed)||Math.floor(Math.random()*2147483646)+1,off:!!off,by:me(),at:Date.now()};
-      return put(PATH,ev).then(function(ok){if(!ok)throw new Error('save');EV=ev;if(!SIM){EV_AT=Date.now();LOADED=true;}draw();SE.paint();K.toast('🎆 '+T(off?'Removed':'Saved'),'ok');});
+      return put(PATH,ev).then(function(ok){if(!ok)throw new Error('save');EV=ev;if(!SIM){EV_AT=Date.now();LOADED=true;}shutPanel();draw();SE.paint();K.toast('🎆 '+T(off?'Removed':'Saved'),'ok');});
     })['catch'](function(){var e=$('nyErr');if(e)e.textContent=T('Could not save. Check your connection.');});
   }
   $('nySave').onclick=function(){save(false);};
   if($('nyPan'))$('nyPan').onclick=panel;
   $('nyShare').onchange=function(){if(SIM)return;ls('mx_ny_owner_hide',this.checked?'0':'1');ON.wrote=0;};
-  D.querySelectorAll('#nyTry [data-nyz]').forEach(function(b){b.onclick=function(){startTest(b.dataset.nyz);};});
   var o=$('nyOff');if(o)o.onclick=function(){if(W.confirm(T('Remove the New Year event?')))save(true);};
 }
 
 /* =====================================================================
    the test zone (MAT-71): everything above runs on a pretend database in memory
    ===================================================================== */
-var KEEP=null,BAR_X=0;
+var KEEP=null;
 function startTest(role){
   if(!K.isOwner()||SIM||PLAYING)return;
-  leave();KEEP={mine:MINE,ready:READY,lob:LOB,looks:LOOKS,paid:PAID,ad:AD};
+  shutPanel();shutHub();leave();KEEP={mine:MINE,ready:READY,lob:LOB,looks:LOOKS,paid:PAID,ad:AD};
   SIM={role:role,time:'live',owner:false,full:false,db:{},was:EV};
   EV={id:'test',year:yearNow(),title:title(),seed:1,off:false};SIM.db[PATH]=copy(EV);
-  MINE=null;READY=false;LOB={};LOOKS={};PAID={};AD=null;simOwner();draw();$('nyOv').scrollTop=0;
+  MINE=null;READY=false;LOB={};LOOKS={};PAID={};AD=null;GOT='';simOwner();draw();
 }
 /* the owner has every reward from the start, in the test too */
 function simOwner(){Object.keys(SIM.db).forEach(function(p){if(p.indexOf(rewPath())===0)delete SIM.db[p];});if(SIM.role==='owner'){var a=allRewards(EV.id);Object.keys(a).forEach(function(k){SIM.db[rewPath(k)]=a[k];});}else MINE=null;}
 function endTest(){
-  if(GAME)GAME.stop();
-  shutHub();stopWatch();shutPanel();
+  ENDING=true;if(GAME)GAME.stop();
+  shutHub();stopWatch();shutPanel();ENDING=false;GOT='';
   EV=SIM.was;SIM=null;WHERE='';MINE=KEEP.mine;READY=KEEP.ready;LOB=KEEP.lob;LOOKS=KEEP.looks;PAID=KEEP.paid;AD=KEEP.ad;KEEP=null;PLAYING=false;
   var p=$('nyPop');if(p)p.remove();draw();SE.paint();
 }
-function testBar(){
-  var b=function(k,v,t,on){return '<button type="button" data-ny1="'+k+'" data-ny2="'+v+'" aria-pressed="'+!!on+'">'+t+'</button>';};
-  return '<div class="ny-test">🧪 '+E(T('Test zone'))+' · '+E(T('nothing is saved'))+'<div>'+b('role','member','👤 '+E(T('As member')),SIM.role==='member')+b('role','owner','👑 '+E(T('As owner')),SIM.role==='owner')
-    +b('time','soon','⏳ '+E(T('Before')),SIM.time==='soon')+b('time','live','🔴 '+E(T('Live')),SIM.time==='live')+b('time','ended','🏁 '+E(T('Over')),SIM.time==='ended')
-    +b('owner','','👑 '+E(T('Owner is on')),SIM.owner)+b('full','','👥 '+E(T('Games full')),SIM.full)+b('end','','✕ '+E(T('End test')),false)+'</div></div>';
-}
-function wireTest(){
-  var bar=D.querySelector('.ny-test div');bar.scrollLeft=BAR_X;bar.onscroll=function(){BAR_X=bar.scrollLeft;};
-  D.querySelectorAll('.ny-test [data-ny1]').forEach(function(x){x.onclick=function(){
-    var k=x.dataset.ny1;if(k==='end')return endTest();
-    if(PLAYING)return;
-    if(k==='role'||k==='time')SIM[k]=x.dataset.ny2;else SIM[k]=!SIM[k];
-    if(k==='time')WHERE='';
-    if(k==='role')simOwner();
-    draw();
-    if(k==='owner'&&SIM.owner&&SIM.role==='member'&&SIM.time==='live')tell();
-  };});
+function testPanel(){
+  if(!SIM){
+    page('test',head('🧪 '+E(T('Test zone')))+'<p>'+E(T('Only owners see this. Try the whole event now with pretend players: the lobby, the games, the rewards and the owner bonus. Nothing is saved and nobody is told.'))+'</p><button type="button" data-nyz="member">👤 '+E(T('Test as member'))+'</button> <button type="button" data-nyz="owner">👑 '+E(T('Test as owner'))+'</button>')
+      .querySelectorAll('[data-nyz]').forEach(function(b){b.onclick=function(){startTest(b.dataset.nyz);};});return;}
+  var b=function(k,v,t,on){return '<button type="button" data-ny1="'+k+'" data-ny2="'+v+'" aria-pressed="'+!!on+'">'+t+'</button>';},g=function(x){return '<div class="ny-tog">'+x+'</div>';};
+  page('test',head('🧪 '+E(T('Test zone')))+'<p>'+E(T('nothing is saved'))+'</p>'+g(b('role','member','👤 '+E(T('As member')),SIM.role==='member')+b('role','owner','👑 '+E(T('As owner')),SIM.role==='owner'))
+    +g(b('time','soon','⏳ '+E(T('Before')),SIM.time==='soon')+b('time','live','🔴 '+E(T('Live')),SIM.time==='live')+b('time','ended','🏁 '+E(T('Over')),SIM.time==='ended'))
+    +g(b('owner','','👑 '+E(T('Owner is on')),SIM.owner)+b('full','','👥 '+E(T('Games full')),SIM.full))+'<button type="button" data-ny1="end">✕ '+E(T('End test'))+'</button>')
+    .querySelectorAll('[data-ny1]').forEach(function(x){x.onclick=function(){
+      var k=x.dataset.ny1;if(k==='end')return endTest();
+      if(PLAYING)return;
+      if(k==='role'||k==='time')SIM[k]=x.dataset.ny2;else SIM[k]=!SIM[k];
+      if(k==='time')WHERE='';
+      if(k==='role')simOwner();
+      if(k==='role'||k==='time')draw();
+      testPanel();if(HUB)HUB.sync();
+      if(k==='owner'&&SIM.owner&&SIM.role==='member'&&SIM.time==='live'){tell();paintOwner();}
+    };});
 }
 
 /* ---------- the New Year theme on the Theme page (apps) ---------- */
@@ -775,14 +763,14 @@ function paintTheme(){
 /* ---------- keep it up to date: it opens and closes by the clock, no one has to press anything ---------- */
 function clock(){
   var c=$('nyOvCd');if(c&&EV)c.textContent=SE.left(new Date(Number(EV.year),0,1).getTime()-Date.now());
-  if($('nyOv')&&SHOWN&&!PLAYING&&!D.body.classList.contains('ny-edit')&&state()!==SHOWN)draw();
-  if($('nyPic')&&!D.body.classList.contains('ny-edit'))paintLook();   /* the saved avatar can arrive a moment later */
+  if($('nyOv')&&SHOWN&&!PLAYING&&!D.body.classList.contains('ny-edit')&&state()!==SHOWN){var now=state();draw();if(now==='live'){try{SE.burst();}catch(e){}}}
+  if(HUB&&!D.body.classList.contains('ny-edit'))dress();   /* the saved avatar can arrive a moment later */
   if(GIFTQ.length&&!PLAYING&&!WATCHING&&!$('nyPop'))giftPop(GIFTQ.shift());
   if(D.hidden||!$('nyOv'))return;
   if(!WHERE){if(READY&&!PLAYING&&me()&&state()==='live')beat('lobby');return;}   /* back after the page was put away */
   if(state()!=='live'){leave();return;}
   if(Date.now()-BEAT>60000)beat();
-  if(!PLAYING&&$('nyLobby')&&Date.now()-LOB_AT>(SIM?20000:lobbyEvery()))lobbyLoad();
+  if(!PLAYING&&(HUB||FLAT)&&Date.now()-LOB_AT>(SIM?20000:lobbyEvery()))lobbyLoad();
 }
 function boot(){
   var m=new Date().getMonth();
@@ -795,6 +783,6 @@ function boot(){
   setInterval(function(){clock();paintTheme();},1000);
   W.addEventListener('pagehide',function(){if(!SIM){if(NETNOW)NETNOW.close();leave();}});
 }
-try{if(typeof W.trAdd==='function')W.trAdd({'This player is not in a game now.':'Ce joueur n’est pas dans une partie en ce moment.','Midnight Race':'Course de minuit','Power the Ball':'Fais monter la boule','Snowball Fight':'Bataille de boules de neige','Answer to skate. First at the arch wins':'Réponds pour patiner. Le premier à l’arche gagne','One team: lift the ball before midnight':'Une seule équipe : montez la boule avant minuit','Answer to throw. Tap a player to aim':'Réponds pour lancer. Touche un joueur pour viser','Tap the right answer (or keys 1 to 4)':'Touche la bonne réponse (ou touches 1 à 4)','Waiting for players…':'En attente de joueurs…','Looking for players…':'Recherche de joueurs…','Together!':'Ensemble !','all together':'tous ensemble','The ball is up!':'La boule est en haut !','Dance move':'Pas de danse','Play together':'Jouer ensemble','Play alone':'Jouer seul','One dance floor for everybody: grab the numbers that fit your rule, and dance the same move as somebody else for a bonus. Never full.':'Une seule piste pour tout le monde : attrape les nombres qui suivent ta règle, et fais le même pas que quelqu’un d’autre pour un bonus. Jamais complet.','Play 3 games together':'Joue 3 parties ensemble','Win a game played together':'Gagne une partie jouée ensemble','Play 4 different games':'Joue à 4 jeux différents','Time to midnight':'Temps avant minuit','Year numbers':'Nombres de l’année','Golden trail':'Traînée dorée','Owner’s friend badge':'Badge ami du propriétaire','+25 points':'+25 points','+100 points':'+100 points','A gift from the owner!':'Un cadeau du propriétaire !','Thank you!':'Merci !','Gift sent':'Cadeau envoyé','Gift sent (only a test)':'Cadeau envoyé (juste un test)','Players':'Joueurs','Watch':'Regarder','Gift':'Offrir','Gift everyone here':'Offrir à tous ceux qui sont là','Send this gift to everyone here?':'Envoyer ce cadeau à tous ceux qui sont là ?','In the lobby':'Au salon','Nobody else is here yet.':'Personne d’autre n’est là pour l’instant.','Watch a player’s game live, or send a gift. Players see it within a minute.':'Regarde la partie d’un joueur en direct, ou envoie un cadeau. Les joueurs le voient en moins d’une minute.','Watch and gift':'Regarder et offrir','See who is here, watch a player’s game live and send gifts.':'Vois qui est là, regarde la partie d’un joueur en direct et envoie des cadeaux.','finished the game':'a fini la partie','left the game':'a quitté la partie','waiting for the next answer…':'en attente de la prochaine réponse…','You collect {a} stars on the bridge, then {b} more. How many stars?':'Tu ramasses {a} étoiles sur le pont, puis {b} de plus. Combien d’étoiles ?','Combo! You have {a} points and win {b} more. What is your score?':'Combo ! Tu as {a} points et tu en gagnes {b}. Quel est ton score ?','{a} players are in the lobby and {b} more join. How many are there now?':'{a} joueurs sont au salon et {b} arrivent. Combien sont-ils maintenant ?','The party boss has {a} hearts. Your firework takes {b}. How many are left?':'Le boss de la fête a {a} cœurs. Ton feu d’artifice en enlève {b}. Combien en reste-t-il ?','You have {a} coins and buy a golden hat for {b}. How many are left?':'Tu as {a} pièces et tu achètes un chapeau doré à {b}. Combien en reste-t-il ?','{a} balloons are up and {b} pop at midnight. How many are left?':'{a} ballons sont en l’air et {b} éclatent à minuit. Combien en reste-t-il ?','Level up! {a} rockets with {b} sparks each. How many sparks?':'Niveau suivant ! {a} fusées avec {b} étincelles chacune. Combien d’étincelles ?','You open {a} gifts with {b} coins in each. How many coins?':'Tu ouvres {a} cadeaux avec {b} pièces dans chacun. Combien de pièces ?','{a} teams of {b} dancers are on the floor. How many dancers?':'{a} équipes de {b} danseurs sont sur la piste. Combien de danseurs ?','{b} stars are shared between {a} players. How many does each get?':'{b} étoiles sont partagées entre {a} joueurs. Combien chacun en a-t-il ?','{b} sparks light {a} lanterns, the same for each. How many per lantern?':'{b} étincelles allument {a} lanternes, autant pour chacune. Combien par lanterne ?','{b} snowballs go to {a} teams. How many does each team get?':'{b} boules de neige vont à {a} équipes. Combien chaque équipe en reçoit-elle ?','The New Year ball needs {b} sparks and is {a}% full. How many sparks is that?':'La boule du Nouvel An a besoin de {b} étincelles et est remplie à {a} %. Combien d’étincelles est-ce ?','A golden trail costs {b} coins. At midnight it is {a}% off. How many coins do you save?':'Une traînée dorée coûte {b} pièces. À minuit elle est à −{a} %. Combien de pièces économises-tu ?','Enter the 3D lobby':'Entrer dans le salon 3D','Walk into an arch to play, or tap a game below.':'Passe sous une arche pour jouer, ou touche un jeu en bas.','Rewards':'Récompenses',"It opens by itself at midnight and stays open all day on January 1, in your own time zone. Meet everybody in the lobby, bring your avatar and dance and play seven 3D math games, alone or together. The more you play and the higher your score, the more you win.": "Il ouvre tout seul à minuit et reste ouvert toute la journée du 1er janvier, dans ton fuseau horaire. Retrouve tout le monde dans le salon, viens avec ton avatar et danse et joue à sept jeux de maths en 3D, seul ou ensemble. Plus tu joues et plus ton score est haut, plus tu gagnes.", "Lobby": "Salon", "player here": "joueur ici", "players here": "joueurs ici", "You": "Toi", "Playing": "En jeu", "more": "de plus", "FULL": "COMPLET", "dancing now": "en train de danser", "Sparkle Party": "Fête des étincelles", "lobby game": "jeu du salon", "Grab the numbers that fit the rule": "Attrape les nombres qui suivent la règle", "Hold and drag to run, or use the arrow keys": "Appuie et glisse pour courir, ou utilise les flèches", "60 seconds on the party floor: grab the numbers that fit the rule. Never full.": "60 secondes sur la piste : attrape les nombres qui suivent la règle. Jamais complet.", "All the games are full. Play the lobby game until somebody leaves!": "Tous les jeux sont complets. Joue au jeu du salon en attendant une place !", "This game is full. Try another one, or the lobby game!": "Ce jeu est complet. Essaie un autre jeu, ou le jeu du salon !", "Best": "Record", "Play as often as you like. Your best score in each game counts.": "Joue autant que tu veux. Ton meilleur score dans chaque jeu compte.", "games played": "parties jouées", "Go to the lobby": "Aller au salon", "Questions get harder when you are right and easier when you miss, and bring back what you got wrong.": "Les questions deviennent plus dures quand tu réussis, plus faciles quand tu te trompes, et reviennent sur tes erreurs.", "Practise next": "À travailler", "Addition": "Addition", "Subtraction": "Soustraction", "Multiplication": "Multiplication", "Division": "Division", "Percentages": "Pourcentages", "Powers": "Puissances", "Order of operations": "Priorités de calcul", "Missing numbers": "Nombres manquants", "Goals": "Objectifs", "Every goal gives points. 2 goals make your badge bronze, 4 silver, 7 gold and 10 diamond.": "Chaque objectif donne des points. 2 objectifs : badge de bronze, 4 : argent, 7 : or, 10 : diamant.", "Play 3 games": "Joue 3 parties", "Play 8 games": "Joue 8 parties", "Play 15 games": "Joue 15 parties", "Play 30 games": "Joue 30 parties", "Play all four games": "Joue aux quatre jeux", "High score 150": "Score de 150", "High score 300": "Score de 300", "High score 450": "Score de 450", "High score 600": "Score de 600", "40 in Sparkle Party": "40 à la Fête des étincelles", "80 in Sparkle Party": "80 à la Fête des étincelles", "Bronze": "Bronze", "Silver": "Argent", "Gold": "Or", "Diamond": "Diamant", "badge": "badge", "Played with the owner": "A joué avec le propriétaire", "Owner bonus": "Bonus du propriétaire", "THE OWNER IS ON": "LE PROPRIÉTAIRE EST LÀ", "Play the live event to get special stuff like bonus points and other stuff!": "Joue à l’événement en direct pour gagner des trucs spéciaux, comme des points bonus !", "Play now": "Jouer", "Tell me when the owner is on": "Préviens-moi quand le propriétaire est là", "You have the owner bonus. The golden trail stays on while the owner is here.": "Tu as le bonus du propriétaire. La traînée dorée reste tant que le propriétaire est là.", "Finish any game now: +50 points, a special badge and a golden trail.": "Termine une partie maintenant : +50 points, un badge spécial et une traînée dorée.", "Your score is saved. A reward could not be saved yet, it comes when you open the event again.": "Ton score est enregistré. Une récompense n’a pas pu l’être, elle viendra quand tu rouvriras l’événement.", "During the event, tell members when I am on (they get the owner bonus)": "Pendant l’événement, prévenir les membres quand je suis là (ils reçoivent le bonus)", "Test zone": "Zone de test", "nothing is saved": "rien n’est enregistré", "Only owners see this. Try the whole event now with pretend players: the lobby, the games, the rewards and the owner bonus. Nothing is saved and nobody is told.": "Seuls les propriétaires voient ceci. Essaie tout l’événement avec de faux joueurs : le salon, les jeux, les récompenses et le bonus. Rien n’est enregistré et personne n’est prévenu.", "Test as member": "Tester comme membre", "Test as owner": "Tester comme propriétaire", "As member": "Comme membre", "As owner": "Comme propriétaire", "Before": "Avant", "Live": "En direct", "Over": "Terminé", "Owner is on": "Propriétaire là", "Games full": "Jeux complets", "End test": "Fin du test", "Multiples of": "Multiples de", "Even numbers": "Nombres pairs", "Odd numbers": "Nombres impairs", "Bigger than": "Plus grand que", "Smaller than": "Plus petit que", "Prime numbers": "Nombres premiers", "Square numbers": "Carrés parfaits", "Factors of": "Diviseurs de",'New Year Math Event':'Événement de maths du Nouvel An','No New Year event is planned yet.':'Aucun événement du Nouvel An n’est prévu pour l’instant.','It opens by itself at midnight and stays open all day on January 1, in your own time zone. Bring your avatar and play four 3D math games: Bridge Run, Firework Launch, Clock Tower Climb and Gift Catch. Everybody who plays wins rewards that stay with you forever.':'Il ouvre tout seul à minuit et reste ouvert toute la journée du 1er janvier, dans ton fuseau horaire. Viens avec ton avatar et joue à quatre jeux de maths en 3D : Course du pont, Lancer de feux d’artifice, Montée de l’horloge et Pluie de cadeaux. Tous ceux qui jouent gagnent des récompenses à garder pour toujours.','Bridge Run':'Course du pont','Firework Launch':'Lancer de feux d’artifice','Clock Tower Climb':'Montée de l’horloge','Gift Catch':'Pluie de cadeaux','Run through the right gate':'Passe la bonne porte','Light up the right lantern':'Allume la bonne lanterne','Jump to the right platform':'Saute sur la bonne plateforme','Catch the right gift':'Attrape le bon cadeau','Swipe, tap a side or use the arrow keys':'Glisse, touche un côté ou utilise les flèches','Tap the lantern with the answer (or keys 1 to 4)':'Touche la lanterne avec la réponse (ou touches 1 à 4)','Tap the platform with the answer (or keys 1 to 3)':'Touche la plateforme avec la réponse (ou touches 1 à 3)','Drag left and right or use the arrow keys':'Glisse à gauche et à droite ou utilise les flèches','First, your avatar':'D’abord, ton avatar','This is you in the game. Change anything you like.':'C’est toi dans le jeu. Change ce que tu veux.','Looks good, join':'C’est bon, je joue','Edit avatar':'Modifier l’avatar','Pick a game':'Choisis un jeu','You played all four games!':'Tu as joué aux quatre jeux !','8 questions in each. Your first try counts for the leaderboard, then you can play again for fun.':'8 questions dans chacun. Ton premier essai compte pour le classement, ensuite tu peux rejouer pour le plaisir.','Try the games':'Essaie les jeux','Only you see this. Nothing is saved, and the questions are not the ones of the event.':'Toi seul vois ceci. Rien n’est enregistré, et ce ne sont pas les questions de l’événement.','Yes!':'Oui !','Great!':'Super !','Perfect!':'Parfait !','Leave':'Quitter','Sound':'Son','New Year badge':'Badge du Nouvel An','New Year theme':'Thème du Nouvel An','Your New Year rewards are yours to keep!':'Tes récompenses du Nouvel An sont à toi pour toujours !','Add the event':'Ajouter l’événement','Remove the event':'Retirer l’événement','Remove the New Year event?':'Retirer l’événement du Nouvel An ?','Removed':'Retiré','It starts by itself at midnight on January 1 and ends when that day ends, in each member’s own time zone. You do not need to be online.':'Il commence tout seul à minuit le 1er janvier et finit à la fin de la journée, dans le fuseau horaire de chaque membre. Tu n’as pas besoin d’être en ligne.','Your reward from the New Year event. Yours to keep.':'Ta récompense de l’événement du Nouvel An. À garder.','New Year theme on':'Thème du Nouvel An activé'},'fr');}catch(e){}
+try{if(typeof W.trAdd==='function')W.trAdd({'Run over the bridge. Only the right planks hold':'Cours sur le pont. Seules les bonnes planches tiennent','Launch the rocket with the right answer':'Lance la fusée qui a la bonne réponse','Tap the rocket with the answer (or keys 1 to 4)':'Touche la fusée avec la réponse (ou touches 1 à 4)','Climb the clock tower up to midnight':'Grimpe la tour de l’horloge jusqu’à minuit','Catch the right gift in your basket':'Attrape le bon cadeau dans ton panier','Dance with your sparkler and grab the right numbers':'Danse avec ton cierge magique et attrape les bons nombres','How it works':'Comment ça marche','Your avatar':'Ton avatar','Done':'Terminé','Owner':'Propriétaire','Leaderboard':'Classement','Not open yet':'Pas encore ouvert','Tap the crown to add the event.':'Touche la couronne pour ajouter l’événement.','Look around while you wait. The games open at midnight.':'Fais un tour en attendant. Les jeux ouvrent à minuit.','Thank you for playing! Your rewards are yours to keep.':'Merci d’avoir joué ! Tes récompenses sont à toi pour toujours.','This device cannot show the 3D lobby. You can still play: the same questions as a quiz, with the same rewards.':'Cet appareil ne peut pas afficher le salon 3D. Tu peux quand même jouer : les mêmes questions en quiz, avec les mêmes récompenses.','This player is not in a game now.':'Ce joueur n’est pas dans une partie en ce moment.','Midnight Race':'Course de minuit','Power the Ball':'Fais monter la boule','Snowball Fight':'Bataille de boules de neige','Answer to skate. First at the arch wins':'Réponds pour patiner. Le premier à l’arche gagne','One team: lift the ball before midnight':'Une seule équipe : montez la boule avant minuit','Answer to throw. Tap a player to aim':'Réponds pour lancer. Touche un joueur pour viser','Tap the right answer (or keys 1 to 4)':'Touche la bonne réponse (ou touches 1 à 4)','Waiting for players…':'En attente de joueurs…','Looking for players…':'Recherche de joueurs…','Together!':'Ensemble !','all together':'tous ensemble','The ball is up!':'La boule est en haut !','Dance move':'Pas de danse','Play together':'Jouer ensemble','Play alone':'Jouer seul','Play 3 games together':'Joue 3 parties ensemble','Win a game played together':'Gagne une partie jouée ensemble','Play 4 different games':'Joue à 4 jeux différents','Time to midnight':'Temps avant minuit','Year numbers':'Nombres de l’année','Golden trail':'Traînée dorée','Owner’s friend badge':'Badge ami du propriétaire','+25 points':'+25 points','+100 points':'+100 points','A gift from the owner!':'Un cadeau du propriétaire !','Thank you!':'Merci !','Gift sent':'Cadeau envoyé','Gift sent (only a test)':'Cadeau envoyé (juste un test)','Players':'Joueurs','Watch':'Regarder','Gift':'Offrir','Gift everyone here':'Offrir à tous ceux qui sont là','Send this gift to everyone here?':'Envoyer ce cadeau à tous ceux qui sont là ?','In the lobby':'Au salon','Nobody else is here yet.':'Personne d’autre n’est là pour l’instant.','Watch a player’s game live, or send a gift. Players see it within a minute.':'Regarde la partie d’un joueur en direct, ou envoie un cadeau. Les joueurs le voient en moins d’une minute.','See who is here, watch a player’s game live and send gifts.':'Vois qui est là, regarde la partie d’un joueur en direct et envoie des cadeaux.','finished the game':'a fini la partie','left the game':'a quitté la partie','waiting for the next answer…':'en attente de la prochaine réponse…','You collect {a} stars on the bridge, then {b} more. How many stars?':'Tu ramasses {a} étoiles sur le pont, puis {b} de plus. Combien d’étoiles ?','Combo! You have {a} points and win {b} more. What is your score?':'Combo ! Tu as {a} points et tu en gagnes {b}. Quel est ton score ?','{a} players are in the lobby and {b} more join. How many are there now?':'{a} joueurs sont au salon et {b} arrivent. Combien sont-ils maintenant ?','The party boss has {a} hearts. Your firework takes {b}. How many are left?':'Le boss de la fête a {a} cœurs. Ton feu d’artifice en enlève {b}. Combien en reste-t-il ?','You have {a} coins and buy a golden hat for {b}. How many are left?':'Tu as {a} pièces et tu achètes un chapeau doré à {b}. Combien en reste-t-il ?','{a} balloons are up and {b} pop at midnight. How many are left?':'{a} ballons sont en l’air et {b} éclatent à minuit. Combien en reste-t-il ?','Level up! {a} rockets with {b} sparks each. How many sparks?':'Niveau suivant ! {a} fusées avec {b} étincelles chacune. Combien d’étincelles ?','You open {a} gifts with {b} coins in each. How many coins?':'Tu ouvres {a} cadeaux avec {b} pièces dans chacun. Combien de pièces ?','{a} teams of {b} dancers are on the floor. How many dancers?':'{a} équipes de {b} danseurs sont sur la piste. Combien de danseurs ?','{b} stars are shared between {a} players. How many does each get?':'{b} étoiles sont partagées entre {a} joueurs. Combien chacun en a-t-il ?','{b} sparks light {a} lanterns, the same for each. How many per lantern?':'{b} étincelles allument {a} lanternes, autant pour chacune. Combien par lanterne ?','{b} snowballs go to {a} teams. How many does each team get?':'{b} boules de neige vont à {a} équipes. Combien chaque équipe en reçoit-elle ?','The New Year ball needs {b} sparks and is {a}% full. How many sparks is that?':'La boule du Nouvel An a besoin de {b} étincelles et est remplie à {a} %. Combien d’étincelles est-ce ?','A golden trail costs {b} coins. At midnight it is {a}% off. How many coins do you save?':'Une traînée dorée coûte {b} pièces. À minuit elle est à −{a} %. Combien de pièces économises-tu ?','Walk into an arch to play, or tap a game below.':'Passe sous une arche pour jouer, ou touche un jeu en bas.','Rewards':'Récompenses',"It opens by itself at midnight and stays open all day on January 1, in your own time zone. Meet everybody in the lobby, bring your avatar and dance and play seven 3D math games, alone or together. The more you play and the higher your score, the more you win.": "Il ouvre tout seul à minuit et reste ouvert toute la journée du 1er janvier, dans ton fuseau horaire. Retrouve tout le monde dans le salon, viens avec ton avatar et danse et joue à sept jeux de maths en 3D, seul ou ensemble. Plus tu joues et plus ton score est haut, plus tu gagnes.", "Lobby": "Salon", "You": "Toi", "more": "de plus", "FULL": "COMPLET", "Sparkle Party": "Fête des étincelles", "lobby game": "jeu du salon", "Hold and drag to run, or use the arrow keys": "Appuie et glisse pour courir, ou utilise les flèches", "This game is full. Try another one, or the lobby game!": "Ce jeu est complet. Essaie un autre jeu, ou le jeu du salon !", "Best": "Record", "Play as often as you like. Your best score in each game counts.": "Joue autant que tu veux. Ton meilleur score dans chaque jeu compte.", "games played": "parties jouées", "Go to the lobby": "Aller au salon", "Questions get harder when you are right and easier when you miss, and bring back what you got wrong.": "Les questions deviennent plus dures quand tu réussis, plus faciles quand tu te trompes, et reviennent sur tes erreurs.", "Practise next": "À travailler", "Addition": "Addition", "Subtraction": "Soustraction", "Multiplication": "Multiplication", "Division": "Division", "Percentages": "Pourcentages", "Powers": "Puissances", "Order of operations": "Priorités de calcul", "Missing numbers": "Nombres manquants", "Goals": "Objectifs", "Every goal gives points. 2 goals make your badge bronze, 4 silver, 7 gold and 10 diamond.": "Chaque objectif donne des points. 2 objectifs : badge de bronze, 4 : argent, 7 : or, 10 : diamant.", "Play 3 games": "Joue 3 parties", "Play 8 games": "Joue 8 parties", "Play 15 games": "Joue 15 parties", "Play 30 games": "Joue 30 parties", "High score 150": "Score de 150", "High score 300": "Score de 300", "High score 450": "Score de 450", "High score 600": "Score de 600", "40 in Sparkle Party": "40 à la Fête des étincelles", "80 in Sparkle Party": "80 à la Fête des étincelles", "Bronze": "Bronze", "Silver": "Argent", "Gold": "Or", "Diamond": "Diamant", "badge": "badge", "Played with the owner": "A joué avec le propriétaire", "Owner bonus": "Bonus du propriétaire", "THE OWNER IS ON": "LE PROPRIÉTAIRE EST LÀ", "Play the live event to get special stuff like bonus points and other stuff!": "Joue à l’événement en direct pour gagner des trucs spéciaux, comme des points bonus !", "Play now": "Jouer", "Tell me when the owner is on": "Préviens-moi quand le propriétaire est là", "You have the owner bonus. The golden trail stays on while the owner is here.": "Tu as le bonus du propriétaire. La traînée dorée reste tant que le propriétaire est là.", "Finish any game now: +50 points, a special badge and a golden trail.": "Termine une partie maintenant : +50 points, un badge spécial et une traînée dorée.", "Your score is saved. A reward could not be saved yet, it comes when you open the event again.": "Ton score est enregistré. Une récompense n’a pas pu l’être, elle viendra quand tu rouvriras l’événement.", "During the event, tell members when I am on (they get the owner bonus)": "Pendant l’événement, prévenir les membres quand je suis là (ils reçoivent le bonus)", "Test zone": "Zone de test", "nothing is saved": "rien n’est enregistré", "Only owners see this. Try the whole event now with pretend players: the lobby, the games, the rewards and the owner bonus. Nothing is saved and nobody is told.": "Seuls les propriétaires voient ceci. Essaie tout l’événement avec de faux joueurs : le salon, les jeux, les récompenses et le bonus. Rien n’est enregistré et personne n’est prévenu.", "Test as member": "Tester comme membre", "Test as owner": "Tester comme propriétaire", "As member": "Comme membre", "As owner": "Comme propriétaire", "Before": "Avant", "Live": "En direct", "Over": "Terminé", "Owner is on": "Propriétaire là", "Games full": "Jeux complets", "End test": "Fin du test", "Multiples of": "Multiples de", "Even numbers": "Nombres pairs", "Odd numbers": "Nombres impairs", "Bigger than": "Plus grand que", "Smaller than": "Plus petit que", "Prime numbers": "Nombres premiers", "Square numbers": "Carrés parfaits", "Factors of": "Diviseurs de",'New Year Math Event':'Événement de maths du Nouvel An','No New Year event is planned yet.':'Aucun événement du Nouvel An n’est prévu pour l’instant.','Bridge Run':'Course du pont','Firework Launch':'Lancer de feux d’artifice','Clock Tower Climb':'Montée de l’horloge','Gift Catch':'Pluie de cadeaux','Catch the right gift':'Attrape le bon cadeau','Swipe, tap a side or use the arrow keys':'Glisse, touche un côté ou utilise les flèches','Tap the platform with the answer (or keys 1 to 3)':'Touche la plateforme avec la réponse (ou touches 1 à 3)','Drag left and right or use the arrow keys':'Glisse à gauche et à droite ou utilise les flèches','First, your avatar':'D’abord, ton avatar','This is you in the game. Change anything you like.':'C’est toi dans le jeu. Change ce que tu veux.','Edit avatar':'Modifier l’avatar','Yes!':'Oui !','Great!':'Super !','Perfect!':'Parfait !','Leave':'Quitter','Sound':'Son','New Year theme':'Thème du Nouvel An','Add the event':'Ajouter l’événement','Remove the event':'Retirer l’événement','Remove the New Year event?':'Retirer l’événement du Nouvel An ?','Removed':'Retiré','It starts by itself at midnight on January 1 and ends when that day ends, in each member’s own time zone. You do not need to be online.':'Il commence tout seul à minuit le 1er janvier et finit à la fin de la journée, dans le fuseau horaire de chaque membre. Tu n’as pas besoin d’être en ligne.','Your reward from the New Year event. Yours to keep.':'Ta récompense de l’événement du Nouvel An. À garder.','New Year theme on':'Thème du Nouvel An activé'},'fr');}catch(e){}
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
 })();
