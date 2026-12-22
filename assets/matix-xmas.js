@@ -10,7 +10,7 @@
        a Christmas badge (Badges in My User / My account), points, a Christmas theme (apps),
        Christmas avatar items (Santa hat for everyone, antlers at 6 right, elf hat + snowflake at 9 right)
        and two Christmas games (Tree Trim, Snowball Sums).
-   - December 1 to January 6: a little snow and a Christmas look (can be turned off).
+   - The snow and the Christmas look moved to matix-season.js in 1.2.9 (they follow the date).
 
    Database (new paths, nothing old changes; store apps 1.2.4 to 1.2.7 (39) never read them):
      /events/xmas                    {id, title, at, durMin, seed, state: scheduled|live|ended, startedAt, endsAt, by}
@@ -147,29 +147,10 @@ css.textContent=''
  +'.xm-bar{height:10px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}.xm-bar i{display:block;height:100%;background:#facc15;transition:width .25s linear}'
  +'.xm-lb{list-style:none;padding:0;margin:8px 0}.xm-lb li{display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px}.xm-lb li:nth-child(odd){background:rgba(255,255,255,.06)}.xm-lb li.me{background:rgba(250,204,21,.25)}'
  +'.xm-rw{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.xm-rw div{background:rgba(255,255,255,.1);border-radius:14px;padding:12px;text-align:center;font-weight:700}.xm-rw span{display:block;font-size:2rem}.xm-rw .off{opacity:.4}'
- +'.xm-snow{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}.xm-snow i{position:absolute;top:-24px;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.25);animation:xmFall linear infinite;font-style:normal;opacity:.85}'
- +'@keyframes xmFall{to{transform:translateY(110vh) rotate(360deg)}}'
- +'body.no-motion .xm-snow,body.mx-kb .xm-snow{display:none}@media (prefers-reduced-motion:reduce){.xm-snow{display:none}.xm-ban .xm-live{animation:none}}'
- +'body.mx-xmas #titlebar,body.mx-xmas .lb-dock{box-shadow:inset 0 3px 0 #dc2626,inset 0 6px 0 #16a34a}'
+ +'@media (prefers-reduced-motion:reduce){.xm-ban .xm-live{animation:none}}'
  +'.xm-badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.xm-badge{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,#fee2e2,#dcfce7);color:#14532d;font-weight:800}.xm-badge span{font-size:1.8rem}'
  +'.xm-games{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}';
 D.head.appendChild(css);
-
-/* ---------- December look: snow, and a red-green line on the bars ---------- */
-function season(){var d=new Date(),m=d.getMonth(),day=d.getDate();return (m===11)||(m===0&&day<=6);}
-function snow(on){
-  var s=$('xmSnow');
-  if(!on){if(s)s.remove();return;}
-  if(s)return;
-  s=D.createElement('div');s.id='xmSnow';s.className='xm-snow';s.setAttribute('aria-hidden','true');
-  var h='';for(var i=0;i<22;i++)h+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;animation-duration:'+(8+Math.random()*10).toFixed(1)+'s;animation-delay:-'+(Math.random()*18).toFixed(1)+'s;font-size:'+(10+Math.random()*14).toFixed(0)+'px">❄</i>';
-  s.innerHTML=h;D.body.appendChild(s);
-}
-function applySeason(){
-  var on=season();
-  D.body.classList.toggle('mx-xmas',on);
-  snow(on&&ls('mx_xmas_snow')!=='off');
-}
 
 /* ---------- countdown text ---------- */
 function two(n){return (n<10?'0':'')+n;}
@@ -406,7 +387,6 @@ function refresh(){
   loadEvent(false).then(paintBanner);
 }
 function boot(){
-  applySeason();
   refresh();
   setInterval(tick,1000);
   setInterval(function(){if(D.hidden)return;refresh();if($('xmOv')&&!PLAY&&state()!=='soon')loadEvent(true).then(function(){if($('xmOv')&&!PLAY&&!$('xmAgain')&&!D.querySelector('.xm-opts'))drawEvent();});},20000);
