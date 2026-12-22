@@ -273,20 +273,22 @@ function runQuiz(box){
   }
 }
 /* the 12 timed questions, shared with the New Year event; alive() says the page is still open */
+/* qs: the questions, or {length, make(i), said(q,ok,speed)} to make them one by one (MAT-69) */
 function quiz(box,qs,alive,finish){
   var i=0,score=0,right=0,tm=null,t0=0,LIM=25000;
   function next(){
     clearInterval(tm);
     if(!alive())return;
     if(i>=qs.length)return finish(right,score,qs.length);
-    var q=qs[i];t0=Date.now();
+    var q=qs.make?qs.make(i):qs[i];t0=Date.now();
     box.innerHTML='<div class="xm-card"><p class="xm-sub" style="margin:0">'+E(T('Question'))+' '+(i+1)+' / '+qs.length+' · ⭐ '+score+'</p><div class="xm-bar"><i id="xmT" style="width:100%"></i></div>'
       +'<div class="xm-q">'+E(q.q)+'</div><div class="xm-opts">'+q.opts.map(function(o){return '<button type="button" data-v="'+o+'">'+o+'</button>';}).join('')+'</div></div>';
     var done=false;
     function pick(v,b){
       if(done)return;done=true;clearInterval(tm);
       var ok=v===q.a,ms=Date.now()-t0;
-      if(ok){right++;score+=10+Math.max(0,Math.round(5*(1-ms/LIM)));}
+      if(qs.said)qs.said(q,ok,Math.max(0,1-ms/LIM));
+      if(ok){right++;score+=10+2*((q.lv||1)-1)+Math.max(0,Math.round(5*(1-ms/LIM)));}
       box.querySelectorAll('[data-v]').forEach(function(x){var n=Number(x.dataset.v);x.classList.add(n===q.a?'ok':'no');});
       setTimeout(function(){i++;next();},ok?700:1300);
     }
@@ -364,7 +366,7 @@ W.mxEventKit={site:site,me:me,isOwner:isOwner,get:get,getStrict:getStrict,put:pu
 function badgesHtml(){
   var r=REW||{},ids=Object.keys(r).filter(function(k){return r[k]&&(r[k].badge||r[k].ny);});
   return '<h3 class="mxa-h" style="margin:0">🏅 '+E(T('Badges'))+'</h3>'
-    +(ids.length?'<div class="xm-badges">'+ids.map(function(k){var v=r[k];return '<div class="xm-badge"><span>'+(v.ny?'🎆':'🎄')+'</span><div>'+(v.ny?E(T('New Year'))+' '+E(v.ny):E(T('Christmas 2026')))+'<br><small>'+(v.ny?'':(v.right||0)+'/12 '+E(T('right'))+' · ')+'⭐ '+(v.score||0)+'</small></div></div>';}).join('')+'</div>'
+    +(ids.length?'<div class="xm-badges">'+ids.map(function(k){var v=r[k];return '<div class="xm-badge"><span>'+(v.nyOwner?'👑':v.ny?['🎆','🥉','🥈','🥇','💎'][v.tier||0]||'🎆':'🎄')+'</span><div>'+(v.nyOwner?E(T('Played with the owner')):v.ny?E(T('New Year'))+' '+E(v.ny):E(T('Christmas 2026')))+'<br><small>'+(v.ny?'':(v.right||0)+'/12 '+E(T('right'))+' · ')+(v.nyOwner?'🎆 '+E(T('New Year'))+' '+E(v.ny):'⭐ '+(v.score||0))+'</small></div></div>';}).join('')+'</div>'
       +(has('games')?'<div class="xm-games"><button type="button" class="btn" data-xg="tree">🎄 '+E(T('Tree Trim'))+'</button><button type="button" class="btn ghost" data-xg="snow">❄️ '+E(T('Snowball Sums'))+'</button></div>':'')
     :'<p class="mxa-note" style="margin:6px 0 0">'+E(T('Win badges in live events like the Christmas Math Event.'))+'</p>');
 }
@@ -396,7 +398,8 @@ function refresh(){
 function boot(){
   refresh();
   setInterval(tick,1000);
-  setInterval(function(){if(D.hidden)return;refresh();if($('xmOv')&&!PLAY&&state()!=='soon')loadEvent(true).then(function(){if($('xmOv')&&!PLAY&&!$('xmAgain')&&!D.querySelector('.xm-opts'))drawEvent();});},20000);
+  /* every 20 seconds only from one hour before the event until it ends; the rest of the year every 10 minutes (download limit) */
+  setInterval(function(){if(D.hidden)return;var st=state(),near=st==='live'||st==='waiting'||(st==='soon'&&EV.at-Date.now()<36e5);if(!near&&!$('xmOv')&&Date.now()-EV_AT<600000)return;refresh();if($('xmOv')&&!PLAY&&state()!=='soon')loadEvent(true).then(function(){if($('xmOv')&&!PLAY&&!$('xmAgain')&&!D.querySelector('.xm-opts'))drawEvent();});},20000);
   var tm=null;
   try{new MutationObserver(function(){if(tm)return;tm=setTimeout(function(){tm=null;paintBanner();paintBadges();paintTheme();},200);}).observe(D.body,{childList:true,subtree:true});}catch(e){}
   W.addEventListener('hashchange',function(){setTimeout(paintBanner,50);});

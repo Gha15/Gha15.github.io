@@ -1,152 +1,356 @@
 /* =====================================================================
-   🎆 Matix New Year live event (1.2.9, MAT-66). Apps and website, the same file.
-   - The owner adds it once, any time before New Year (the New Year banner on Home). Nothing to press on the day.
-   - It goes live by itself at midnight on January 1 and stays open that whole day, in each member's own
-     time zone (the device's date), matching the countdown in matix-season.js.
-   - Members check or change their avatar, then play the 3D New Year game (matix-nygame.js): four modes, 8 questions
-     each, the same questions for everybody. The first try of each mode counts for the leaderboard, later tries are
-     for fun with new questions. Phones without 3D get the same questions as a normal quiz.
-   - Rewards stay forever: points (20 for joining, 4 for every right answer), a New Year badge and theme (apps).
-   - The owner can try every mode at any time from the owner card; nothing is saved then.
-
-   Database (same rules as the Christmas event; old store apps never read /events/newyear):
-     /events/newyear                 {id: newyear-2027, year, title, seed, off, by, at}
-     /eventPlays/<id>/<user>         {score, right, total, at, modes: {run: {s, r, t}, …}}
-     /eventRewards/<user>/<id>-<mode> {points, paid, at}   the points of one mode
-     /eventRewards/<user>/<id>       {ny: year, nyTheme, points, paid, right, score, at}
-                                     (not "badge" or "theme": older apps would show those as Christmas ones)
-   Needs matix-xmas.js (questions, quiz, rewards) and matix-season.js (banner, confetti).
+   🎆 New Year live event (1.2.9, MAT-66 to MAT-71). Rides on matix-xmas.js (mxEventKit), matix-season.js, matix-nygame.js.
+   - The owner adds it once. It opens by itself at local midnight on January 1 and stays open all that day.
+   - Avatar first, then the lobby (MAT-67): everybody who is in the event now, how many of 100 are in each game, and
+     the lobby game Sparkle Party, which never fills up.
+   - Questions (MAT-69) use the topic the player picked and get harder or easier with every answer. The kinds of sums
+     a player gets wrong come back more often, a bit easier.
+   - The best score of each game counts for the leaderboard. Rewards (MAT-68), kept forever: 20 points for joining,
+     4 for every right answer in the first try of each game, goals for games played and high scores, and a badge that
+     goes from bronze to diamond.
+   - Owner is on (MAT-70): while an owner has the site or app open during the event, members get a notification, a
+     golden trail in the games, and a bonus with a special badge for finishing a game.
+   - Test zone (MAT-71), owner only: the whole event with a pretend database, seen as a member or as the owner.
+   Database (small on purpose, the club has a monthly download limit):
+     /events/newyear                  {id, year, title, seed, off, by, at}        read every 5 minutes
+     /events/nyowner                  {at, by}   written every 2 minutes by an owner, read every minute during the event
+     /eventPlays/<id>/<user>          {score, right, total, at, plays, modes: {run: {s, r, t}, …}, lobby: {b, n}}
+     /eventPlays/<id>-lobby/<user>    {g: game, at}   who is where. Read every 20 to 60 seconds (slower with more
+                                      players), only while the lobby is on screen. Older than 2.5 minutes = gone.
+     /eventRewards/<user>/<id>        {ny: year, nyTheme, tier, points, paid, score, at}
+     /eventRewards/<user>/<id>-<what> {points, paid, at}   one record per reward, so nothing is ever paid twice
    ===================================================================== */
 (function(){
 'use strict';
 var W=window,D=document,K=W.mxEventKit,SE=W.mxSeason;
 if(!K||!SE||W.mxNyEvent)return;
-var T=K.T,E=K.E,PATH='/events/newyear',EV=null,EV_AT=0,LOADED=false,PLAYING=false,READY=false,MINE=null,MINE_FOR='',GAME=null,LOOK='';
-var IDS=['run','rocket','climb','catch'],PER=8;
+var T=K.T,E=K.E,PATH='/events/newyear',OWN='/events/nyowner',EV=null,EV_AT=0,LOADED=false,PLAYING=false,READY=false,MINE=null,GAME=null,LOOK='';
+var IDS=['run','rocket','climb','catch'],PER=8,CAP=100;
 var THEME={b:'#5B21B6',b2:'#1E1B4B',a:'#FACC15',name:'New Year'};
 function $(id){return D.getElementById(id);}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
+
+/* ---------- the database, or the pretend one of the test zone ---------- */
+var SIM=null;   /* {role, time:'soon'|'live'|'ended', owner, full, db, was} */
+function own(){return SIM?SIM.role==='owner':K.isOwner();}
+function me(){return K.me();}
+function copy(v){return v==null?null:JSON.parse(JSON.stringify(v));}
+function strict(p){return SIM?Promise.resolve(copy(SIM.db[p])):K.getStrict(p);}
+function put(p,v){if(SIM){if(v===null)delete SIM.db[p];else SIM.db[p]=copy(v);return Promise.resolve(v);}return K.put(p,v);}
+function playsPath(u){return '/eventPlays/'+K.enc(EV.id)+(u?'/'+K.enc(u):'');}
+function lobbyPath(u){return '/eventPlays/'+K.enc(EV.id)+'-lobby'+(u?'/'+K.enc(u):'');}
+function rewPath(k){return '/eventRewards/'+K.enc(me())+(k?'/'+K.enc(k):'');}
+function rewards(){
+  if(!SIM)return K.rewards();
+  var o={},b=rewPath()+'/';Object.keys(SIM.db).forEach(function(p){if(p.indexOf(b)===0)o[decodeURIComponent(p.slice(b.length))]=SIM.db[p];});return o;
+}
 
 /* ---------- when it is on, by the date on this device ---------- */
 function yearNow(){var d=new Date();return d.getMonth()===0?d.getFullYear():d.getFullYear()+1;}
-function state(){
-  if(!EV||!EV.id||EV.off||Number(EV.year)!==yearNow())return 'none';
-  var now=Date.now(),y=Number(EV.year);
+function stateOf(ev){
+  if(!ev||!ev.id||ev.off||Number(ev.year)!==yearNow())return 'none';
+  var now=Date.now(),y=Number(ev.year);
   if(now<new Date(y,0,1).getTime())return 'soon';
   return now<new Date(y,0,2).getTime()?'live':'ended';
 }
-function title(){return (EV&&EV.title)||T('New Year Math Event');}
+function state(){return SIM?(EV&&!EV.off?SIM.time:'none'):stateOf(EV);}
+function title(ev){ev=ev||EV;return (ev&&ev.title)||T('New Year Math Event');}
 /* owner: only once the database has answered, so "Add it" never shows by mistake */
-W.mxNyEvent=function(){return {state:state(),title:title(),owner:LOADED&&K.isOwner()};};
+W.mxNyEvent=function(){var ev=SIM?SIM.was:EV;return {state:stateOf(ev),title:title(ev),owner:LOADED&&K.isOwner()};};
 function load(force){
-  if(!force&&Date.now()-EV_AT<300000)return Promise.resolve(EV);
-  return K.getStrict(PATH).then(function(v){EV_AT=Date.now();LOADED=true;EV=(v&&v.id)?v:null;return EV;},function(){return EV;});
+  if(SIM||(!force&&Date.now()-EV_AT<300000))return Promise.resolve(EV);
+  return K.getStrict(PATH).then(function(v){v=(v&&v.id)?v:null;EV_AT=Date.now();LOADED=true;if(SIM)SIM.was=v;else EV=v;return EV;},function(){return EV;});
 }
 
-/* ---------- the questions ---------- */
-function makers(y){var ri=K.ri;return [
-  function(r){var a=ri(r,3,9),b=ri(r,6,12);return ['🎆 '+a+' rockets make '+b+' sparks each. How many sparks is that?',a*b];},
-  function(r){var a=ri(r,5,50);return ['📅 What year was it '+a+' years before '+y+'?',y-a];},
-  function(r){var a=ri(r,2,9);return ['🕛 How many minutes are there in '+a+' hours?',a*60];},
-  function(r){var a=ri(r,2,8);return ['📆 How many days are there in '+a+' weeks?',a*7];},
-  function(r){var a=ri(r,3,9),k=ri(r,4,12);return ['🎈 '+(a*k)+' balloons are shared equally between '+a+' tables. How many does each table get?',k];},
-  function(r){var a=ri(r,60,150),b=ri(r,15,55);return ['🥳 '+a+' people are at the party and '+b+' go home. How many are left?',a-b];},
-  function(r){var a=ri(r,10,55);return ['⏳ It is '+a+' seconds to midnight. How many seconds of that minute have passed?',60-a];},
-  function(r){var a=ri(r,2,9),b=ri(r,2,6),c=ri(r,2,6);return ['🧨 Work it out: '+a+' + '+b+' × '+c,a+b*c];},
-  function(r){var p=[10,20,25,50][ri(r,0,3)],t=ri(r,2,8)*20;return ['🎉 What is '+p+'% of '+t+' party hats?',t*p/100];},
-  function(r){var x=ri(r,3,12),b=ri(r,4,15),k=ri(r,2,5);return ['✨ Solve for x: '+k+'x + '+b+' = '+(k*x+b),x];},
-  function(r){var s=0;String(y).split('').forEach(function(c){s+=Number(c);});var a=ri(r,2,9);return ['🔢 Add the digits of '+y+', then add '+a+'.',s+a];},
-  function(r){var a=ri(r,11,16);return ['🎇 What is '+a+' squared?',a*a];},
-  function(r){var a=ri(r,2,5),b=ri(r,3,7);return ['🥤 Each guest drinks '+a+' juices. There are '+b+' tables of 4 guests. How many juices is that?',a*b*4];},
-  function(r){var d=[2,3,4,5][ri(r,0,3)],k=ri(r,4,12);return ['🎊 1/'+d+' of '+(d*k)+' streamers are gold. How many are gold?',k];}
-];}
-
-/* short sums for the fast modes */
-function quick(y){var ri=K.ri;return [
-  function(r){var a=ri(r,3,12),b=ri(r,3,12);return [a+' × '+b+' = ?',a*b];},
-  function(r){var a=ri(r,15,89),b=ri(r,12,79);return [a+' + '+b+' = ?',a+b];},
-  function(r){var a=ri(r,45,150),b=ri(r,11,44);return [a+' − '+b+' = ?',a-b];},
-  function(r){var a=ri(r,3,12),b=ri(r,3,12);return [(a*b)+' ÷ '+a+' = ?',b];},
-  function(r){var a=ri(r,4,15);return [a+'² = ?',a*a];},
-  function(r){var p=[10,20,25,50][ri(r,0,3)],t=ri(r,1,10)*20;return [p+'% of '+t+' = ?',p*t/100];},
-  function(r){var a=ri(r,6,60),b=ri(r,5,40);return [a+' + ? = '+(a+b),b];},
-  function(r){var a=ri(r,2,12);return [y+' − '+a+' = ?',y-a];},
-  function(r){var a=ri(r,2,9),b=ri(r,2,9),c=ri(r,2,9);return [a+' + '+b+' × '+c+' = ?',a+b*c];},
-  function(r){var a=ri(r,2,9),b=ri(r,3,9);return [a+' × ? = '+(a*b),b];},
-  function(r){var a=ri(r,2,6);return [a+'³ = ?',a*a*a];},
-  function(r){var a=ri(r,11,49);return ['2 × '+a+' = ?',2*a];}
-];}
-function questionsFor(mode,fresh){
-  var y=yearNow(),seed=fresh?Math.floor(Math.random()*1e9)+1:(Number(EV&&EV.seed)||2027)+(IDS.indexOf(mode)+1)*7919;
-  return K.questions(seed,(mode==='run'||mode==='catch')?quick(y):makers(y)).slice(0,PER);
+/* =====================================================================
+   questions: the player's topic, and a level that follows their answers (MAT-69)
+   ===================================================================== */
+var TOPICS={newyear:['🎆','New Year','rockets','sparks'],space:['🚀','Space','planets','moons'],animals:['🐒','Animals','monkeys','bananas'],sports:['⚽','Sports','teams','medals'],
+  ocean:['🐙','Ocean','divers','shells'],candy:['🍬','Candy','jars','candies'],food:['🍕','Food','tables','pizza slices'],games:['🎮','Games','players','coins']};
+var SKILL={add:'Addition',sub:'Subtraction',mul:'Multiplication',div:'Division',pct:'Percentages',pow:'Powers',ord:'Order of operations',miss:'Missing numbers'};
+function topic(){var t=ls('mx_ny_topic');return TOPICS[t]?t:'newyear';}
+var AD=null;   /* {lv, w: {skill: how often it went wrong lately}} */
+function adKey(){return 'mx_ny_level_'+(me()||'');}
+function adapt(){
+  if(AD)return AD;
+  var a=null;if(!SIM)try{a=JSON.parse(ls(adKey())||'null');}catch(e){}
+  AD={lv:a&&a.lv>=1&&a.lv<6?a.lv:2,w:a&&a.w||{},last:[]};return AD;
 }
+function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+/* one sum of a kind at a level from 1 to 5: [text, answer, numbers for a story] */
+function sum(k,l){
+  var i=l-1,a,b,c,p,t;
+  if(k==='add'){t=[9,30,75,160,400][i];a=rnd(Math.ceil(t/3),t);b=rnd(2+Math.floor(t/5),t);return [a+' + '+b,a+b,a,b];}
+  if(k==='sub'){t=[9,25,60,120,350][i];b=rnd(2+Math.floor(t/5),t);c=rnd(1+Math.floor(t/6),t);return [(b+c)+' − '+b,c,b+c,b];}
+  if(k==='mul'){a=rnd([2,3,4,6,12][i],[5,9,12,12,19][i]);b=rnd([2,2,3,7,4][i],[5,9,9,12,9][i]);return [a+' × '+b,a*b,a,b];}
+  if(k==='div'){a=rnd([2,2,3,6,7][i],[5,9,9,12,12][i]);b=rnd([2,2,4,6,11][i],[5,9,12,12,19][i]);return [(a*b)+' ÷ '+a,b,a,a*b];}
+  if(k==='pct'){p=pick([[50],[50,10],[10,20,25,50],[5,15,20,75],[15,35,45,65]][i]);t=20*rnd(1,[4,6,10,10,12][i]);return [p+'% of '+t,p*t/100,p,t];}
+  if(k==='pow'){if(l>3&&Math.random()<.4){a=rnd(2,l===4?5:8);return [a+'³',a*a*a];}a=rnd([2,2,5,9,12][i],[5,9,12,16,21][i]);return [a+'²',a*a];}
+  if(k==='ord'){a=rnd(2,9);b=rnd(2,[4,6,9,9,12][i]);c=rnd(2,[4,6,9,9,9][i]);if(l===1)return [a+' + '+b+' + '+c,a+b+c];if(l<4)return [a+' + '+b+' × '+c,a+b*c];if(l===4)return ['('+a+' + '+b+') × '+c,(a+b)*c];
+    t=rnd(2,5);p=rnd(2,4);return [(b+8)+' × '+c+' − '+t+' × '+p,(b+8)*c-t*p];}
+  a=rnd(2,[6,9,9,12,12][i]);b=rnd(3,[8,30,9,12,15][i]);
+  if(l<3)return [a+' + ? = '+(a+b),b];
+  if(l===3)return [a+' × ? = '+(a*b),b];
+  c=rnd(3,20);return [a+' × ? + '+c+' = '+(a*b+c),b];
+}
+/* the same sum as a small story about the topic; null = this one stays a plain sum */
+function story(k,q,o){
+  var w=o[2],n=o[3];
+  if(k==='add')return 'You win '+q[2]+' '+n+', then '+q[3]+' more. How many '+n+' do you have?';
+  if(k==='sub')return 'There were '+q[2]+' '+n+' and '+q[3]+' are gone. How many are left?';
+  if(k==='mul')return 'There are '+q[2]+' '+w+' with '+q[3]+' '+n+' each. How many '+n+' is that?';
+  if(k==='div')return q[3]+' '+n+' are shared equally between '+q[2]+' '+w+'. How many does each get?';
+  if(k==='pct')return 'What is '+q[2]+'% of '+q[3]+' '+n+'?';
+  return null;
+}
+function options(a,k){
+  var o=[a],near=[a+1,a-1,a+2,a-2,a+10,a-10];if(k==='mul'||k==='pow')near.push(a+rnd(3,9),a-rnd(3,9));
+  for(var n=0;o.length<4&&n<60;n++){var d=n<30?pick(near):a+rnd(1,12);if(d>=0&&o.indexOf(d)<0)o.push(d);}
+  for(var i=o.length-1;i>0;i--){var j=rnd(0,i),t=o[i];o[i]=o[j];o[j]=t;}
+  return o;
+}
+function nextQuestion(mode){
+  var a=adapt(),ks=Object.keys(SKILL).filter(function(k){return a.last.indexOf(k)<0;}),tot=0,o=TOPICS[topic()];
+  ks.forEach(function(k){tot+=1+2*(a.w[k]||0);});
+  var x=Math.random()*tot,k=ks[0];for(var i=0;i<ks.length;i++){x-=1+2*(a.w[ks[i]]||0);if(x<=0){k=ks[i];break;}}
+  a.last=[k].concat(a.last).slice(0,2);
+  var l=Math.max(1,Math.min(5,Math.floor(a.lv)-((a.w[k]||0)>=1?1:0))),q=sum(k,l),slow=mode==='rocket'||mode==='climb',s=slow?story(k,q,o):null;
+  return {q:o[0]+' '+(s||(q[0].indexOf('?')<0?q[0]+' = ?':q[0])),a:q[1],opts:options(q[1],k),lv:l,k:k};
+}
+/* speed: 1 = at once, 0 = at the last moment */
+function said(q,ok,speed){
+  var a=adapt(),w=a.w[q.k]||0;
+  a.lv=Math.max(1,Math.min(5.9,a.lv+(ok?(speed>.5?.5:.3):-.7)));
+  a.w[q.k]=Math.max(0,Math.min(3,ok?w-.5:w+1));
+  if(!SIM)ls(adKey(),JSON.stringify({lv:Math.round(a.lv*100)/100,w:a.w}));
+}
+function weak(){var a=adapt(),b=null;Object.keys(a.w).forEach(function(k){if(a.w[k]>=1&&SKILL[k]&&(!b||a.w[k]>a.w[b]))b=k;});return b;}
 
-/* ---------- rewards: once per member and once per mode, kept forever ---------- */
-function once(path,rec){
-  return K.getStrict(path).then(function(old){
-    if(old){if(!old.paid)K.payPoints(path,old);return old;}
-    return K.put(path,rec).then(function(ok){if(!ok)return null;K.payPoints(path,rec);return rec;});
+/* =====================================================================
+   rewards (MAT-68): every one is its own record, so nothing is given twice
+   ===================================================================== */
+var GOALS=[['p3','🎮','Play 3 games','plays',3,5],['p8','🎮','Play 8 games','plays',8,10],['p15','🎮','Play 15 games','plays',15,20],['p30','🎮','Play 30 games','plays',30,30],
+  ['all','🎯','Play all four games','kinds',4,15],['s150','⭐','High score 150','score',150,10],['s300','⭐','High score 300','score',300,15],['s450','⭐','High score 450','score',450,25],['s600','⭐','High score 600','score',600,40],
+  ['l40','🪩','40 in Sparkle Party','lobby',40,10],['l80','🪩','80 in Sparkle Party','lobby',80,20]];
+var TIERS=[['🎆','New Year'],['🥉','Bronze'],['🥈','Silver'],['🥇','Gold'],['💎','Diamond']];
+function value(r,k){r=r||{};return k==='kinds'?Object.keys(r.modes||{}).length:k==='lobby'?Number(r.lobby&&r.lobby.b)||0:Number(r[k])||0;}
+function done(r){return GOALS.filter(function(g){return value(r,g[3])>=g[4];});}
+function tier(r){var n=done(r).length;return n>=10?4:n>=7?3:n>=4?2:n>=2?1:0;}
+var PAID={},CHAIN=Promise.resolve();
+function pay(path,rec){if(PAID[path]||rec.paid)return;PAID[path]=1;if(SIM){rec.paid=true;SIM.db[path]=copy(rec);}else K.payPoints(path,rec);}
+/* one read of the member's own rewards, then only what is missing is written */
+function grant(rec,bonus){
+  var job=CHAIN.then(function(){
+    if(!me()||!EV)return null;
+    var id=EV.id,sim=SIM;
+    return (SIM?Promise.resolve(rewards()):K.getStrict(rewPath())).then(function(have){
+      if(SIM!==sim||!EV||EV.id!==id)return null;
+      have=have||{};var fresh=[],jobs=[];
+      function give(key,o){
+        var p=rewPath(key),old=have[key];
+        if(old){pay(p,old);return;}
+        o.paid=false;o.at=Date.now();
+        jobs.push(put(p,o).then(function(ok){if(!ok)throw new Error('save');fresh.push(key.slice(id.length+1)||'join');if(!SIM)K.addReward(me(),key,o);pay(p,o);}));
+      }
+      var main=have[id],t=tier(rec);
+      if(!main)give(id,{ny:Number(EV.year),nyTheme:true,tier:t,points:20,score:rec.score});
+      else{
+        pay(rewPath(id),main);
+        if(main.score!==rec.score||(main.tier||0)!==t){main.score=rec.score;main.tier=t;if(!SIM)K.addReward(me(),id,main);jobs.push(put(rewPath(id)+'/score',rec.score),put(rewPath(id)+'/tier',t));if(SIM)SIM.db[rewPath(id)]=copy(main);}
+      }
+      IDS.forEach(function(k){var m=(rec.modes||{})[k];if(m&&Number(m.r)>0)give(id+'-'+k,{points:Number(m.r)*4});});
+      done(rec).forEach(function(g){give(id+'-'+g[0],{points:g[5]});});
+      if(bonus)give(id+'-owner',{points:50,ny:Number(EV.year),nyOwner:true});
+      return Promise.all(jobs).then(function(){return fresh;});
+    });
   });
+  CHAIN=job['catch'](function(){});
+  return job['catch'](function(){return null;});
 }
-function grant(mode,right,score){
-  var u=K.me();if(!u||!EV)return Promise.resolve(null);
-  var id=EV.id,base='/eventRewards/'+K.enc(u)+'/';
-  return once(base+K.enc(id),{ny:Number(EV.year),nyTheme:true,points:20,paid:false,score:score,at:Date.now()}).then(function(rec){
-    if(!rec)return null;
-    if(rec.score!==score){rec.score=score;K.put(base+K.enc(id)+'/score',score);}
-    K.addReward(u,id,rec);
-    if(!right)return rec;
-    return once(base+K.enc(id+'-'+mode),{points:right*4,paid:false,at:Date.now()}).then(function(m){if(m)K.addReward(u,id+'-'+mode,m);return m?rec:null;});
-  })['catch'](function(){return null;});
-}
-function won(){var r=K.rewards(),n=0;Object.keys(r).forEach(function(k){if(EV&&k.indexOf(EV.id)===0&&r[k])n+=Number(r[k].points)||0;});return n;}
+function won(){var r=rewards(),n=0;Object.keys(r).forEach(function(k){if(EV&&k.indexOf(EV.id)===0&&r[k])n+=Number(r[k].points)||0;});return n;}
 
-/* ---------- the event page (looks come from matix-xmas.js) ---------- */
+/* =====================================================================
+   the lobby (MAT-67): who is here, and how many are in each game
+   ===================================================================== */
+var LOB={},LOB_AT=0,LOB_T=0,BEAT=0,SKEW=0,WHERE='',LOOKS={},ASKED={},IDLE=Date.now();
+var FAKE=['luna','omar','maya','zain','nour','leo','sara','adam','yasmine','karim','lea','rami','tala','jad'];
+function beat(g){
+  if(g)WHERE=g;
+  if(!WHERE||!me()||!EV||state()!=='live')return;
+  BEAT=Date.now();var t0=BEAT;
+  if(SIM){SIM.db[lobbyPath(me())]={g:WHERE,at:t0};return;}
+  /* the database sets the time; what comes back tells how far off this device's clock is */
+  K.put(lobbyPath(me()),{g:WHERE,at:{'.sv':'timestamp'}}).then(function(v){if(v&&v.at>1e12)SKEW=v.at-(t0+Date.now())/2;});
+}
+function leave(){var w=WHERE;WHERE='';if(!w||!EV||!me())return;put(lobbyPath(me()),null);}
+function here(){
+  var o={},now=Date.now()+SKEW;Object.keys(LOB).forEach(function(u){var v=LOB[u];if(v&&now-Number(v.at)<150000)o[u]=v.g||'lobby';});
+  if(me()&&WHERE)o[me()]=WHERE;return o;
+}
+function count(g){var h=here();return Object.keys(h).filter(function(u){return h[u]===g;}).length+(SIM&&SIM.full&&IDS.indexOf(g)>-1?CAP:0);}
+function lobbyLoad(){
+  LOB_AT=Date.now();
+  if(SIM){var o={},g=['lobby','lobby','run','rocket','lobby','climb','catch'];FAKE.forEach(function(u,i){o[u]={g:g[(i+Math.floor(Date.now()/20000)*(i%3))%7],at:Date.now()};LOOKS[u]=LOOKS[u]||{skin:i%5,hairColor:i%4,shirt:(i*3+1)%7,pants:i%5,hair:i%5,hat:i%4===0?1+i%6:0};});LOB=o;drawLobby();return;}
+  var ev=EV.id;K.getStrict(lobbyPath()).then(function(v){if(SIM||!EV||EV.id!==ev)return;LOB=v||{};drawLobby();},function(){});
+}
+/* slower with more players, and slower when nobody touches the screen */
+function lobbyEvery(){var n=Object.keys(LOB).length,s=Math.max(20,Math.min(60,n*.8));return (Date.now()-IDLE>300000?60:s)*1000;}
+/* an avatar is read once per person per visit, at most 18 people */
+function looks(u,then){
+  if(u===me())return look();
+  if(LOOKS[u])return LOOKS[u];
+  if(!ASKED[u]&&!SIM){ASKED[u]=1;K.get('/profiles/'+K.enc(u)+'/avatar3d').then(function(v){LOOKS[u]=v&&typeof v==='object'?v:{};then();});}
+  return null;
+}
+var LOB_KEY='',LOB_W=0;
+function soonLobby(){if(!LOB_W)LOB_W=setTimeout(function(){LOB_W=0;drawLobby();},250);}
+function drawLobby(){
+  var b=$('nyLobby');
+  if(!b||PLAYING)return;
+  var h=here(),us=Object.keys(h).sort(function(a,c){return a===me()?-1:c===me()?1:(h[a]==='lobby'?0:1)-(h[c]==='lobby'?0:1)||(a<c?-1:1);}),show=us.slice(0,18),M=W.mxNyGame?W.mxNyGame.MODES:{};
+  var cf=show.map(function(u){return looks(u,soonLobby);}),key=JSON.stringify([show.map(function(u){return [u,h[u]];}),us.length,cf]);
+  if(key!==LOB_KEY){
+    LOB_KEY=key;
+    b.innerHTML='<div class="ny-stage"><div class="ny-stage-h"><b>'+E(T('Lobby'))+'</b><span>🟢 '+us.length+' '+E(T(us.length===1?'player here':'players here'))+'</span></div><div class="ny-crowd">'
+      +show.map(function(u,i){var p='';try{p=cf[i]&&W.mxAvatar3D?W.mxAvatar3D.snapshot(cf[i],160):'';}catch(e){}
+        return '<div class="ny-p'+(u===me()?' me':'')+(h[u]==='lobby'?'':' in')+'" style="--d:'+(i%5)*.17+'s">'+(p?'<img alt="" src="'+p+'">':'<i>🙂</i>')+'<b>'+E(u===me()?T('You'):'@'+u)+'</b><small>'+(h[u]==='lobby'?'':(M[h[u]]?M[h[u]].e+' '+E(T(h[u]==='party'?'Playing':M[h[u]].n)):h[u]==='party'?'🪩 '+E(T('Playing')):''))+'</small></div>';}).join('')
+      +(us.length>18?'<div class="ny-p"><i>+'+(us.length-18)+'</i><b>'+E(T('more'))+'</b></div>':'')+'</div></div>';
+  }
+  var full=0;
+  D.querySelectorAll('#nyPlay [data-nyc]').forEach(function(x){var n=Math.min(CAP,count(x.dataset.nyc)),f=n>=CAP;if(f)full++;x.textContent='👥 '+n+' / '+CAP+(f?' · '+T('FULL'):'');x.closest('button').classList.toggle('full',f);});
+  var pc=$('nyPartyN');if(pc)pc.textContent='👥 '+count('party')+' '+T('dancing now');
+  var p=$('nyParty');if(p)p.classList.toggle('hot',full===IDS.length);
+  var ft=$('nyFull');if(ft)ft.style.display=full===IDS.length?'':'none';
+}
+
+/* =====================================================================
+   the owner is on (MAT-70)
+   ===================================================================== */
+var ON={at:0,seen:0,on:false,asked:0,wrote:0};
+function ownerOn(){return SIM?!!SIM.owner:ON.on;}
+function shareOn(){return ls('mx_ny_owner_hide')!=='1';}
+function ownerTick(){
+  if(SIM||D.hidden||!me()||!EV||EV.off)return;
+  var now=Date.now(),y=Number(EV.year),o=K.isOwner();
+  /* members in other time zones have the event a few hours earlier or later */
+  if(o&&LOADED&&shareOn()&&now-ON.wrote>120000&&now>new Date(y,0,1).getTime()-14*36e5&&now<new Date(y,0,2).getTime()+14*36e5){ON.wrote=now;K.put(OWN,{at:{'.sv':'timestamp'},by:me()});}
+  if(o||stateOf(EV)!=='live'||now-ON.asked<60000)return;
+  ON.asked=now;
+  K.getStrict(OWN).then(function(v){
+    if(SIM)return;
+    var at=Number(v&&v.at)||0,on=at>0&&(Math.abs(Date.now()+SKEW-at)<270000||(ON.at>0&&at!==ON.at));ON.at=at;
+    var was=ON.on;ON.on=on;
+    if(on&&!was)tell();
+    if(on!==was)paintOwner();
+  },function(){});
+}
+var SAY='THE OWNER IS ON',SAY2='Play the live event to get special stuff like bonus points and other stuff!';
+/* on the page, and as a system notification when the member allowed them. At most once every 30 minutes */
+function tell(){
+  if(!SIM){var l=Number(ls('mx_ny_owner_told'))||0;if(Date.now()-l<18e5)return;ls('mx_ny_owner_told',String(Date.now()));}
+  if(!PLAYING)pop();
+  if(SIM)return;
+  try{
+    if(W.MatixAndroid){W.MatixAndroid.postMessage(JSON.stringify({t:'notify',from:'matix-event',name:'Matix',title:'👑 '+T(SAY),body:T(SAY2)}));}
+    else if('Notification' in W&&Notification.permission==='granted'){var n=new Notification('👑 '+T(SAY),{body:T(SAY2),tag:'matix-event'});n.onclick=function(){W.focus();n.close();open();};}
+  }catch(e){}
+}
+function pop(){
+  var o=$('nyPop');if(o)o.remove();
+  o=D.createElement('div');o.id='nyPop';o.className='ny-pop';o.setAttribute('role','alert');
+  o.innerHTML='<span class="ny-pop-c" aria-hidden="true">👑</span><div><b>'+E(T(SAY))+'</b><p>'+E(T(SAY2))+'</p></div><div class="ny-pop-b"><button type="button" class="xm-btn" id="nyPopGo">'+E(T('Play now'))+'</button><button type="button" class="xm-btn ghost" id="nyPopX" aria-label="'+E(T('Close'))+'">✕</button></div>';
+  D.body.appendChild(o);var t=setTimeout(function(){o.remove();},15000);
+  $('nyPopX').onclick=function(){clearTimeout(t);o.remove();};
+  $('nyPopGo').onclick=function(){clearTimeout(t);o.remove();if(!$('nyOv'))open();};
+}
+function canAsk(){
+  if(W.MatixAndroid)return !!(W.mxNotify&&!W.mxNotify.allowed());
+  return 'Notification' in W&&Notification.permission==='default';
+}
+function askNotify(){try{if(W.MatixAndroid)W.mxNotify.ask();else Notification.requestPermission().then(paintOwner);}catch(e){}}
+function paintOwner(){
+  var b=$('nyOwn');if(!b)return;
+  var got=EV&&rewards()[EV.id+'-owner'];
+  b.innerHTML=state()!=='live'||!me()||own()?'':ownerOn()?'<div class="ny-gold">👑 <b>'+E(T(SAY))+'</b> '+E(T(got?'You have the owner bonus. The golden trail stays on while the owner is here.':'Finish any game now: +50 points, a special badge and a golden trail.'))+'</div>'
+    :canAsk()?'<button type="button" class="xm-btn ghost" id="nyAsk">🔔 '+E(T('Tell me when the owner is on'))+'</button>':'';
+  if($('nyAsk'))$('nyAsk').onclick=askNotify;
+}
+
+/* =====================================================================
+   the event page (looks come from matix-xmas.js)
+   ===================================================================== */
 var css=D.createElement('style');
 css.textContent='.xm-ov.ny{background:radial-gradient(ellipse at top,#4c1d95,#0f0a2a 70%)}.xm-ov.ny .xm-opts button{background:#7c3aed}.xm-ov.ny .xm-opts button:nth-child(2){background:#be185d}.xm-ov.ny .xm-opts button:nth-child(3){background:#1d4ed8}.xm-ov.ny .xm-opts button:nth-child(4){background:#b45309}'
  +'.ny-av{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.ny-av img{width:150px;height:150px;border-radius:26px;background:radial-gradient(circle at 50% 35%,rgba(253,224,71,.5),rgba(167,139,250,.25))}.ny-av>div{flex:1;min-width:190px}'
  +'.ny-modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}.ny-modes button{border:0;border-radius:20px;padding:16px 12px;font:inherit;font-weight:900;color:#fff;cursor:pointer;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.3)}.ny-modes button:nth-child(1){background:linear-gradient(160deg,#ec4899,#9d174d)}.ny-modes button:nth-child(2){background:linear-gradient(160deg,#8b5cf6,#4c1d95)}.ny-modes button:nth-child(3){background:linear-gradient(160deg,#0ea5e9,#075985)}.ny-modes button:nth-child(4){background:linear-gradient(160deg,#f97316,#9a3412)}'
  +'.ny-modes span{display:block;font-size:2.4rem;line-height:1.2}.ny-modes small{display:block;font-weight:600;opacity:.9;margin-top:2px}.ny-modes em{display:inline-block;margin-top:8px;font-style:normal;background:rgba(0,0,0,.28);border-radius:99px;padding:3px 10px;font-size:.85rem}'
+ +'.ny-modes button.full{filter:grayscale(.75);opacity:.75}.ny-modes em+em{margin-inline-start:0;display:block;margin:6px auto 0;width:max-content;max-width:100%}'
+ +'.ny-stage{border-radius:22px;overflow:hidden;margin:14px 0;border:1px solid rgba(250,204,21,.45);background:radial-gradient(ellipse at 50% 110%,rgba(244,114,182,.55),transparent 60%),radial-gradient(circle at 15% 0,rgba(56,189,248,.3),transparent 40%),radial-gradient(circle at 85% 0,rgba(253,224,71,.28),transparent 40%),linear-gradient(#0f0a2a,#3b1578)}'
+ +'.ny-stage-h{display:flex;justify-content:space-between;gap:10px;padding:12px 16px 0;font-weight:800}.ny-crowd{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 2px;padding:6px 8px 12px;max-height:330px;overflow:auto}'
+ +'.ny-p{width:84px;text-align:center;font-size:.78rem}.ny-p img,.ny-p i{display:block;width:84px;height:84px;margin:0 auto -4px;font-style:normal;font-size:2rem;line-height:84px;animation:nyDance .85s ease-in-out infinite alternate;animation-delay:var(--d)}.ny-p b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ny-p.me b{color:#fde047}.ny-p small{opacity:.8;display:block;min-height:1.1em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ny-p.in img{opacity:.6;animation:none}@keyframes nyDance{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-7px) rotate(3deg)}}body.no-motion .ny-p img{animation:none}'
+ +'.ny-party{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;border:0;border-radius:20px;padding:14px 16px;font:inherit;font-weight:900;color:#fff;text-align:start;cursor:pointer;background:linear-gradient(100deg,#db2777,#7c3aed,#0ea5e9);box-shadow:0 5px 0 rgba(0,0,0,.3)}.ny-party span{font-size:2.4rem}.ny-party small{display:block;font-weight:600;opacity:.92}.ny-party.hot{outline:3px solid #fde047}'
+ +'.ny-topics{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ny-topics button{min-height:44px;border:2px solid transparent;border-radius:99px;padding:6px 14px;font:inherit;font-weight:800;color:#fff;background:rgba(255,255,255,.12);cursor:pointer}.ny-topics button[aria-pressed=true]{border-color:#fde047;background:rgba(253,224,71,.2)}'
+ +'.ny-goal{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;padding:7px 0;font-weight:700}.ny-goal u{grid-column:2;height:7px;border-radius:9px;background:rgba(255,255,255,.16);overflow:hidden;text-decoration:none}.ny-goal u i{display:block;height:100%;background:#fde047;border-radius:9px}.ny-goal.ok{opacity:.75}.ny-goal.ok u i{background:#4ade80}'
+ +'.ny-gold{background:linear-gradient(100deg,#fde047,#f59e0b);color:#3b0764;border-radius:16px;padding:12px 16px;margin:12px 0;font-weight:700}'
+ +'.ny-pop{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:100011;width:min(480px,calc(100vw - 24px));box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:16px;border-radius:22px;color:#3b0764;background:linear-gradient(120deg,#fef08a,#fbbf24);box-shadow:0 18px 50px -10px rgba(0,0,0,.6);font-family:inherit}.ny-pop-c{font-size:2.4rem}.ny-pop>div:nth-child(2){flex:1;min-width:190px}.ny-pop b{font-size:1.15rem}.ny-pop p{margin:2px 0 0;font-weight:600;color:inherit}.ny-pop-b{display:flex;gap:8px;width:100%;justify-content:flex-end}.ny-pop .xm-btn{margin:0;background:#5b21b6;color:#fff}.ny-pop .xm-btn.ghost{background:rgba(59,7,100,.14);color:#3b0764}'
+ +'.ny-test{position:sticky;top:0;z-index:5;background:#fde047;color:#3b0764;border-radius:0 0 18px 18px;padding:10px 14px;font-weight:800}.ny-test div{display:flex;gap:6px;margin-top:6px;overflow-x:auto;padding-bottom:4px}.ny-test button{flex:none;white-space:nowrap;min-height:40px;border:2px solid #5b21b6;border-radius:99px;padding:4px 12px;font:inherit;font-weight:800;background:transparent;color:#3b0764;cursor:pointer}.ny-test button[aria-pressed=true]{background:#5b21b6;color:#fff}'
  +'body.ny-edit .mh-custom{z-index:100012}';
 D.head.appendChild(css);
-function close(){var o=$('nyOv');if(o)o.remove();PLAYING=false;SHOWN='';LOOK='';SE.paint();}
+function close(){
+  if(SIM)return endTest();
+  leave();var o=$('nyOv');if(o)o.remove();PLAYING=false;SHOWN='';LOOK='';LOB_KEY='';SE.paint();
+}
 function open(){
   var o=$('nyOv');
-  if(!o){o=D.createElement('div');o.id='nyOv';o.className='xm-ov ny';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',title());D.body.appendChild(o);}
+  if(!o){o=D.createElement('div');o.id='nyOv';o.className='xm-ov ny';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',title());D.body.appendChild(o);o.addEventListener('pointerdown',function(){IDLE=Date.now();});}
   o.innerHTML='<div class="xm-in"><p class="xm-sub">'+E(T('Loading…'))+'</p></div>';
-  Promise.all([load(true),K.loadRewards(true)]).then(draw);
+  Promise.all([load(true),K.loadRewards(true)]).then(function(){if($('nyOv'))draw();});
 }
 W.mxNyOpen=open;
 var SHOWN='';
 function draw(){
   var o=$('nyOv');if(!o)return;
-  var st=SHOWN=state(),u=K.me(),h='<div class="xm-in"><div class="xm-top"><button type="button" id="nyX">← '+E(T('Back'))+'</button></div><div class="xm-big" aria-hidden="true">🎆</div><h1 class="xm-h">'+E(title())+'</h1>';
+  LOB_KEY='';
+  var st=SHOWN=state(),u=me(),h=(SIM?testBar():'')+'<div class="xm-in"><div class="xm-top"><button type="button" id="nyX">← '+E(T('Back'))+'</button></div><div class="xm-big" aria-hidden="true">🎆</div><h1 class="xm-h">'+E(title())+'</h1>';
   if(st==='none')h+='<p class="xm-sub">'+E(T('No New Year event is planned yet.'))+'</p>';
-  if(st==='soon')h+='<div class="xm-big" id="nyOvCd"></div><p class="xm-sub">'+E(T('It opens by itself at midnight and stays open all day on January 1, in your own time zone. Bring your avatar and play four 3D math games: Bridge Run, Firework Launch, Clock Tower Climb and Gift Catch. Everybody who plays wins rewards that stay with you forever.'))+'</p>';
+  if(st==='soon')h+='<div class="xm-big" id="nyOvCd"></div><p class="xm-sub">'+E(T('It opens by itself at midnight and stays open all day on January 1, in your own time zone. Meet everybody in the lobby, bring your avatar and play four 3D math games and the lobby game. The more you play and the higher your score, the more you win.'))+'</p>';
   if(st!=='none'&&!u)h+='<div class="xm-card">'+E(T('Sign in to take part and win the rewards.'))+'</div>';
-  h+='<div id="nyPlay"></div><div id="nyRew"></div><div id="nyBoard"></div>'+(K.isOwner()?owner(st):'')+'</div>';
+  h+='<div id="nyOwn"></div><div id="nyLobby"></div><div id="nyPlay"></div><div id="nyRew"></div><div id="nyBoard"></div>'+(own()?owner(st):'')+'</div>';
   o.innerHTML=h;$('nyX').onclick=close;
-  if(K.isOwner())wire(st);
+  if(SIM)wireTest();
+  if(own())wire(st);
+  paintOwner();
   if(u&&(st==='live'||st==='ended'))drawPlay(st);
-  if(u&&st==='soon')drawAvatar($('nyPlay'),false);
-  if(st!=='none'&&u)drawRewards();
+  if(u&&st==='soon'){drawAvatar($('nyPlay'),false);drawRewards();}
   if(st==='live'||st==='ended')drawBoard();
   clock();
 }
 function drawRewards(){
   var b=$('nyRew');if(!b||!EV)return;
-  var r=K.rewards()[EV.id],c=function(e,t){return '<div class="'+(r?'':'off')+'"><span>'+e+'</span>'+E(t)+'</div>';};
-  b.innerHTML='<div class="xm-card"><h3 style="margin:0 0 8px">🎁 '+E(T(r?'Your rewards':'Rewards to win'))+'</h3><div class="xm-rw">'+c('🎆',T('New Year badge')+' '+EV.year)+c('⭐',r?'+'+won()+' '+T('points'):T('Points'))+c('🎨',T('New Year theme'))+'</div></div>';
+  var r=rewards()[EV.id],t=TIERS[r?Number(r.tier)||0:0],c=function(e,x){return '<div class="'+(r?'':'off')+'"><span>'+e+'</span>'+E(x)+'</div>';},n=done(MINE).length;
+  b.innerHTML='<div class="xm-card"><h3 style="margin:0 0 8px">🎁 '+E(T(r?'Your rewards':'Rewards to win'))+'</h3><div class="xm-rw">'+c(t[0],T(t[1])+' '+T('badge')+' '+EV.year)+c('⭐',r?'+'+won()+' '+T('points'):T('Points'))+c('🎨',T('New Year theme'))+(rewards()[EV.id+'-owner']?c('👑',T('Played with the owner')):'')+'</div>'
+    +'<h3 style="margin:16px 0 4px">🎯 '+E(T('Goals'))+' · '+n+' / '+GOALS.length+'</h3><p class="xm-sub" style="margin:0 0 4px">'+E(T('Every goal gives points. 2 goals make your badge bronze, 4 silver, 7 gold and 10 diamond.'))+'</p>'
+    +GOALS.map(function(g){var v=Math.min(g[4],value(MINE,g[3])),ok=v>=g[4];return '<div class="ny-goal'+(ok?' ok':'')+'"><span>'+(ok?'✅':g[1])+'</span><span>'+E(T(g[2]))+'</span><b>+'+g[5]+'</b><u><i style="width:'+Math.round(100*v/g[4])+'%"></i></u></div>';}).join('')+'</div>';
 }
+/* everybody's scores: read when the page opens and after your own score changes, at most every 3 minutes otherwise */
+var BOARD=null,BOARD_AT=0,BOARD_ID='';
 function drawBoard(){
   if(!EV)return;
-  K.get('/eventPlays/'+K.enc(EV.id)).then(function(o){
+  var id=EV.id,sim=SIM;
+  function show(o){
     var b=$('nyBoard');if(!b)return;
-    var a=Object.keys(o||{}).map(function(k){var v=o[k]||{};return {u:k,s:Number(v.score)||0};}).sort(function(x,y){return y.s-x.s;});
+    var a=Object.keys(o||{}).map(function(k){var v=o[k]||{};return {u:k,s:Number(k===me()&&MINE?MINE.score:v.score)||0};});
+    if(MINE&&me()&&!a.some(function(x){return x.u===me();}))a.push({u:me(),s:Number(MINE.score)||0});
+    a.sort(function(x,y){return y.s-x.s;});
     b.innerHTML='<div class="xm-card"><h3 style="margin:0">🏆 '+E(T('Leaderboard'))+'</h3><p class="xm-sub" style="margin:4px 0 0">'+a.length+' '+E(T('players'))+'</p><ol class="xm-lb">'
-      +a.slice(0,10).map(function(x,i){return '<li class="'+(x.u===K.me()?'me':'')+'"><span>'+(i<3?['🥇','🥈','🥉'][i]:(i+1)+'.')+' @'+E(x.u)+'</span><b>'+x.s+'</b></li>';}).join('')+'</ol></div>';
-  });
+      +a.slice(0,10).map(function(x,i){return '<li class="'+(x.u===me()?'me':'')+'"><span>'+(i<3?['🥇','🥈','🥉'][i]:(i+1)+'.')+' @'+E(x.u)+'</span><b>'+x.s+'</b></li>';}).join('')+'</ol></div>';
+  }
+  if(SIM){var o={};FAKE.slice(0,9).forEach(function(u,i){o[u]={score:470-i*47};});return show(o);}
+  if(BOARD&&BOARD_ID===id&&Date.now()-BOARD_AT<180000)return show(BOARD);
+  K.getStrict(playsPath()).then(function(v){if(SIM!==sim)return;BOARD=v||{};BOARD_AT=Date.now();BOARD_ID=id;show(BOARD);},function(){});
 }
-/* step 1: your avatar. The editor is the one from My User / My account */
+/* step 1: your avatar and your question topic. The editor is the one from My User / My account */
 function look(){try{return W.mxAvatarCfg?W.mxAvatarCfg():{};}catch(e){return {};}}
 function pic(){try{return W.mxAvatar3D?W.mxAvatar3D.snapshot(look(),320):'';}catch(e){return '';}}
 function edit(){
@@ -154,64 +358,81 @@ function edit(){
   D.body.classList.add('ny-edit');W.mxOpenCustomize();
   var b=$('mhBack'),was=b&&b.onclick;if(!b){D.body.classList.remove('ny-edit');return;}
   b.textContent='✓ '+T('Done');
-  b.onclick=function(){if(was)was.call(b);D.body.classList.remove('ny-edit');LOOK='';paintLook();};
+  b.onclick=function(){if(was)was.call(b);D.body.classList.remove('ny-edit');LOOK='';paintLook();drawLobby();};
 }
 function paintLook(){var i=$('nyPic');if(!i)return;var k=JSON.stringify(look());if(k===LOOK)return;LOOK=k;var p=pic();if(p)i.src=p;}
+function topicsHtml(){var t=topic();return '<h3 style="margin:14px 0 0">🧠 '+E(T('Your question theme'))+'</h3><p class="xm-sub" style="margin:4px 0 0">'+E(T('Questions get harder when you are right and easier when you miss, and bring back what you got wrong.'))+'</p><div class="ny-topics">'+Object.keys(TOPICS).map(function(k){return '<button type="button" data-nyt="'+k+'" aria-pressed="'+(k===t)+'">'+TOPICS[k][0]+' '+E(T(TOPICS[k][1]))+'</button>';}).join('')+'</div>';}
+function wireTopics(b){b.querySelectorAll('[data-nyt]').forEach(function(x){x.onclick=function(){ls('mx_ny_topic',x.dataset.nyt);b.querySelectorAll('[data-nyt]').forEach(function(y){y.setAttribute('aria-pressed',String(y===x));});};});}
 function drawAvatar(b,join){
   if(!b||!W.mxAvatar3D||!W.mxOpenCustomize)return false;
   b.innerHTML='<div class="xm-card"><div class="ny-av"><img id="nyPic" alt="'+E(T('Your avatar'))+'"><div><h3 style="margin:0">'+E(T(join?'First, your avatar':'Your avatar'))+'</h3><p class="xm-sub" style="margin:6px 0 4px">'+E(T('This is you in the game. Change anything you like.'))+'</p>'
-    +(join?'<button type="button" class="xm-btn" id="nyJoin">✓ '+E(T('Looks good, join'))+'</button>':'')+'<button type="button" class="xm-btn ghost" id="nyEdit">🎨 '+E(T('Edit avatar'))+'</button></div></div></div>';
-  LOOK='';paintLook();$('nyEdit').onclick=edit;return true;
+    +(join?'<button type="button" class="xm-btn" id="nyJoin">✓ '+E(T('Go to the lobby'))+'</button>':'')+'<button type="button" class="xm-btn ghost" id="nyEdit">🎨 '+E(T('Edit avatar'))+'</button></div></div>'+topicsHtml()+'</div>';
+  LOOK='';paintLook();$('nyEdit').onclick=edit;wireTopics(b);return true;
 }
-function modesHtml(st,done){
+function modesHtml(m){
   var M=W.mxNyGame?W.mxNyGame.MODES:{};
-  return '<div class="ny-modes">'+IDS.map(function(id){var m=M[id]||{e:'🎆',n:id,d:''},d=done&&done[id];
-    return '<button type="button" data-nym="'+id+'"><span>'+m.e+'</span>'+E(T(m.n))+'<small>'+E(T(m.d))+'</small><em>'+(d?'✅ ⭐ '+(Number(d.s)||0)+' · '+(Number(d.r)||0)+'/'+(Number(d.t)||PER):'▶ '+E(T('Play')))+'</em></button>';}).join('')+'</div>';
+  return '<div class="ny-modes">'+IDS.map(function(id){var o=M[id]||{e:'🎆',n:id,d:''},d=m&&m[id];
+    return '<button type="button" data-nym="'+id+'"><span>'+o.e+'</span>'+E(T(o.n))+'<small>'+E(T(o.d))+'</small><em>'+(d?'🏅 '+E(T('Best'))+' '+(Number(d.s)||0):'▶ '+E(T('Play')))+'</em><em data-nyc="'+id+'">👥 0 / '+CAP+'</em></button>';}).join('')+'</div>'
+    +'<p class="ny-gold" id="nyFull" style="display:none">'+E(T('All the games are full. Play the lobby game until somebody leaves!'))+'</p>'
+    +(W.mxNyGame?'<button type="button" class="ny-party" id="nyParty"><span>🪩</span><div>'+E(T('Sparkle Party'))+' · '+E(T('lobby game'))+'<small>'+E(T('60 seconds on the party floor: grab the numbers that fit the rule. Never full.'))+'</small><small><b id="nyPartyN"></b>'+(MINE&&MINE.lobby?' · 🏅 '+E(T('Best'))+' '+(Number(MINE.lobby.b)||0):'')+'</small></div></button>':'');
 }
-function wireModes(box,f){box.querySelectorAll('[data-nym]').forEach(function(b){b.onclick=function(){f(b.dataset.nym);};});}
-/* start one mode: the 3D game, or the same questions as a normal quiz when 3D is not available */
-function start(mode,fresh,done){
+/* start one game: in 3D, or the same questions as a normal quiz when 3D is not available */
+function start(mode,done){
   if(PLAYING)return;PLAYING=true;
-  var qs=questionsFor(mode,fresh),end=function(r){PLAYING=false;GAME=null;done(r);};
-  GAME=W.mxNyGame?W.mxNyGame.play(mode,{cfg:look(),year:yearNow(),questions:qs,T:T,done:end,quit:function(){PLAYING=false;GAME=null;draw();}}):null;
-  if(!GAME)K.quiz($('nyPlay'),qs,function(){return $('nyPlay')&&PLAYING;},function(right,score,total){end({score:score,right:right,total:total});});
+  var gold=ownerOn()&&!own(),make=function(){return nextQuestion(mode);},end=function(r){PLAYING=false;GAME=null;done(r,gold||(ownerOn()&&!own()));};
+  AD=null;beat(mode);
+  var fr=mode==='party'?Object.keys(here()).filter(function(u){return u!==me()&&LOOKS[u];}).slice(0,6).map(function(u){return {u:u,cfg:LOOKS[u]};}):null;
+  GAME=W.mxNyGame?W.mxNyGame.play(mode==='party'?'lobby':mode,{cfg:look(),year:yearNow(),count:PER,make:make,said:said,friends:fr,gold:gold,level:Math.floor(adapt().lv)-1,T:T,done:end,quit:function(){PLAYING=false;GAME=null;beat('lobby');draw();}}):null;
+  if(GAME)return;
+  if(mode==='party'){PLAYING=false;beat('lobby');return;}
+  K.quiz($('nyPlay'),{length:PER,make:make,said:said},function(){return $('nyPlay')&&PLAYING;},function(right,score,total){end({score:score,right:right,total:total});});
 }
 W.mxNyGameNow=function(){return GAME;};
 function drawPlay(st){
-  var u=K.me(),id=EV.id,card=function(h){var b=$('nyPlay');if(b)b.innerHTML='<div class="xm-card">'+h+'</div>';},path='/eventPlays/'+K.enc(id)+'/'+K.enc(u);
+  var u=me(),path=playsPath(u),sim=SIM,card=function(h){var b=$('nyPlay');if(b)b.innerHTML='<div class="xm-card">'+h+'</div>';};
   function failed(again){card(E(T('Could not save. Check your connection.'))+' <button type="button" class="xm-btn ghost" id="nyRe" aria-label="'+E(T('Try again'))+'">🔁</button>');var b=$('nyRe');if(b)b.onclick=again;}
   function menu(){
-    var b=$('nyPlay');if(!b)return;var m=MINE&&MINE.modes||{},n=IDS.filter(function(k){return m[k];}).length;
-    if(st!=='live'){card(MINE?'<h3 style="margin:0">✅ '+E(T('You played!'))+'</h3><p class="xm-sub" style="margin:6px 0 0">'+E(T('Score'))+': <b>'+(Number(MINE.score)||0)+'</b> · '+(Number(MINE.right)||0)+'/'+(Number(MINE.total)||0)+' '+E(T('right'))+'</p>':E(T('The event is over.')));return;}
-    if(!READY&&drawAvatar(b,true)){$('nyJoin').onclick=function(){READY=true;menu();};return;}
-    card('<h3 style="margin:0">'+E(T(n===4?'You played all four games!':'Pick a game'))+'</h3><p class="xm-sub" style="margin:6px 0 0">'+E(T('8 questions in each. Your first try counts for the leaderboard, then you can play again for fun.'))+(n?' ⭐ '+(Number(MINE.score)||0):'')+'</p>'+modesHtml(st,m)
-      +'<button type="button" class="xm-btn ghost" id="nyEdit">🎨 '+E(T('Edit avatar'))+'</button>');
+    var b=$('nyPlay');if(!b)return;var m=MINE&&MINE.modes||{};
+    if(st!=='live'){card(MINE?'<h3 style="margin:0">✅ '+E(T('You played!'))+'</h3><p class="xm-sub" style="margin:6px 0 0">'+E(T('Score'))+': <b>'+(Number(MINE.score)||0)+'</b> · '+(Number(MINE.plays)||0)+' '+E(T('games played'))+'</p>':E(T('The event is over.')));return;}
+    if(!READY&&drawAvatar(b,true)){$('nyJoin').onclick=function(){READY=true;IDLE=Date.now();beat('lobby');lobbyLoad();menu();};return;}
+    if(!WHERE){beat('lobby');lobbyLoad();}
+    var w=weak();
+    card('<h3 style="margin:0">'+E(T('Pick a game'))+'</h3><p class="xm-sub" style="margin:6px 0 0">'+E(T('Play as often as you like. Your best score in each game counts.'))+(MINE?' ⭐ '+(Number(MINE.score)||0)+' · 🎮 '+(Number(MINE.plays)||0):'')+'</p>'+modesHtml(m)
+      +topicsHtml()+(w?'<p class="xm-sub" style="margin:10px 0 0">💡 '+E(T('Practise next'))+': <b>'+E(T(SKILL[w]))+'</b></p>':'')+'<button type="button" class="xm-btn ghost" id="nyEdit">🎨 '+E(T('Edit avatar'))+'</button>');
     if($('nyEdit'))$('nyEdit').onclick=edit;
-    wireModes(b,function(mode){
+    wireTopics(b);drawLobby();
+    b.querySelectorAll('[data-nym]').forEach(function(x){x.onclick=function(){
       if(state()!=='live')return draw();
-      var again=!!m[mode];
-      start(mode,again,function(res){
-        if(again){K.toast('⭐ '+res.score+' · '+res.right+'/'+res.total,'ok');draw();return;}
-        save(mode,res);
-      });
-    });
+      if(count(x.dataset.nym)>=CAP){K.toast(T('This game is full. Try another one, or the lobby game!'));return;}
+      go(x.dataset.nym);};});
+    if($('nyParty'))$('nyParty').onclick=function(){if(state()!=='live')return draw();go('party');};
   }
-  function save(mode,res){
-    card('<p class="xm-sub">'+E(T('Saving…'))+'</p>');PLAYING=true;
-    /* read again first: another device may have finished a different mode */
-    K.getStrict(path).then(function(cur){
-      var modes=Object.assign({},cur&&cur.modes||{});if(!modes[mode])modes[mode]={s:res.score,r:res.right,t:res.total};
-      var rec={score:0,right:0,total:0,at:Date.now(),modes:modes};Object.keys(modes).forEach(function(k){rec.score+=Number(modes[k].s)||0;rec.right+=Number(modes[k].r)||0;rec.total+=Number(modes[k].t)||0;});
-      return K.put(path,rec).then(function(ok){if(!ok)throw new Error('save');MINE=rec;return grant(mode,Number(modes[mode].r)||0,rec.score);});
-    }).then(function(rec){PLAYING=false;if(!rec)K.toast(T('Could not save. Check your connection, then open the event again.'));else SE.burst();draw();},
-    function(){if($('nyOv'))failed(function(){save(mode,res);});else PLAYING=false;});
+  function go(mode){start(mode,function(res,gold){if(SIM!==sim)return;save(mode,res,gold);});}
+  function save(mode,res,gold){
+    card('<p class="xm-sub">'+E(T('Saving…'))+'</p>');PLAYING=true;beat('lobby');
+    /* read again first: another device may have finished a game too */
+    strict(path).then(function(cur){
+      var r=Object.assign({plays:0},cur||{}),b;r.modes=Object.assign({},r.modes);
+      if(mode==='party'){b=r.lobby||{b:0,n:0};r.lobby={b:Math.max(Number(b.b)||0,res.score),n:(Number(b.n)||0)+1};}
+      else if(!r.modes[mode]||res.score>Number(r.modes[mode].s))r.modes[mode]={s:res.score,r:Math.max(res.right,Number(r.modes[mode]&&r.modes[mode].r)||0),t:res.total};
+      r.plays=(Number(r.plays)||0)+1;r.right=r.total=0;r.score=Math.min(100,Number(r.lobby&&r.lobby.b)||0);
+      Object.keys(r.modes).forEach(function(k){var v=r.modes[k];r.score+=Number(v.s)||0;r.right+=Number(v.r)||0;r.total+=Number(v.t)||0;});
+      r.at=Date.now();
+      return put(path,r).then(function(ok){if(!ok)throw new Error('save');MINE=r;return grant(r,gold);});
+    }).then(function(got){
+      if(SIM!==sim)return;
+      PLAYING=false;SE.burst();draw();
+      var names=(got||[]).map(function(k){var g=GOALS.filter(function(x){return x[0]===k;})[0];return g?T(g[2])+' +'+g[5]:k==='owner'?'👑 '+T('Owner bonus')+' +50':'';}).filter(Boolean);
+      if(!got)K.toast(T('Your score is saved. A reward could not be saved yet, it comes when you open the event again.'));
+      else K.toast('⭐ '+res.score+(names.length?' · 🎯 '+names.join(' · '):''),'ok');
+    },function(){PLAYING=false;if($('nyOv')&&SIM===sim)failed(function(){save(mode,res,gold);});});
   }
-  K.getStrict(path).then(function(mine){
-    MINE=mine;MINE_FOR=u;if(!$('nyPlay'))return;
-    menu();
+  strict(path).then(function(mine){
+    if(SIM!==sim)return;
+    MINE=mine;if(!$('nyPlay'))return;
+    menu();drawRewards();
     /* finish a reward that did not save */
-    var m=mine&&mine.modes||{},r=K.rewards(),miss=IDS.filter(function(k){return m[k]&&(!r[id]||(Number(m[k].r)>0&&!r[id+'-'+k]));});
-    miss.reduce(function(p,k){return p.then(function(){return grant(k,Number(m[k].r)||0,Number(mine.score)||0);});},Promise.resolve()).then(function(){if(miss.length)drawRewards();});
+    if(mine){var r=rewards(),id=EV.id,miss=!r[id]||done(mine).some(function(g){return !r[id+'-'+g[0]];})||IDS.some(function(k){var m=(mine.modes||{})[k];return m&&Number(m.r)>0&&!r[id+'-'+k];});if(miss)grant(mine).then(function(g){if(g&&g.length)drawRewards();});}
   },function(){failed(function(){drawPlay(st);});});
 }
 
@@ -219,21 +440,57 @@ function drawPlay(st){
 function owner(st){
   return '<div class="xm-card"><h3 style="margin:0">👑 '+E(T('Owner'))+'</h3><label for="nyTitle">'+E(T('Name'))+'</label><input id="nyTitle" maxlength="60" value="'+E(title())+'">'
     +'<div><button type="button" class="xm-btn" id="nySave">'+(st==='none'?'➕ '+E(T('Add the event')):'💾 '+E(T('Save changes')))+'</button>'+(st==='none'?'':'<button type="button" class="xm-btn ghost" id="nyOff">🗑 '+E(T('Remove the event'))+'</button>')+'</div>'
-    +'<p class="xm-sub" style="margin:8px 0 0">'+E(T('It starts by itself at midnight on January 1 and ends when that day ends, in each member’s own time zone. You do not need to be online.'))+'</p><div id="nyErr" style="color:#fecaca"></div></div>'
-    +(W.mxNyGame?'<div class="xm-card" id="nyTry"><h3 style="margin:0">🎮 '+E(T('Try the games'))+'</h3><p class="xm-sub" style="margin:6px 0 0">'+E(T('Only you see this. Nothing is saved, and the questions are not the ones of the event.'))+'</p>'+modesHtml('try',null)+'</div>':'');
+    +'<p class="xm-sub" style="margin:8px 0 0">'+E(T('It starts by itself at midnight on January 1 and ends when that day ends, in each member’s own time zone. You do not need to be online.'))+'</p>'
+    +'<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="nyShare" style="width:22px;height:22px"'+(shareOn()?' checked':'')+'> '+E(T('During the event, tell members when I am on (they get the owner bonus)'))+'</label><div id="nyErr" style="color:#fecaca"></div></div>'
+    +(SIM?'':'<div class="xm-card" id="nyTry"><h3 style="margin:0">🧪 '+E(T('Test zone'))+'</h3><p class="xm-sub" style="margin:6px 0 0">'+E(T('Only owners see this. Try the whole event now with pretend players: the lobby, the games, the rewards and the owner bonus. Nothing is saved and nobody is told.'))+'</p><button type="button" class="xm-btn" data-nyz="member">👤 '+E(T('Test as member'))+'</button><button type="button" class="xm-btn ghost" data-nyz="owner">👑 '+E(T('Test as owner'))+'</button></div>');
 }
 function wire(st){
   function save(off){
-    /* read first, so scores and questions are never replaced and an offline page cannot overwrite */
-    K.getStrict(PATH).then(function(cur){
+    /* read first, so scores are never lost and an offline page cannot overwrite */
+    strict(PATH).then(function(cur){
       var y=yearNow(),same=cur&&Number(cur.year)===y;
-      var ev={id:'newyear-'+y,year:y,title:$('nyTitle').value.trim()||T('New Year Math Event'),seed:(same&&cur.seed)||Math.floor(Math.random()*2147483646)+1,off:!!off,by:K.me(),at:Date.now()};
-      return K.put(PATH,ev).then(function(ok){if(!ok)throw new Error('save');EV=ev;EV_AT=Date.now();LOADED=true;draw();SE.paint();K.toast('🎆 '+T(off?'Removed':'Saved'),'ok');});
+      var ev={id:SIM?EV.id:'newyear-'+y,year:y,title:$('nyTitle').value.trim()||T('New Year Math Event'),seed:(same&&cur.seed)||Math.floor(Math.random()*2147483646)+1,off:!!off,by:me(),at:Date.now()};
+      return put(PATH,ev).then(function(ok){if(!ok)throw new Error('save');EV=ev;if(!SIM){EV_AT=Date.now();LOADED=true;}draw();SE.paint();K.toast('🎆 '+T(off?'Removed':'Saved'),'ok');});
     })['catch'](function(){var e=$('nyErr');if(e)e.textContent=T('Could not save. Check your connection.');});
   }
   $('nySave').onclick=function(){save(false);};
-  if($('nyTry'))wireModes($('nyTry'),function(m){start(m,true,function(r){K.toast('⭐ '+r.score+' · '+r.right+'/'+r.total,'ok');draw();});});
+  $('nyShare').onchange=function(){if(SIM)return;ls('mx_ny_owner_hide',this.checked?'0':'1');ON.wrote=0;};
+  D.querySelectorAll('#nyTry [data-nyz]').forEach(function(b){b.onclick=function(){startTest(b.dataset.nyz);};});
   var o=$('nyOff');if(o)o.onclick=function(){if(W.confirm(T('Remove the New Year event?')))save(true);};
+}
+
+/* =====================================================================
+   the test zone (MAT-71): everything above runs on a pretend database in memory
+   ===================================================================== */
+var KEEP=null,BAR_X=0;
+function startTest(role){
+  if(!K.isOwner()||SIM||PLAYING)return;
+  leave();KEEP={mine:MINE,ready:READY,lob:LOB,looks:LOOKS,paid:PAID,ad:AD};
+  SIM={role:role,time:'live',owner:false,full:false,db:{},was:EV};
+  EV={id:'test',year:yearNow(),title:title(),seed:1,off:false};SIM.db[PATH]=copy(EV);
+  MINE=null;READY=false;LOB={};LOOKS={};PAID={};AD=null;draw();$('nyOv').scrollTop=0;
+}
+function endTest(){
+  if(GAME)GAME.stop();
+  EV=SIM.was;SIM=null;WHERE='';MINE=KEEP.mine;READY=KEEP.ready;LOB=KEEP.lob;LOOKS=KEEP.looks;PAID=KEEP.paid;AD=KEEP.ad;KEEP=null;PLAYING=false;
+  var p=$('nyPop');if(p)p.remove();draw();SE.paint();
+}
+function testBar(){
+  var b=function(k,v,t,on){return '<button type="button" data-ny1="'+k+'" data-ny2="'+v+'" aria-pressed="'+!!on+'">'+t+'</button>';};
+  return '<div class="ny-test">🧪 '+E(T('Test zone'))+' · '+E(T('nothing is saved'))+'<div>'+b('role','member','👤 '+E(T('As member')),SIM.role==='member')+b('role','owner','👑 '+E(T('As owner')),SIM.role==='owner')
+    +b('time','soon','⏳ '+E(T('Before')),SIM.time==='soon')+b('time','live','🔴 '+E(T('Live')),SIM.time==='live')+b('time','ended','🏁 '+E(T('Over')),SIM.time==='ended')
+    +b('owner','','👑 '+E(T('Owner is on')),SIM.owner)+b('full','','👥 '+E(T('Games full')),SIM.full)+b('end','','✕ '+E(T('End test')),false)+'</div></div>';
+}
+function wireTest(){
+  var bar=D.querySelector('.ny-test div');bar.scrollLeft=BAR_X;bar.onscroll=function(){BAR_X=bar.scrollLeft;};
+  D.querySelectorAll('.ny-test [data-ny1]').forEach(function(x){x.onclick=function(){
+    var k=x.dataset.ny1;if(k==='end')return endTest();
+    if(PLAYING)return;
+    if(k==='role'||k==='time')SIM[k]=x.dataset.ny2;else SIM[k]=!SIM[k];
+    if(k==='time')WHERE='';
+    draw();
+    if(k==='owner'&&SIM.owner&&SIM.role==='member'&&SIM.time==='live')tell();
+  };});
 }
 
 /* ---------- the New Year theme on the Theme page (apps) ---------- */
@@ -251,15 +508,22 @@ function clock(){
   var c=$('nyOvCd');if(c&&EV)c.textContent=SE.left(new Date(Number(EV.year),0,1).getTime()-Date.now());
   if($('nyOv')&&SHOWN&&!PLAYING&&!D.body.classList.contains('ny-edit')&&state()!==SHOWN)draw();
   if($('nyPic')&&!D.body.classList.contains('ny-edit'))paintLook();   /* the saved avatar can arrive a moment later */
+  if(D.hidden||!$('nyOv'))return;
+  if(!WHERE){if(READY&&!PLAYING&&me()&&state()==='live')beat('lobby');return;}   /* back after the page was put away */
+  if(state()!=='live'){leave();return;}
+  if(Date.now()-BEAT>60000)beat();
+  if(!PLAYING&&$('nyLobby')&&Date.now()-LOB_AT>(SIM?20000:lobbyEvery()))lobbyLoad();
 }
 function boot(){
   var m=new Date().getMonth();
   if(m===11||m===0){
-    load(true).then(function(){SE.paint();});
+    load(true).then(function(){SE.paint();ownerTick();});
     setInterval(function(){if(!D.hidden)load(false).then(function(){SE.paint();});},60000);
+    setInterval(ownerTick,10000);
   }
   setInterval(function(){clock();paintTheme();},1000);
+  W.addEventListener('pagehide',function(){if(!SIM)leave();});
 }
-try{if(typeof W.trAdd==='function')W.trAdd({'New Year Math Event':'Événement de maths du Nouvel An','No New Year event is planned yet.':'Aucun événement du Nouvel An n’est prévu pour l’instant.','It opens by itself at midnight and stays open all day on January 1, in your own time zone. Bring your avatar and play four 3D math games: Bridge Run, Firework Launch, Clock Tower Climb and Gift Catch. Everybody who plays wins rewards that stay with you forever.':'Il ouvre tout seul à minuit et reste ouvert toute la journée du 1er janvier, dans ton fuseau horaire. Viens avec ton avatar et joue à quatre jeux de maths en 3D : Course du pont, Lancer de feux d’artifice, Montée de l’horloge et Pluie de cadeaux. Tous ceux qui jouent gagnent des récompenses à garder pour toujours.','Bridge Run':'Course du pont','Firework Launch':'Lancer de feux d’artifice','Clock Tower Climb':'Montée de l’horloge','Gift Catch':'Pluie de cadeaux','Run through the right gate':'Passe la bonne porte','Light up the right lantern':'Allume la bonne lanterne','Jump to the right platform':'Saute sur la bonne plateforme','Catch the right gift':'Attrape le bon cadeau','Swipe, tap a side or use the arrow keys':'Glisse, touche un côté ou utilise les flèches','Tap the lantern with the answer (or keys 1 to 4)':'Touche la lanterne avec la réponse (ou touches 1 à 4)','Tap the platform with the answer (or keys 1 to 3)':'Touche la plateforme avec la réponse (ou touches 1 à 3)','Drag left and right or use the arrow keys':'Glisse à gauche et à droite ou utilise les flèches','First, your avatar':'D’abord, ton avatar','This is you in the game. Change anything you like.':'C’est toi dans le jeu. Change ce que tu veux.','Looks good, join':'C’est bon, je joue','Edit avatar':'Modifier l’avatar','Pick a game':'Choisis un jeu','You played all four games!':'Tu as joué aux quatre jeux !','8 questions in each. Your first try counts for the leaderboard, then you can play again for fun.':'8 questions dans chacun. Ton premier essai compte pour le classement, ensuite tu peux rejouer pour le plaisir.','Try the games':'Essaie les jeux','Only you see this. Nothing is saved, and the questions are not the ones of the event.':'Toi seul vois ceci. Rien n’est enregistré, et ce ne sont pas les questions de l’événement.','Yes!':'Oui !','Great!':'Super !','Perfect!':'Parfait !','Leave':'Quitter','Sound':'Son','New Year badge':'Badge du Nouvel An','New Year theme':'Thème du Nouvel An','Your New Year rewards are yours to keep!':'Tes récompenses du Nouvel An sont à toi pour toujours !','Add the event':'Ajouter l’événement','Remove the event':'Retirer l’événement','Remove the New Year event?':'Retirer l’événement du Nouvel An ?','Removed':'Retiré','It starts by itself at midnight on January 1 and ends when that day ends, in each member’s own time zone. You do not need to be online.':'Il commence tout seul à minuit le 1er janvier et finit à la fin de la journée, dans le fuseau horaire de chaque membre. Tu n’as pas besoin d’être en ligne.','Your reward from the New Year event. Yours to keep.':'Ta récompense de l’événement du Nouvel An. À garder.','New Year theme on':'Thème du Nouvel An activé'},'fr');}catch(e){}
+try{if(typeof W.trAdd==='function')W.trAdd({"It opens by itself at midnight and stays open all day on January 1, in your own time zone. Meet everybody in the lobby, bring your avatar and play four 3D math games and the lobby game. The more you play and the higher your score, the more you win.": "Il ouvre tout seul à minuit et reste ouvert toute la journée du 1er janvier, dans ton fuseau horaire. Retrouve tout le monde dans le salon, viens avec ton avatar et joue à quatre jeux de maths en 3D et au jeu du salon. Plus tu joues et plus ton score est haut, plus tu gagnes.", "Lobby": "Salon", "player here": "joueur ici", "players here": "joueurs ici", "You": "Toi", "Playing": "En jeu", "more": "de plus", "FULL": "COMPLET", "dancing now": "en train de danser", "Sparkle Party": "Fête des étincelles", "lobby game": "jeu du salon", "Grab the numbers that fit the rule": "Attrape les nombres qui suivent la règle", "Hold and drag to run, or use the arrow keys": "Appuie et glisse pour courir, ou utilise les flèches", "60 seconds on the party floor: grab the numbers that fit the rule. Never full.": "60 secondes sur la piste : attrape les nombres qui suivent la règle. Jamais complet.", "All the games are full. Play the lobby game until somebody leaves!": "Tous les jeux sont complets. Joue au jeu du salon en attendant une place !", "This game is full. Try another one, or the lobby game!": "Ce jeu est complet. Essaie un autre jeu, ou le jeu du salon !", "Best": "Record", "Play as often as you like. Your best score in each game counts.": "Joue autant que tu veux. Ton meilleur score dans chaque jeu compte.", "games played": "parties jouées", "Go to the lobby": "Aller au salon", "Your question theme": "Le thème de tes questions", "Questions get harder when you are right and easier when you miss, and bring back what you got wrong.": "Les questions deviennent plus dures quand tu réussis, plus faciles quand tu te trompes, et reviennent sur tes erreurs.", "Practise next": "À travailler", "Space": "Espace", "Animals": "Animaux", "Sports": "Sports", "Ocean": "Océan", "Candy": "Bonbons", "Food": "Cuisine", "Games": "Jeux vidéo", "Addition": "Addition", "Subtraction": "Soustraction", "Multiplication": "Multiplication", "Division": "Division", "Percentages": "Pourcentages", "Powers": "Puissances", "Order of operations": "Priorités de calcul", "Missing numbers": "Nombres manquants", "Goals": "Objectifs", "Every goal gives points. 2 goals make your badge bronze, 4 silver, 7 gold and 10 diamond.": "Chaque objectif donne des points. 2 objectifs : badge de bronze, 4 : argent, 7 : or, 10 : diamant.", "Play 3 games": "Joue 3 parties", "Play 8 games": "Joue 8 parties", "Play 15 games": "Joue 15 parties", "Play 30 games": "Joue 30 parties", "Play all four games": "Joue aux quatre jeux", "High score 150": "Score de 150", "High score 300": "Score de 300", "High score 450": "Score de 450", "High score 600": "Score de 600", "40 in Sparkle Party": "40 à la Fête des étincelles", "80 in Sparkle Party": "80 à la Fête des étincelles", "Bronze": "Bronze", "Silver": "Argent", "Gold": "Or", "Diamond": "Diamant", "badge": "badge", "Played with the owner": "A joué avec le propriétaire", "Owner bonus": "Bonus du propriétaire", "THE OWNER IS ON": "LE PROPRIÉTAIRE EST LÀ", "Play the live event to get special stuff like bonus points and other stuff!": "Joue à l’événement en direct pour gagner des trucs spéciaux, comme des points bonus !", "Play now": "Jouer", "Tell me when the owner is on": "Préviens-moi quand le propriétaire est là", "You have the owner bonus. The golden trail stays on while the owner is here.": "Tu as le bonus du propriétaire. La traînée dorée reste tant que le propriétaire est là.", "Finish any game now: +50 points, a special badge and a golden trail.": "Termine une partie maintenant : +50 points, un badge spécial et une traînée dorée.", "Your score is saved. A reward could not be saved yet, it comes when you open the event again.": "Ton score est enregistré. Une récompense n’a pas pu l’être, elle viendra quand tu rouvriras l’événement.", "During the event, tell members when I am on (they get the owner bonus)": "Pendant l’événement, prévenir les membres quand je suis là (ils reçoivent le bonus)", "Test zone": "Zone de test", "nothing is saved": "rien n’est enregistré", "Only owners see this. Try the whole event now with pretend players: the lobby, the games, the rewards and the owner bonus. Nothing is saved and nobody is told.": "Seuls les propriétaires voient ceci. Essaie tout l’événement avec de faux joueurs : le salon, les jeux, les récompenses et le bonus. Rien n’est enregistré et personne n’est prévenu.", "Test as member": "Tester comme membre", "Test as owner": "Tester comme propriétaire", "As member": "Comme membre", "As owner": "Comme propriétaire", "Before": "Avant", "Live": "En direct", "Over": "Terminé", "Owner is on": "Propriétaire là", "Games full": "Jeux complets", "End test": "Fin du test", "Multiples of": "Multiples de", "Even numbers": "Nombres pairs", "Odd numbers": "Nombres impairs", "Bigger than": "Plus grand que", "Smaller than": "Plus petit que", "Prime numbers": "Nombres premiers", "Square numbers": "Carrés parfaits", "Factors of": "Diviseurs de",'New Year Math Event':'Événement de maths du Nouvel An','No New Year event is planned yet.':'Aucun événement du Nouvel An n’est prévu pour l’instant.','It opens by itself at midnight and stays open all day on January 1, in your own time zone. Bring your avatar and play four 3D math games: Bridge Run, Firework Launch, Clock Tower Climb and Gift Catch. Everybody who plays wins rewards that stay with you forever.':'Il ouvre tout seul à minuit et reste ouvert toute la journée du 1er janvier, dans ton fuseau horaire. Viens avec ton avatar et joue à quatre jeux de maths en 3D : Course du pont, Lancer de feux d’artifice, Montée de l’horloge et Pluie de cadeaux. Tous ceux qui jouent gagnent des récompenses à garder pour toujours.','Bridge Run':'Course du pont','Firework Launch':'Lancer de feux d’artifice','Clock Tower Climb':'Montée de l’horloge','Gift Catch':'Pluie de cadeaux','Run through the right gate':'Passe la bonne porte','Light up the right lantern':'Allume la bonne lanterne','Jump to the right platform':'Saute sur la bonne plateforme','Catch the right gift':'Attrape le bon cadeau','Swipe, tap a side or use the arrow keys':'Glisse, touche un côté ou utilise les flèches','Tap the lantern with the answer (or keys 1 to 4)':'Touche la lanterne avec la réponse (ou touches 1 à 4)','Tap the platform with the answer (or keys 1 to 3)':'Touche la plateforme avec la réponse (ou touches 1 à 3)','Drag left and right or use the arrow keys':'Glisse à gauche et à droite ou utilise les flèches','First, your avatar':'D’abord, ton avatar','This is you in the game. Change anything you like.':'C’est toi dans le jeu. Change ce que tu veux.','Looks good, join':'C’est bon, je joue','Edit avatar':'Modifier l’avatar','Pick a game':'Choisis un jeu','You played all four games!':'Tu as joué aux quatre jeux !','8 questions in each. Your first try counts for the leaderboard, then you can play again for fun.':'8 questions dans chacun. Ton premier essai compte pour le classement, ensuite tu peux rejouer pour le plaisir.','Try the games':'Essaie les jeux','Only you see this. Nothing is saved, and the questions are not the ones of the event.':'Toi seul vois ceci. Rien n’est enregistré, et ce ne sont pas les questions de l’événement.','Yes!':'Oui !','Great!':'Super !','Perfect!':'Parfait !','Leave':'Quitter','Sound':'Son','New Year badge':'Badge du Nouvel An','New Year theme':'Thème du Nouvel An','Your New Year rewards are yours to keep!':'Tes récompenses du Nouvel An sont à toi pour toujours !','Add the event':'Ajouter l’événement','Remove the event':'Retirer l’événement','Remove the New Year event?':'Retirer l’événement du Nouvel An ?','Removed':'Retiré','It starts by itself at midnight on January 1 and ends when that day ends, in each member’s own time zone. You do not need to be online.':'Il commence tout seul à minuit le 1er janvier et finit à la fin de la journée, dans le fuseau horaire de chaque membre. Tu n’as pas besoin d’être en ligne.','Your reward from the New Year event. Yours to keep.':'Ta récompense de l’événement du Nouvel An. À garder.','New Year theme on':'Thème du Nouvel An activé'},'fr');}catch(e){}
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
 })();
