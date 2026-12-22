@@ -1146,7 +1146,7 @@ function route() {
   try { if (W.mxStats && W.mxStats.route) W.mxStats.route(r); } catch (e) {}
   var onHome = r === 'home';
   var ft = $('siteFoot'); if (ft) ft.hidden = !onHome;
-  D.title = { games: 'Games · Matix', account: 'My account · Matix', owner: 'Owner · Matix', school: 'School · Matix', teacher: 'Teacher · Matix', live: 'Matix Present', present: 'Slideshow · Matix' }[r] || 'Matix the Math Club™';
+  D.title = { games: 'Games · Matix', account: 'My account · Matix', owner: 'Owner · Matix', school: 'School · Matix', teacher: 'Teacher · Matix', live: 'Matix Present', present: 'Slideshow · Matix' }[r] || (/^\/(index\.html)?$/.test(location.pathname) ? 'matix the math club - learn play and more' : 'Matix the Math Club');
   if (r !== 'home') { try { c.focus({ preventScroll: true }); } catch (e) {} W.scrollTo(0, 0); }
 }
 
