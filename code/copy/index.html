@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<!-- Opened by the "Copy code" button in Matix code emails: /code/copy/#c={{code}}
+<!-- Opened by the "Copy code" button in Matix code emails: /code/copy/#email={{to_email}}&code={{code}}&redirect=…
+     (the same with ? in place of # works too, but then the website's server receives the code and the address)
      Keep it private: no stats, no trackers, no other scripts, and never look a code up by email address.
      The rule below blocks every connection. If you change a script, its sha256 here must change too. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eoOovM7q6aXBdpXDLvUhcpRFvY6l5CueixnmcPtA3BQ=' 'sha256-uYcyEeJ8G6SnHAWrQjEfvUIfYAkMIEdZQics2e6Fd9I='; style-src 'unsafe-inline'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eoOovM7q6aXBdpXDLvUhcpRFvY6l5CueixnmcPtA3BQ=' 'sha256-6ZyWha5e+6N9AxWZHyBgA5M2kYEbn1qw53TEGsQUbZ4='; style-src 'unsafe-inline'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -28,6 +29,7 @@ p{margin:0;color:var(--dim)}
 #b.ok{background:#15803d}
 #b:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
 #m{min-height:1.5em;margin:12px 0 0;color:var(--ink);font-weight:700}
+#k{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--ink);font-weight:700}
 #w{margin-top:10px;font-size:.88rem}
 [hidden]{display:none!important}
 </style>
@@ -40,32 +42,64 @@ p{margin:0;color:var(--dim)}
 <div id="c" dir="ltr" translate="no" hidden></div>
 <button id="b" type="button" hidden>Copy code</button>
 <p id="m" role="status" aria-live="polite"></p>
+<a id="k" rel="noreferrer" hidden>Back to my email</a>
 <p id="w" hidden></p>
 <noscript><p>Turn on JavaScript, or copy the code from your email.</p></noscript>
 </main>
 <script>
 (function(){
 'use strict';
-/* The code comes in the part after # (…/code/copy/#c=K7QM-4XPR). Browsers never send that part to a server.
-   This page sends nothing anywhere, keeps nothing, and has no stats, trackers or other scripts on it. */
+/* Links: /code/copy/?email=…&code=…&redirect=… or, safer, the same after # (browsers never send that part to a server).
+   The code always comes from the link: this page never looks one up, sends nothing anywhere, keeps nothing,
+   and has no stats, trackers or other scripts on it. The email address only picks which mail site to go back to. */
 var D=document,$=function(i){return D.getElementById(i);};
 var L={
- en:{t:'Your Matix code',s:'Copy it, then paste it in Matix.',b:'Copy code',ok:'Copied',okm:'Copied. Now go back to Matix and paste it.',sel:'The code is selected. Copy it with your phone or keyboard.',nt:'No code here',ns:'Open this page with the Copy code button in your Matix email.',w:'Only type this code in Matix. Never send it to anyone, even if they say they are from Matix.'},
- fr:{t:'Ton code Matix',s:'Copie-le, puis colle-le dans Matix.',b:'Copier le code',ok:'Copié',okm:'Copié. Retourne dans Matix et colle-le.',sel:'Le code est sélectionné. Copie-le avec ton téléphone ou ton clavier.',nt:'Pas de code ici',ns:'Ouvre cette page avec le bouton Copier le code de ton email Matix.',w:'Tape ce code seulement dans Matix. Ne l’envoie jamais à personne, même si on te dit venir de Matix.'}
+ en:{t:'Your Matix code',s:'Copy it, then paste it in Matix.',b:'Copy code',ok:'Copied',go:'Copied. Taking you back to your email…',k:'Back to my email',okm:'Copied. Now go back to Matix and paste it.',sel:'The code is selected. Copy it with your phone or keyboard.',nt:'No code here',ns:'Open this page with the Copy code button in your Matix email.',w:'Only type this code in Matix. Never send it to anyone, even if they say they are from Matix.'},
+ fr:{t:'Ton code Matix',s:'Copie-le, puis colle-le dans Matix.',b:'Copier le code',ok:'Copié',go:'Copié. On te ramène à tes emails…',k:'Retour à mes emails',okm:'Copié. Retourne dans Matix et colle-le.',sel:'Le code est sélectionné. Copie-le avec ton téléphone ou ton clavier.',nt:'Pas de code ici',ns:'Ouvre cette page avec le bouton Copier le code de ton email Matix.',w:'Tape ce code seulement dans Matix. Ne l’envoie jamais à personne, même si on te dit venir de Matix.'}
 };
 var lang='en';try{var v=localStorage.getItem('mx_lang');lang=v==='fr'||v==='en'?v:/^fr/i.test(navigator.language||'')?'fr':'en';}catch(e){}
 var T=L[lang];D.documentElement.lang=lang;
 /* only what Matix codes look like: 6 digits, or 8 characters without look-alikes (no 0 O 1 I L) shown as ABCD-EFGH */
-function read(){
-  var m=/^#c=([^&]*)$/.exec(location.hash),c='';
-  if(m){try{c=decodeURIComponent(m[1]).trim().toUpperCase();}catch(e){}}
-  if(location.hash||location.search){try{history.replaceState(null,'',location.pathname);}catch(e){}}
+function clean(c){
+  c=String(c||'').trim().toUpperCase();
   if(/^\d{6}$/.test(c))return c;
-  m=/^([2-9A-HJKMNP-Z]{4})-?([2-9A-HJKMNP-Z]{4})$/.exec(c);
+  var m=/^([2-9A-HJKMNP-Z]{4})-?([2-9A-HJKMNP-Z]{4})$/.exec(c);
   return m?m[1]+'-'+m[2]:'';
 }
-var code='',timer=0;
-function done(){$('b').textContent='✓ '+T.ok;$('b').classList.add('ok');$('m').textContent=T.okm;clearTimeout(timer);timer=setTimeout(function(){$('b').textContent=T.b;$('b').classList.remove('ok');},4000);}
+/* the only places this page may go to: [who, host, allowed path, inbox, addresses]. The ?… part of a redirect is always dropped. */
+var MAIL=[
+ ['g','mail.google.com',/^\/mail(\/u\/\d+)?\/?$/,'https://mail.google.com/mail/u/0/#inbox',/^(gmail|googlemail)\.com$/],
+ ['o','outlook.live.com',/^\/mail(\/|$)/,'https://outlook.live.com/mail/0/',/^(outlook|hotmail|live|msn)\.[a-z.]+$/],
+ ['w','outlook.office.com',/^\/mail(\/|$)/,'https://outlook.office.com/mail/',null],
+ ['y','mail.yahoo.com',/^\/(d(\/|$)|$)/,'https://mail.yahoo.com/',/^(yahoo\.[a-z.]+|ymail\.com|rocketmail\.com)$/],
+ ['i','www.icloud.com',/^\/mail(\/|$)/,'https://www.icloud.com/mail/',/^(icloud|me|mac)\.com$/]
+];
+function target(r,email){
+  var from=null,own=null,u=null,url='',dom=String(email||'').toLowerCase().split('@').pop();
+  try{u=new URL(String(r||''));}catch(e){}
+  if(u&&u.protocol==='https:'&&!u.username&&!u.password&&!u.port){
+    var h=u.hostname==='icloud.com'?'www.icloud.com':u.hostname;
+    MAIL.forEach(function(m){if(m[1]===h&&m[2].test(u.pathname)){from=m;url='https://'+h+u.pathname+u.hash;}});
+    if(/^(www\.)?gmail\.com$/.test(h)){from=MAIL[0];url=from[3];}
+  }
+  MAIL.forEach(function(m){if(m[4]&&m[4].test(dom))own=m;});
+  /* the email template has one fixed redirect (Gmail), so a Yahoo, Outlook or iCloud address goes to its own inbox */
+  return own&&own!==from?own[3]:url;
+}
+function read(){
+  var h=location.hash,q=new URLSearchParams(location.search),r=null;
+  if(/^#(c|code|email|redirect)=/.test(h)){q=new URLSearchParams(h.slice(1));r=q.get('redirect');}
+  else{r=q.get('redirect');if(r&&h&&r.indexOf('#')<0)r+=h;}   /* …&redirect=https://mail…/#inbox : the browser splits it at # */
+  var out={code:clean(q.get('code')||q.get('c')),to:target(r,q.get('email'))};
+  if(h||location.search){try{history.replaceState(null,'',location.pathname);}catch(e){}}
+  return out;
+}
+var code='',to='',timer=0;
+function leave(){if(to)location.replace(to);else if(history.length>1)history.back();}
+function done(){
+  $('b').textContent='✓ '+T.ok;$('b').classList.add('ok');$('m').textContent=to?T.go:T.okm;clearTimeout(timer);
+  timer=setTimeout(function(){$('b').textContent=T.b;$('b').classList.remove('ok');leave();},2000);
+}
 function select(){var r=D.createRange(),s=getSelection();r.selectNodeContents($('c'));s.removeAllRanges();s.addRange(r);}
 function byHand(){select();var ok=false;try{ok=D.execCommand('copy');}catch(e){}if(ok)done();else $('m').textContent=T.sel;}
 function copy(first){
@@ -74,10 +108,11 @@ function copy(first){
   else if(!first)byHand();
 }
 function show(){
-  code=read();
+  var x=read();code=x.code;to=x.code?x.to:'';clearTimeout(timer);
   $('t').textContent=code?T.t:T.nt;$('s').textContent=code?T.s:T.ns;$('w').textContent=T.w;
   $('c').textContent=code;$('m').textContent='';$('b').textContent=T.b;$('b').classList.remove('ok');
   $('c').hidden=$('b').hidden=$('w').hidden=!code;
+  $('k').hidden=!to;$('k').textContent=T.k;if(to)$('k').href=to;else $('k').removeAttribute('href');
   if(code)copy(true);
 }
 $('b').onclick=function(){copy(false);};$('c').onclick=select;
