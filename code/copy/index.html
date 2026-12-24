@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- Opened by the "Copy code" button in Matix code emails: /code/copy/#c={{code}}
+     Keep it private: no stats, no trackers, no other scripts, and never look a code up by email address.
+     The rule below blocks every connection. If you change a script, its sha256 here must change too. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eoOovM7q6aXBdpXDLvUhcpRFvY6l5CueixnmcPtA3BQ=' 'sha256-uYcyEeJ8G6SnHAWrQjEfvUIfYAkMIEdZQics2e6Fd9I='; style-src 'unsafe-inline'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>Copy your code · Matix</title>
+<meta name="theme-color" content="#0b0c18">
+<link rel="icon" href="/assets/matix-icon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem("matix_theme");if(t?t==="light":matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.classList.add("light");}catch(e){}</script>
+<style>
+:root{--bg:#0b0c18;--card:#17182f;--ink:#f5f6ff;--dim:#a9adc9;--line:rgba(255,255,255,.12)}
+html.light{--bg:#faf7f0;--card:#fff;--ink:#17182f;--dim:#565a75;--line:rgba(20,20,50,.14)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:20px 16px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:440px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:32px 22px}
+main img{width:64px;height:64px;border-radius:16px;display:block;margin:0 auto 16px}
+h1{margin:0 0 4px;font-size:1.6rem;letter-spacing:-.02em}
+p{margin:0;color:var(--dim)}
+#c{margin:22px 0 14px;padding:20px 6px;border:2px dashed #f97316;border-radius:20px;font:800 clamp(1.7rem,10vw,2.7rem)/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.05em;white-space:nowrap;cursor:pointer;-webkit-user-select:all;user-select:all}
+#b{width:100%;min-height:56px;border:0;border-radius:999px;font:inherit;font-size:1.15rem;font-weight:800;color:#fff;background:linear-gradient(135deg,#d6246f,#7c3aed);cursor:pointer}
+#b.ok{background:#15803d}
+#b:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
+#m{min-height:1.5em;margin:12px 0 0;color:var(--ink);font-weight:700}
+#w{margin-top:10px;font-size:.88rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<img src="/assets/matix-icon.svg" alt="Matix" width="64" height="64">
+<h1 id="t">Copy your code</h1>
+<p id="s"></p>
+<div id="c" dir="ltr" translate="no" hidden></div>
+<button id="b" type="button" hidden>Copy code</button>
+<p id="m" role="status" aria-live="polite"></p>
+<p id="w" hidden></p>
+<noscript><p>Turn on JavaScript, or copy the code from your email.</p></noscript>
+</main>
+<script>
+(function(){
+'use strict';
+/* The code comes in the part after # (…/code/copy/#c=K7QM-4XPR). Browsers never send that part to a server.
+   This page sends nothing anywhere, keeps nothing, and has no stats, trackers or other scripts on it. */
+var D=document,$=function(i){return D.getElementById(i);};
+var L={
+ en:{t:'Your Matix code',s:'Copy it, then paste it in Matix.',b:'Copy code',ok:'Copied',okm:'Copied. Now go back to Matix and paste it.',sel:'The code is selected. Copy it with your phone or keyboard.',nt:'No code here',ns:'Open this page with the Copy code button in your Matix email.',w:'Only type this code in Matix. Never send it to anyone, even if they say they are from Matix.'},
+ fr:{t:'Ton code Matix',s:'Copie-le, puis colle-le dans Matix.',b:'Copier le code',ok:'Copié',okm:'Copié. Retourne dans Matix et colle-le.',sel:'Le code est sélectionné. Copie-le avec ton téléphone ou ton clavier.',nt:'Pas de code ici',ns:'Ouvre cette page avec le bouton Copier le code de ton email Matix.',w:'Tape ce code seulement dans Matix. Ne l’envoie jamais à personne, même si on te dit venir de Matix.'}
+};
+var lang='en';try{var v=localStorage.getItem('mx_lang');lang=v==='fr'||v==='en'?v:/^fr/i.test(navigator.language||'')?'fr':'en';}catch(e){}
+var T=L[lang];D.documentElement.lang=lang;
+/* only what Matix codes look like: 6 digits, or 8 characters without look-alikes (no 0 O 1 I L) shown as ABCD-EFGH */
+function read(){
+  var m=/^#c=([^&]*)$/.exec(location.hash),c='';
+  if(m){try{c=decodeURIComponent(m[1]).trim().toUpperCase();}catch(e){}}
+  if(location.hash||location.search){try{history.replaceState(null,'',location.pathname);}catch(e){}}
+  if(/^\d{6}$/.test(c))return c;
+  m=/^([2-9A-HJKMNP-Z]{4})-?([2-9A-HJKMNP-Z]{4})$/.exec(c);
+  return m?m[1]+'-'+m[2]:'';
+}
+var code='',timer=0;
+function done(){$('b').textContent='✓ '+T.ok;$('b').classList.add('ok');$('m').textContent=T.okm;clearTimeout(timer);timer=setTimeout(function(){$('b').textContent=T.b;$('b').classList.remove('ok');},4000);}
+function select(){var r=D.createRange(),s=getSelection();r.selectNodeContents($('c'));s.removeAllRanges();s.addRange(r);}
+function byHand(){select();var ok=false;try{ok=D.execCommand('copy');}catch(e){}if(ok)done();else $('m').textContent=T.sel;}
+function copy(first){
+  if(!code)return;
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(done,function(){if(!first)byHand();});
+  else if(!first)byHand();
+}
+function show(){
+  code=read();
+  $('t').textContent=code?T.t:T.nt;$('s').textContent=code?T.s:T.ns;$('w').textContent=T.w;
+  $('c').textContent=code;$('m').textContent='';$('b').textContent=T.b;$('b').classList.remove('ok');
+  $('c').hidden=$('b').hidden=$('w').hidden=!code;
+  if(code)copy(true);
+}
+$('b').onclick=function(){copy(false);};$('c').onclick=select;
+addEventListener('hashchange',function(){if(location.hash)show();});
+show();
+})();
+</script>
+</body>
+</html>
