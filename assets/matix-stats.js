@@ -246,12 +246,18 @@ function cleanChain(c){
 /* only these properties leave the page with a website event; anything else is dropped */
 var WEB_KEEP=/^(token|distinct_id|platform|app_version|navigation_type|\$(current_url|pathname|host|raw_user_agent|session_id|window_id|insert_id|pageview_id|prev_pageview_(id|pathname|duration|last_scroll|last_scroll_percentage|max_scroll|max_scroll_percentage|last_content|last_content_percentage|max_content|max_content_percentage)|time|lib|lib_version|browser|browser_version|os|os_version|device_type|is_identified|process_person_profile|cookieless_mode|event_type|ce_version|elements_chain|external_click_url|exception_list|exception_level|web_vitals_(LCP|CLS|FCP|INP)_value)|utm_(source|medium|campaign|content|term))$/;
 var REF=(function(){try{return D.referrer?new URL(D.referrer).hostname:'$direct';}catch(e){return '$direct';}})();
+var LAST_PATH=null;   /* the path of the page view before, for $prev_pageview_pathname */
 function scrubWeb(ev){
   var p=ev.properties||{},o={};
   if(PRIVATE_ROUTES[hashRoute()]||privateUrl(p.$current_url||location.href))return null;
   Object.keys(p).forEach(function(k){if(WEB_KEEP.test(k))o[k]=p[k];});
   o.$current_url=cleanUrl(p.$current_url||location.href);
   o.$referring_domain=REF;
+  /* web analytics groups pages by $pathname, and our pages are all on "/": say "/#/games" there */
+  var rt=o.$current_url.split('#/')[1];
+  o.$pathname=text(String(p.$pathname||location.pathname))+(rt?'#/'+rt:'');
+  if('$prev_pageview_pathname' in o)o.$prev_pageview_pathname=LAST_PATH||o.$pathname;
+  if(ev.event==='$pageview')LAST_PATH=o.$pathname;
   o.platform=PLACE;o.app_version=APP_VERSION;
   if(o.$external_click_url)o.$external_click_url=cleanUrl(o.$external_click_url);
   if('$elements_chain' in p)o.$elements_chain=cleanChain(p.$elements_chain);
