@@ -751,6 +751,10 @@ function home(c) {
     + '<section class="cta"><h2>Get Matix</h2><p class="sub" style="margin:0 auto">Install it and start with any grade.</p>' + storeButtons() + '</section>';
   adVideo();
 }
+/* pause the ad before the page changes: iPhone Safari reports an error when a video that is still
+   loading or playing is taken off the page (Sentry MATIX-WEB-3) */
+function stopAd() { try { var v = $('mxAd'); if (v && !v.paused) v.pause(); } catch (e) {} }
+W.addEventListener('pagehide', stopAd);
 /* the 45-second ad: one video per screen shape (phone, tablet, foldable, laptop) */
 function adVideo() {
   var v = $('mxAd'); if (!v) return;
@@ -766,7 +770,7 @@ function adVideo() {
     v.parentNode.style.setProperty('--ar', p[1]);
     v.poster = '/assets/ad/matix-ad-' + p[0] + '.jpg';
     v.src = '/assets/ad/matix-ad-' + p[0] + '.mp4?v=1';
-    if (t || playing) v.addEventListener('loadedmetadata', function f() { v.removeEventListener('loadedmetadata', f); if (t) v.currentTime = t; if (playing) v.play().catch(function () {}); });
+    if (t || playing) v.addEventListener('loadedmetadata', function f() { v.removeEventListener('loadedmetadata', f); if (t) v.currentTime = t; if (playing && D.body.contains(v)) v.play().catch(function () {}); });
   }
   var tm; function onR() { clearTimeout(tm); tm = setTimeout(load, 300); }
   W.addEventListener('resize', onR);
@@ -1124,6 +1128,7 @@ function route() {
   /* #/page/part/part?key=value : the part after ? is kept as settings for the page */
   var hash = location.hash.replace(/^#\/?/, ''), qi = hash.indexOf('?'), Q = new URLSearchParams(qi > -1 ? hash.slice(qi + 1) : '');
   var c = $('content'), parts = ((qi > -1 ? hash.slice(0, qi) : hash) || 'home').split('/'), r = parts[0] || 'home';
+  stopAd();
   if (W.mxPresent) W.mxPresent.stop(r === 'live' ? parts[1] : null);
   if (r === 'users') r = 'owner';
   if (r === 'join') { location.href = '/join/' + (parts[1] ? '?c=' + enc(parts[1]) : ''); return; }
