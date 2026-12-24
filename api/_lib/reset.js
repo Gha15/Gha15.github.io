@@ -131,7 +131,8 @@ function wrap(fn) {
 }
 
 /* ---------- email (EmailJS REST API, from the server: needs the private key and "API access from non-browser applications") ---------- */
-const PURPOSE = { reset: { subject: 'Reset your Matix password', message: 'Use this code to reset your Matix password. If you did not ask for this, you can ignore this email.' } };
+/* the subject is "<code> " + this text: with the code first, Gmail and phones can show their own Copy code button */
+const PURPOSE = { reset: { subject: 'is your Matix password reset code', message: 'Use this code to reset your Matix password. If you did not ask for this, you can ignore this email.' } };
 function mailReady() { const e = process.env; if (e.MX_TEST_MAILBOX && e.FIREBASE_AUTH_EMULATOR_HOST && !e.FIREBASE_SERVICE_ACCOUNT) return true; return !!(e.EMAILJS_SERVICE_ID && e.EMAILJS_TEMPLATE_ID && e.EMAILJS_PUBLIC_KEY && e.EMAILJS_PRIVATE_KEY); }
 async function sendMail(to, user, code, purpose) {
   if (process.env.MX_TEST_MAILBOX && process.env.FIREBASE_AUTH_EMULATOR_HOST && !process.env.FIREBASE_SERVICE_ACCOUNT) {   /* local emulator tests only: the code goes to a file */
@@ -142,7 +143,7 @@ async function sendMail(to, user, code, purpose) {
   const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ service_id: e.EMAILJS_SERVICE_ID, template_id: e.EMAILJS_TEMPLATE_ID, user_id: e.EMAILJS_PUBLIC_KEY, accessToken: e.EMAILJS_PRIVATE_KEY,
-      template_params: { purpose, to_email: to, email: to, to_name: user, username: user, code, passcode: code, subject: p.subject, message: p.message, expires: String(CODE_MIN), app_name: 'Matix' } })
+      template_params: { purpose, to_email: to, email: to, to_name: user, username: user, code, passcode: code, subject: code + ' ' + p.subject, message: p.message, expires: String(CODE_MIN), app_name: 'Matix' } })
   });
   if (!r.ok) throw new Error('email ' + r.status);
 }
