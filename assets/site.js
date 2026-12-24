@@ -706,6 +706,15 @@ function storeButtons() {
 }
 
 /* ---------------- pages ---------------- */
+/* MAT-78: the games are on the home page too; each card opens the game (visitors are asked to sign in) */
+function gamesRow() {
+  var R = W.mxRunner, L = (R && R.list) || []; if (!L.length) return '';
+  return '<section class="sec" id="homeGames"><h2>🎮 Games <a class="gall" href="#/games">All games ›</a></h2><p class="sub">' + L.length + ' story games: 10 rounds, 3 hearts, and you pick the grade.</p><div class="strip hgames">'
+    + L.map(function (g) {
+      var t = (R.themes || {})[g.topic] || {}, k = t.sky || ['#333', '#555'];
+      return '<a class="hgame" href="#/games/' + enc(g.id) + '" style="background:linear-gradient(160deg,' + k[0] + ',' + k[1] + ')"><span aria-hidden="true">' + (g.img ? '<img alt="" src="' + esc(g.img) + '">' : g.icon) + '</span><b>' + esc(typeof W.tr === 'function' ? W.tr(g.name) : g.name) + '</b></a>';
+    }).join('') + '</div></section>';
+}
 function home(c) {
   c.innerHTML =
     '<section class="hero"><div class="hero-in"><div>'
@@ -720,6 +729,7 @@ function home(c) {
     + '<section class="sec adsec" id="ad"><h2>Matix in 45 seconds</h2><p class="sub">Turn the sound on for a quick tour of the app.</p>'
     + '<div class="adbox"><video id="mxAd" controls playsinline preload="none"></video></div>'
     + '<p class="adlink"><a class="btn ghost" href="/video/">▶️ Watch the video on its own page</a></p></section>'
+    + gamesRow()
     + '<section class="sec"><h2>Everything in one app</h2><p class="sub">Free, made for students, and it works offline once installed.</p><div class="feats">'
     + feat('/assets/posters/fractions_intro.jpg', '', '🧭 A real math course', 'Start with Find your level. Then follow 4 units, chapters and 274 small steps: lessons, practice, a 20-second timer, Blitz rounds and chapter tests. Every answer says correct or incorrect.')
     + feat('/arcade/img/bg_space.jpg', '/arcade/img/ship.png', '🎮 A game for every chapter', 'Banana Catch, Pizza Maker, Cash Register, Thermometer, Path Runner, Balance Scale, Grid Builder, Lava Jump and Asteroid Blaster, each made for its topic.')
