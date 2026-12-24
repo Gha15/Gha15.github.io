@@ -6,7 +6,7 @@
      (the same with ? in place of # works too, but then the website's server receives the code and the address)
      Keep it private: no stats, no trackers, no other scripts, and never look a code up by email address.
      The rule below blocks every connection. If you change a script, its sha256 here must change too. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eoOovM7q6aXBdpXDLvUhcpRFvY6l5CueixnmcPtA3BQ=' 'sha256-6ZyWha5e+6N9AxWZHyBgA5M2kYEbn1qw53TEGsQUbZ4='; style-src 'unsafe-inline'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eoOovM7q6aXBdpXDLvUhcpRFvY6l5CueixnmcPtA3BQ=' 'sha256-5mKwWaBqgip2wW1nlMxsKcrJf4g7sdcGEFSjbPHCkw4='; style-src 'unsafe-inline'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -50,12 +50,12 @@ p{margin:0;color:var(--dim)}
 (function(){
 'use strict';
 /* Links: /code/copy/?email=…&code=…&redirect=… or, safer, the same after # (browsers never send that part to a server).
-   The code always comes from the link: this page never looks one up, sends nothing anywhere, keeps nothing,
-   and has no stats, trackers or other scripts on it. The email address only picks which mail site to go back to. */
+   The code always comes from the link: this page never looks one up, sends nothing anywhere, never keeps the code,
+   and has no stats, trackers or other scripts on it. The email address only picks the mail site for the "Back to my email" link. */
 var D=document,$=function(i){return D.getElementById(i);};
 var L={
- en:{t:'Your Matix code',s:'Copy it, then paste it in Matix.',b:'Copy code',ok:'Copied',go:'Copied. Taking you back to your email…',k:'Back to my email',okm:'Copied. Now go back to Matix and paste it.',sel:'The code is selected. Copy it with your phone or keyboard.',nt:'No code here',ns:'Open this page with the Copy code button in your Matix email.',w:'Only type this code in Matix. Never send it to anyone, even if they say they are from Matix.'},
- fr:{t:'Ton code Matix',s:'Copie-le, puis colle-le dans Matix.',b:'Copier le code',ok:'Copié',go:'Copié. On te ramène à tes emails…',k:'Retour à mes emails',okm:'Copié. Retourne dans Matix et colle-le.',sel:'Le code est sélectionné. Copie-le avec ton téléphone ou ton clavier.',nt:'Pas de code ici',ns:'Ouvre cette page avec le bouton Copier le code de ton email Matix.',w:'Tape ce code seulement dans Matix. Ne l’envoie jamais à personne, même si on te dit venir de Matix.'}
+ en:{t:'Your Matix code',s:'Copy it, then paste it in Matix.',b:'Copy code',ok:'Copied',go:'Copied. Closing this page…',k:'Back to my email',okm:'Copied. You can close this page now, then paste the code in Matix.',sel:'The code is selected. Copy it with your phone or keyboard.',nt:'No code here',ns:'Open this page with the Copy code button in your Matix email.',w:'Only type this code in Matix. Never send it to anyone, even if they say they are from Matix.'},
+ fr:{t:'Ton code Matix',s:'Copie-le, puis colle-le dans Matix.',b:'Copier le code',ok:'Copié',go:'Copié. Cette page se ferme…',k:'Retour à mes emails',okm:'Copié. Tu peux fermer cette page, puis coller le code dans Matix.',sel:'Le code est sélectionné. Copie-le avec ton téléphone ou ton clavier.',nt:'Pas de code ici',ns:'Ouvre cette page avec le bouton Copier le code de ton email Matix.',w:'Tape ce code seulement dans Matix. Ne l’envoie jamais à personne, même si on te dit venir de Matix.'}
 };
 var lang='en';try{var v=localStorage.getItem('mx_lang');lang=v==='fr'||v==='en'?v:/^fr/i.test(navigator.language||'')?'fr':'en';}catch(e){}
 var T=L[lang];D.documentElement.lang=lang;
@@ -66,7 +66,7 @@ function clean(c){
   var m=/^([2-9A-HJKMNP-Z]{4})-?([2-9A-HJKMNP-Z]{4})$/.exec(c);
   return m?m[1]+'-'+m[2]:'';
 }
-/* the only places this page may go to: [who, host, allowed path, inbox, addresses]. The ?… part of a redirect is always dropped. */
+/* the only places the "Back to my email" link may go to: [who, host, allowed path, inbox, addresses]. The ?… part of a redirect is always dropped. */
 var MAIL=[
  ['g','mail.google.com',/^\/mail(\/u\/\d+)?\/?$/,'https://mail.google.com/mail/u/0/#inbox',/^(gmail|googlemail)\.com$/],
  ['o','outlook.live.com',/^\/mail(\/|$)/,'https://outlook.live.com/mail/0/',/^(outlook|hotmail|live|msn)\.[a-z.]+$/],
@@ -95,10 +95,21 @@ function read(){
   return out;
 }
 var code='',to='',timer=0;
-function leave(){if(to)location.replace(to);else if(history.length>1)history.back();}
+/* back exactly where people were. The email opens this page in a new tab, with nothing behind it: close it. Opened in the
+   same tab as the email: go back one step, never close (some browsers would close the email with it). If neither works
+   (some mail apps), say the page can be closed; "Back to my email" stays there to tap. */
+function leave(){
+  if(history.length>1&&!justBack())history.back();
+  else if(history.length<2)try{window.close();}catch(e){}
+  timer=setTimeout(function(){$('m').textContent=T.okm;$('b').textContent=T.b;$('b').classList.remove('ok');},600);
+}
+/* once per 15 seconds: a mail site's link checker behind this page could send people straight here again, in a loop */
+function justBack(){
+  try{var n=Date.now(),l=+sessionStorage.getItem('mx_copy_back')||0;sessionStorage.setItem('mx_copy_back',n);return n-l<15000;}catch(e){return true;}
+}
 function done(){
-  $('b').textContent='✓ '+T.ok;$('b').classList.add('ok');$('m').textContent=to?T.go:T.okm;clearTimeout(timer);
-  timer=setTimeout(function(){$('b').textContent=T.b;$('b').classList.remove('ok');leave();},2000);
+  $('b').textContent='✓ '+T.ok;$('b').classList.add('ok');$('m').textContent=T.go;clearTimeout(timer);
+  timer=setTimeout(leave,1000);
 }
 function select(){var r=D.createRange(),s=getSelection();r.selectNodeContents($('c'));s.removeAllRanges();s.addRange(r);}
 function byHand(){select();var ok=false;try{ok=D.execCommand('copy');}catch(e){}if(ok)done();else $('m').textContent=T.sel;}
