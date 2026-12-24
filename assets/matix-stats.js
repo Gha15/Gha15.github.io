@@ -12,6 +12,15 @@
      lesson_finished {topic}
    plus platform and app_version on each one.
 
+   On the WEBSITE ONLY (never in the apps), PostHog also counts:
+     $pageview $pageleave     which page was opened and left (page name only)
+     $autocapture $rageclick  that a button or link was clicked: the kind of element and its place on
+                              the page, never its words, its attributes or what was typed
+     $exception               website errors (on top of Sentry)
+     $web_vitals              how fast the page was
+   Addresses are cut down to the page name (cleanUrl): "#/school/some-name?x=1" is sent as "#/school".
+   Nothing is sent from the slideshow, live and delete-account pages (PRIVATE_ROUTES, PRIVATE_PATH).
+
    Session replay (MAT-56): on the WEBSITE ONLY, PostHog may record a
    replay of the page so we can see where people get stuck. Never in the
    Android or Apple app. In a replay:
@@ -44,9 +53,9 @@
        are allowed, and from our own files (no CDN, nothing loaded from PostHog)
      - cookieless_mode 'always': nothing is stored on the device, no cookies
      - person_profiles 'never', identify() is never called
-     - no autocapture, no page views, no session recording in the apps (website: see above), no heatmaps,
-       no surveys, no feature flags, no console logs, no error capture
-     - URL, referrer, screen size, language and time zone are removed before
+     - no autocapture, no page views, no error capture, no session recording in the apps (website: see
+       above), no heatmaps, no surveys, no feature flags, no console logs
+     - URL (website: cut down to the page name, see above), referrer, screen size, language and time zone are removed before
        sending; emails and codes are removed from every value
      - Do Not Track / Global Privacy Control turn it off; so does the
        "Allow anonymous usage stats" switch (localStorage matix_stats = off)
@@ -64,6 +73,8 @@ var UI_HOST='https://eu.posthog.com';
 var APP_VERSION=(W.MX_VERSION&&W.MX_VERSION.name)||'unknown'; /* from matix-version.js (MAT-31) */
 var PREF='matix_stats';
 var EVENTS={screen_opened:1,game_finished:1,lesson_finished:1};
+/* website only: what PostHog counts by itself (see the top of this file) */
+var WEB_EVENTS={$pageview:1,$pageleave:1,$autocapture:1,$rageclick:1,$exception:1,$web_vitals:1};
 
 function where(){
   try{
@@ -152,7 +163,7 @@ var DROP=['$current_url','$pathname','$referrer','$referring_domain',
   '$set','$set_once','$unset','$groups','$anon_distinct_id','$user_id','$device_id'];
 /* random ids made by posthog-js (uuids): the code filter must not touch them, or a part such as
    "8b1c-08d9" looks like a code and the session can no longer be linked */
-var IDS={'$session_id':1,'$window_id':1,'$insert_id':1,'distinct_id':1,'$device_id':1,'token':1,'$lib_version':1};
+var IDS={'$session_id':1,'$window_id':1,'$insert_id':1,'distinct_id':1,'$device_id':1,'$pageview_id':1,'$prev_pageview_id':1,'$raw_user_agent':1,'token':1,'$lib_version':1};
 /* MAT-56: a replay chunk. Keep it whole (the recorder needs $window_id and the page address to
    play it back), but take emails, codes and tokens out of every address in it. Text and inputs
    are already masked by the recorder before they get here. */
@@ -168,7 +179,8 @@ function cleanHref(o,depth){
 }
 function scrubSnapshot(ev){
   var p=ev.properties||{};
-  ['$referrer','$referring_domain','$ip','$set','$set_once','$unset','$groups','$user_id'].forEach(function(k){delete p[k];});
+  /* a replay needs $window_id and $current_url to play back; the rest of the list goes */
+  DROP.forEach(function(k){if(k!=='$window_id'&&k!=='$current_url')delete p[k];});
   Object.keys(p).forEach(function(k){
     if(/^(\$initial_|\$referr|utm_|\$utm_|gclid|fbclid)/.test(k)){delete p[k];return;}
     if(k!=='$snapshot_data'&&typeof p[k]==='string'&&!IDS[k])p[k]=text(p[k]);
@@ -178,10 +190,84 @@ function scrubSnapshot(ev){
   ev.properties=p;
   return ev;
 }
+/* ---------- the website's own events: page views, clicks, errors, page speed ---------- */
+/* an address cut down to the page name: our pages keep the path and the first part of the #/ route
+   (names, class ids and codes come after it), a game keeps its id, utm_ tags stay; another site keeps
+   only its host */
+function cleanUrl(u){
+  try{
+    var x=new URL(String(u),location.href);
+    if(!/^https?:$/.test(x.protocol))return x.protocol;
+    if(x.host!==location.host)return x.origin;
+    var h=String(x.hash||'').replace(/^#\/?/,'').split('?')[0].split('/'),r=/^[a-z\-]{1,20}$/.test(h[0])?h[0]:'';
+    if(r==='games'&&/^[a-z][a-z0-9\-]{0,30}$/.test(h[1]||''))r+='/'+h[1];
+    var q=[];x.searchParams.forEach(function(v,k){if(/^utm_[a-z]+$/.test(k))q.push(k+'='+encodeURIComponent(text(v)));});
+    return text(x.origin+x.pathname)+(q.length?'?'+q.join('&'):'')+(r?'#/'+r:'');
+  }catch(e){return '';}
+}
+function privateUrl(u){
+  try{
+    var x=new URL(String(u),location.href);
+    return PRIVATE_PATH.test(x.pathname)||!!PRIVATE_ROUTES[String(x.hash||'').replace(/^#\/?/,'').split(/[\/?]/)[0]];
+  }catch(e){return true;}
+}
+/* database addresses and paths in an error message hold usernames: keep the first part only */
+var RE_NODE=/(\/(?:members|authCodes|emailIndex|emailAccounts|profiles|roles|bans|points|follows|friends|friendReq|chats|notifications|e2eKeys|teachers|school_admins|student_of|site_prefs|deletion_backups|member_notes|profile_comments|progress|learn|schools|classes|live|present|school|users))\/[^\s"'<>:)]*/g;
+var RE_URL=/https?:\/\/[^\s"'<>()]+/g;
+var RE_AT=/(^|[^A-Za-z0-9_])@[A-Za-z0-9._\-]{2,}/g;
+function errText(s){
+  if(typeof s!=='string'||!s)return s;
+  return text(s.replace(RE_URL,function(m){
+    var tail=(m.match(/(:\d+){1,2}$/)||[''])[0];   /* file.js:12:5 keeps its line and column */
+    return cleanUrl(tail?m.slice(0,-tail.length):m)+tail;
+  }).replace(RE_NODE,'$1/[filtered]').replace(RE_AT,'$1[user]')).slice(0,1000);
+}
+function cleanError(list){
+  if(!Array.isArray(list))return [];
+  return list.slice(0,5).map(function(x){
+    var o={type:errText(x&&x.type),value:errText(x&&x.value),mechanism:x&&x.mechanism};
+    var fr=x&&x.stacktrace&&x.stacktrace.frames;
+    if(Array.isArray(fr))o.stacktrace={type:x.stacktrace.type,frames:fr.map(function(f){
+      var g={};['platform','lineno','colno','in_app','chunk_id'].forEach(function(k){if(f[k]!=null)g[k]=f[k];});
+      ['filename','function'].forEach(function(k){if(f[k]!=null)g[k]=errText(f[k]);});
+      return g;
+    })};
+    return o;
+  });
+}
+/* a click: PostHog's element chain with everything taken out except the kind of element, its place and a clean link */
+function cleanChain(c){
+  return String(c||'').replace(/([\w\-$]+)="((?:[^"\\]|\\.)*)"/g,function(m,k,v){
+    if(k==='nth-child'||k==='nth-of-type')return m;
+    if(k==='href'||k==='attr__href')return k+'="'+cleanUrl(v).replace(/"/g,'')+'"';
+    return '';
+  });
+}
+/* only these properties leave the page with a website event; anything else is dropped */
+var WEB_KEEP=/^(token|distinct_id|platform|app_version|navigation_type|\$(current_url|pathname|host|raw_user_agent|session_id|window_id|insert_id|pageview_id|prev_pageview_(id|pathname|duration|last_scroll|last_scroll_percentage|max_scroll|max_scroll_percentage|last_content|last_content_percentage|max_content|max_content_percentage)|time|lib|lib_version|browser|browser_version|os|os_version|device_type|is_identified|process_person_profile|cookieless_mode|event_type|ce_version|elements_chain|external_click_url|exception_list|exception_level|web_vitals_(LCP|CLS|FCP|INP)_value)|utm_(source|medium|campaign|content|term))$/;
+var REF=(function(){try{return D.referrer?new URL(D.referrer).hostname:'$direct';}catch(e){return '$direct';}})();
+function scrubWeb(ev){
+  var p=ev.properties||{},o={};
+  if(PRIVATE_ROUTES[hashRoute()]||privateUrl(p.$current_url||location.href))return null;
+  Object.keys(p).forEach(function(k){if(WEB_KEEP.test(k))o[k]=p[k];});
+  o.$current_url=cleanUrl(p.$current_url||location.href);
+  o.$referring_domain=REF;
+  o.platform=PLACE;o.app_version=APP_VERSION;
+  if(o.$external_click_url)o.$external_click_url=cleanUrl(o.$external_click_url);
+  if('$elements_chain' in p)o.$elements_chain=cleanChain(p.$elements_chain);
+  if(ev.event==='$exception')o.$exception_list=cleanError(p.$exception_list);
+  Object.keys(o).forEach(function(k){
+    if(typeof o[k]==='string'&&!IDS[k]&&k!=='$elements_chain')o[k]=text(o[k]);
+  });
+  delete ev.$set;delete ev.$set_once;
+  ev.properties=o;
+  return ev;
+}
 function scrub(ev){
   try{
     if(!ev||!enabled())return null;
     if(REPLAY&&ev.event==='$snapshot')return scrubSnapshot(ev);
+    if(REPLAY&&WEB_EVENTS[ev.event]===1)return scrubWeb(ev);
     if(!EVENTS[ev.event])return null;
     var p=ev.properties||{};
     DROP.forEach(function(k){delete p[k];});
@@ -222,6 +308,15 @@ var REPLAY_OPTS={
     captureCanvas:{recordCanvas:false}
   }
 };
+/* website only: page views, clicks, errors and page speed. Everything still goes through scrubWeb. */
+var WEB_OPTS={
+  autocapture:true,                      /* mask_all_text and mask_all_element_attributes stay on */
+  rageclick:true,
+  capture_pageview:{path:true,hash:true},/* the pages are #/ routes: 'history_change' only looks at the path */
+  capture_pageleave:true,
+  capture_exceptions:{capture_unhandled_errors:true,capture_unhandled_rejections:true,capture_console_errors:false},
+  capture_performance:{web_vitals:true,web_vitals_attribution:false,network_timing:false}
+};
 W.__mxStatsReady=function(posthog,ext){
   try{
     if(PH||!posthog||typeof posthog.init!=='function')return;
@@ -257,9 +352,10 @@ W.__mxStatsReady=function(posthog,ext){
     if(REPLAY&&ext&&ext.sessionRecording){
       delete opts.cookieless_mode;   /* PostHog cannot record in cookieless mode */
       for(var k in REPLAY_OPTS)opts[k]=REPLAY_OPTS[k];
-      /* $window_id and $current_url are needed to play a replay back: keep them out of the deny list
-         (scrub() still removes them from the three normal events) */
-      opts.property_denylist=DROP.filter(function(k){return k!=='$window_id'&&k!=='$current_url';});
+      if(ext.autocapture)for(var w in WEB_OPTS)opts[w]=WEB_OPTS[w];
+      /* a replay needs $window_id and $current_url, page views need the page ids: no deny list here,
+         scrub() removes what each kind of event must not have */
+      opts.property_denylist=[];
       opts.__extensionClasses=ext;
       if(PRIV){opts.disable_session_recording=true;PAUSED=true;}   /* opened on a private page: start paused */
     }
@@ -275,7 +371,7 @@ function load(){
     try{
       var s=D.createElement('script');
       s.type='module';
-      s.src=BASE+(REPLAY?'matix-stats-boot-web.js?v=1':'matix-stats-boot.js');
+      s.src=BASE+(REPLAY?'matix-stats-boot-web.js?v=2':'matix-stats-boot.js');
       s.onerror=function(){QUEUE=[];};   /* offline or blocked: drop the queue, keep the app working */
       (D.head||D.documentElement).appendChild(s);
     }catch(e){}
