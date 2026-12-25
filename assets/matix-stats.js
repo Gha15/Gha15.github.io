@@ -12,11 +12,17 @@
      lesson_finished {topic}
    plus platform and app_version on each one.
 
+   Errors ($exception) are sent from all three places (they replace Sentry): uncaught errors and promise
+   rejections, with the message and stack cleaned by errMsg / errText below. Errors from before PostHog
+   has loaded are kept in memory (EARLY) and sent once it has. In the apps an error carries the same few
+   properties as the events above and stays cookieless. Native crashes are sent by the app itself, which
+   is told here when the switch is off (tellApp).
+
    On the WEBSITE ONLY (never in the apps), PostHog also counts:
      $pageview $pageleave     which page was opened and left (page name only)
      $autocapture $rageclick  that a button or link was clicked: the kind of element and its place on
                               the page, never its words, its attributes or what was typed
-     $exception               website errors (on top of Sentry)
+     $exception               website errors
      $web_vitals              how fast the page was
    Addresses are cut down to the page name (cleanUrl): "#/school/some-name?x=1" is sent as "#/school".
    Nothing is sent from the slideshow, live and delete-account pages (PRIVATE_ROUTES, PRIVATE_PATH).
@@ -53,8 +59,8 @@
        are allowed, and from our own files (no CDN, nothing loaded from PostHog)
      - cookieless_mode 'always': nothing is stored on the device, no cookies
      - person_profiles 'never', identify() is never called
-     - no autocapture, no page views, no error capture, no session recording in the apps (website: see
-       above), no heatmaps, no surveys, no feature flags, no console logs
+     - no autocapture, no page views, no session recording in the apps (website: see above),
+       no heatmaps, no surveys, no feature flags, no console logs
      - URL (website: cut down to the page name, see above), referrer, screen size, language and time zone are removed before
        sending; emails and codes are removed from every value
      - Do Not Track / Global Privacy Control turn it off; so does the
@@ -92,6 +98,7 @@ var PLACE=where();
 var PRIVATE_PATH=/^\/(delete-account)(\/|$)/i;
 var PRIVATE_ROUTES={live:1,present:1};
 function hashRoute(){try{return String(location.hash||'').replace(/^#\/?/,'').split(/[\/?]/)[0]||'home';}catch(e){return 'home';}}
+var APP=PLACE==='android'||PLACE==='apple';
 var REPLAY=PLACE==='web'&&!PRIVATE_PATH.test(String(location.pathname||''));   /* session replay on the website only, never in the apps */
 var PRIV=REPLAY&&!!PRIVATE_ROUTES[hashRoute()],PAUSED=false;
 /* text in a replay is masked only inside these (opt-in, for anything private added later) */
@@ -197,6 +204,7 @@ function scrubSnapshot(ev){
 function cleanUrl(u){
   try{
     var x=new URL(String(u),location.href);
+    if(x.protocol==='matix:')return text('matix://'+x.host+x.pathname);   /* the Apple app's own files */
     if(!/^https?:$/.test(x.protocol))return x.protocol;
     if(x.host!==location.host)return x.origin;
     var h=String(x.hash||'').replace(/^#\/?/,'').split('?')[0].split('/'),r=/^[a-z\-]{1,20}$/.test(h[0])?h[0]:'';
@@ -213,7 +221,7 @@ function privateUrl(u){
 }
 /* database addresses and paths in an error message hold usernames: keep the first part only */
 var RE_NODE=/(\/(?:members|authCodes|emailIndex|emailAccounts|profiles|roles|bans|points|follows|friends|friendReq|chats|notifications|e2eKeys|teachers|school_admins|student_of|site_prefs|deletion_backups|member_notes|profile_comments|progress|learn|schools|classes|live|present|school|users))\/[^\s"'<>:)]*/g;
-var RE_URL=/https?:\/\/[^\s"'<>()]+/g;
+var RE_URL=/(?:https?|matix):\/\/[^\s"'<>()]+/g;
 var RE_AT=/(^|[^A-Za-z0-9_])@[A-Za-z0-9._\-]{2,}/g;
 /* same as matix-sentry.js: sign-in tokens, and 8-character codes typed without the dash (a word counts
    as a code only with a digit in it or all in capitals). Messages only: a function name can look like a code. */
@@ -234,6 +242,7 @@ function cleanError(list){
   if(!Array.isArray(list))return [];
   return list.slice(0,5).map(function(x){
     var o={type:errMsg(x&&x.type),value:errMsg(x&&x.value),mechanism:x&&x.mechanism};
+    if(SENDING_EARLY)o.mechanism=Object.assign({},o.mechanism,{handled:false});
     var fr=x&&x.stacktrace&&x.stacktrace.frames;
     if(Array.isArray(fr))o.stacktrace={type:x.stacktrace.type,frames:fr.map(function(f){
       var g={};['platform','lineno','colno','in_app','chunk_id'].forEach(function(k){if(f[k]!=null)g[k]=f[k];});
@@ -277,13 +286,23 @@ function scrubWeb(ev){
   ev.properties=o;
   return ev;
 }
+/* an error from the apps: only these properties are sent */
+var APP_ERR_KEEP=/^(token|distinct_id|\$(raw_user_agent|host|session_id|insert_id|time|lib|lib_version|browser|browser_version|os|os_version|device_type|is_identified|process_person_profile|cookieless_mode|exception_level))$/;
 function scrub(ev){
   try{
     if(!ev||!enabled())return null;
     if(REPLAY&&ev.event==='$snapshot')return scrubSnapshot(ev);
     if(REPLAY&&WEB_EVENTS[ev.event]===1)return scrubWeb(ev);
-    if(!EVENTS[ev.event])return null;
+    var err=APP&&ev.event==='$exception';
+    if(!EVENTS[ev.event]&&!err)return null;
     var p=ev.properties||{};
+    if(err){
+      var keep={};
+      Object.keys(p).forEach(function(k){if(APP_ERR_KEEP.test(k))keep[k]=p[k];});
+      keep.$exception_list=cleanError(p.$exception_list);
+      keep.platform=PLACE;keep.app_version=APP_VERSION;
+      p=keep;
+    }
     DROP.forEach(function(k){delete p[k];});
     Object.keys(p).forEach(function(k){
       if(/^(\$initial_|\$referr|utm_|\$utm_|gclid|fbclid|\$session_entry_)/.test(k)){delete p[k];return;}
@@ -297,8 +316,28 @@ function scrub(ev){
 
 /* ---------- lazy start ---------- */
 var PH=null,LOADING=false,QUEUE=[];
+/* errors from before PostHog has loaded (it starts late, on the first event): kept here, then sent */
+var EARLY=[],SENDING_EARLY=false;
+function early(e){
+  try{
+    if(PH||!(APP||REPLAY)||!enabled()||EARLY.length>=10)return;
+    var x=e.type==='unhandledrejection'?e.reason:(e.error||e.message);
+    if(x==null)return;
+    EARLY.push(x);
+    load();
+  }catch(z){}
+}
+W.addEventListener('error',early);
+W.addEventListener('unhandledrejection',early);
+function flushEarly(){
+  var q=EARLY;EARLY=[];
+  SENDING_EARLY=true;
+  q.forEach(function(x){if(enabled())try{PH.captureException(x);}catch(e){}});
+  SENDING_EARLY=false;
+}
 function flush(){
   if(!PH)return;
+  flushEarly();
   var q=QUEUE;QUEUE=[];
   q.forEach(function(x){if(enabled())try{PH.capture(x[0],x[1]);}catch(e){}});
 }
@@ -322,19 +361,21 @@ var REPLAY_OPTS={
     captureCanvas:{recordCanvas:false}
   }
 };
+/* uncaught errors and promise rejections, never console.error */
+var ERR_OPTS={capture_unhandled_errors:true,capture_unhandled_rejections:true,capture_console_errors:false};
 /* website only: page views, clicks, errors and page speed. Everything still goes through scrubWeb. */
 var WEB_OPTS={
   autocapture:true,                      /* mask_all_text and mask_all_element_attributes stay on */
   rageclick:true,
   capture_pageview:{path:true,hash:true},/* the pages are #/ routes: 'history_change' only looks at the path */
   capture_pageleave:true,
-  capture_exceptions:{capture_unhandled_errors:true,capture_unhandled_rejections:true,capture_console_errors:false},
+  capture_exceptions:ERR_OPTS,
   capture_performance:{web_vitals:true,web_vitals_attribution:false,network_timing:false}
 };
 W.__mxStatsReady=function(posthog,ext){
   try{
     if(PH||!posthog||typeof posthog.init!=='function')return;
-    if(!enabled()){QUEUE=[];return;}
+    if(!enabled()){QUEUE=[];EARLY=[];return;}
     var opts={
       api_host:HOST,
       ui_host:UI_HOST,
@@ -373,6 +414,10 @@ W.__mxStatsReady=function(posthog,ext){
       opts.__extensionClasses=ext;
       if(PRIV){opts.disable_session_recording=true;PAUSED=true;}   /* opened on a private page: start paused */
     }
+    if(APP&&ext&&ext.exceptions&&ext.exceptionObserver){
+      opts.capture_exceptions=ERR_OPTS;
+      opts.__extensionClasses={exceptions:ext.exceptions,exceptionObserver:ext.exceptionObserver};
+    }
     posthog.init(KEY,opts);
     PH=posthog;
     flush();
@@ -386,7 +431,7 @@ function load(){
       var s=D.createElement('script');
       s.type='module';
       s.src=BASE+(REPLAY?'matix-stats-boot-web.js?v=2':'matix-stats-boot.js');
-      s.onerror=function(){QUEUE=[];};   /* offline or blocked: drop the queue, keep the app working */
+      s.onerror=function(){QUEUE=[];EARLY=[];};   /* offline or blocked: drop the queue, keep the app working */
       (D.head||D.documentElement).appendChild(s);
     }catch(e){}
   };
@@ -413,9 +458,12 @@ function send(name,props){
 /* ---------- the "Allow anonymous usage stats" switch ---------- */
 function setEnabled(on){
   store(PREF,on?'on':'off');
-  if(!on){QUEUE=[];try{if(PH&&PH.stopSessionRecording)PH.stopSessionRecording();}catch(e){}}
+  tellApp();
+  if(!on){QUEUE=[];EARLY=[];try{if(PH&&PH.stopSessionRecording)PH.stopSessionRecording();}catch(e){}}
   paint();
 }
+/* the native side of the apps catches its own crashes: tell it if stats are allowed */
+function tellApp(){try{if(APP&&W.MatixAndroid)W.MatixAndroid.postMessage(JSON.stringify({t:'stats',on:enabled()}));}catch(e){}}
 function t(s){try{return typeof W.tr==='function'?W.tr(s):s;}catch(e){return s;}}
 function paint(){
   var sw=D.getElementById('mxStatsSwitch');if(sw)sw.classList[enabled()?'add':'remove']('on');
@@ -492,6 +540,7 @@ function privatePage(p){
 }
 W.mxStats.route=route;
 
+tellApp();
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',addSwitch);else addSwitch();
 if(PLACE&&PLACE!=='web'){if(D.readyState==='complete')hookTabs();else W.addEventListener('load',hookTabs);}
 /* the apps' settings panel is filled in after start-up: try again when it opens */
