@@ -1,7 +1,6 @@
 /* =====================================================================
    MATIX VERSION (MAT-31 / MAT-32): the one place the web layer keeps its version.
-   Loaded before matix-sentry.js and matix-stats.js, which read it for the
-   Sentry release and PostHog's app_version; the settings panel shows it too.
+   Loaded before matix-stats.js, which reads it for PostHog's app_version; the settings panel shows it too.
    The same file runs in three places:
      - Android app (js/matix-version.js)       keep in step with versionName / versionCode in app/build.gradle.kts
      - Apple app (Web/js/matix-version.js)     synced from Android; MARKETING_VERSION / CURRENT_PROJECT_VERSION in project.pbxproj
@@ -29,5 +28,5 @@ function where(){
   return 'Browser';
 }
 
-W.MX_VERSION={name:NAME,build:BUILD,release:'matix@'+NAME+'+'+BUILD,where:where};
+W.MX_VERSION={name:NAME,build:BUILD,where:where};
 })(window);

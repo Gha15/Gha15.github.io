@@ -1,6 +1,6 @@
 /* =====================================================================
    MATIX STATS: anonymous usage counts (PostHog Cloud EU).
-   The same file runs in three places, like matix-sentry.js:
+   The same file runs in three places:
      - Android app (WebView: the MatixAndroid bridge)  → platform android
      - Apple app (WKWebView: webkit.messageHandlers.matix) → platform apple
      - matixthemathclub.com (assets/matix-stats.js)       → platform web
@@ -12,7 +12,7 @@
      lesson_finished {topic}
    plus platform and app_version on each one.
 
-   Errors ($exception) are sent from all three places (they replace Sentry): uncaught errors and promise
+   Errors ($exception) are sent from all three places (before 1.3.0 they went to Sentry): uncaught errors and promise
    rejections, with the message and stack cleaned by errMsg / errText below. Errors from before PostHog
    has loaded are kept in memory (EARLY) and sent once it has. In the apps an error carries the same few
    properties as the events above and stays cookieless. Native crashes are sent by the app itself, which
@@ -223,7 +223,7 @@ function privateUrl(u){
 var RE_NODE=/(\/(?:members|authCodes|emailIndex|emailAccounts|profiles|roles|bans|points|follows|friends|friendReq|chats|notifications|e2eKeys|teachers|school_admins|student_of|site_prefs|deletion_backups|member_notes|profile_comments|progress|learn|schools|classes|live|present|school|users))\/[^\s"'<>:)]*/g;
 var RE_URL=/(?:https?|matix):\/\/[^\s"'<>()]+/g;
 var RE_AT=/(^|[^A-Za-z0-9_])@[A-Za-z0-9._\-]{2,}/g;
-/* same as matix-sentry.js: sign-in tokens, and 8-character codes typed without the dash (a word counts
+/* sign-in tokens, and 8-character codes typed without the dash (a word counts
    as a code only with a digit in it or all in capitals). Messages only: a function name can look like a code. */
 var RE_BEARER=/(Bearer\s+)[A-Za-z0-9._\-]+/gi;
 var RE_CODE8=/\b[2-9A-HJKMNP-Za-hjkmnp-z]{8}\b/g;

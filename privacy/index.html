@@ -103,7 +103,7 @@
   <p><a class="top" href="#top">↑ Back to top</a></p>
 
   <h2 id="privacy" style="font-size:1.6rem;color:var(--ink)">Privacy policy</h2>
-  <p class="muted">Effective date: November 24, 2026 · Last updated: December 24, 2026</p>
+  <p class="muted">Effective date: November 24, 2026 · Last updated: December 25, 2026</p>
 
   <div class="card" aria-label="Who this policy is about">
     <dl>
@@ -181,9 +181,9 @@
   <p><a class="top" href="#top">↑ Back to top</a></p>
 
   <h2 id="p4">4. Error reports and usage stats</h2>
-  <h3>Error reports (Sentry)</h3>
-  <p>When something goes wrong in the app or on the website, a report is sent to Sentry so we can fix it. A report holds what went wrong in the code, the Matix version, the type of device and its system version (for example “Android 14”), and the steps in the app just before the error. For a small share of visits (about 1 in 10) it also records how long screens took to load.</p>
-  <p>Before a report is sent, we remove email addresses, one-time codes, sign-in tokens and usernames found in database addresses. Reports never include your user ID, your chats, screenshots or screen recordings.</p>
+  <h3>Error reports (PostHog)</h3>
+  <p>When something goes wrong in the app or on the website, a report is sent to PostHog so we can fix it. A report holds what went wrong in the code, the Matix version, and the type of device or browser and its system version (for example “Android 14”).</p>
+  <p>Before a report is sent, we remove email addresses, one-time codes, sign-in tokens and usernames found in database addresses. Reports never include your user ID, your chats, screenshots or screen recordings, and they are off when the usage stats below are off. If an app crashes, the report may wait on your device until it can be sent; the Apple apps also keep a fixed number for this that is the same for everyone, so it can’t tell devices apart. App versions before 1.3.0 still send their error reports to Sentry (Functional Software, Inc.), stored in the EU, until you update the app.</p>
   <h3>Anonymous usage stats (PostHog)</h3>
   <p>To learn which parts of Matix are used, the apps and the website send a few anonymous counts to PostHog: which screen was opened (for example “games”), which game was finished and for which grade band (for example “5-6”), and which lesson topic was finished, plus the platform and the Matix version.</p>
   <ul>
@@ -213,8 +213,7 @@
     <tr><th>Service</th><th>What it receives</th><th>Why</th></tr>
     <tr><td>Google Firebase Realtime Database (Google LLC)</td><td>Account, profile, posts, ideas, progress, scores and live quiz games (and chat messages only as end-to-end encrypted text it cannot read)</td><td>Stores and syncs the club’s data</td></tr>
     <tr><td>EmailJS</td><td>Your email address, username and a one-time code</td><td>Sends verification and password-reset emails</td></tr>
-    <tr><td>Sentry (Functional Software, Inc.), stored in the EU</td><td>Error reports, as described in <a href="#p4">section 4</a></td><td>Finding and fixing bugs and crashes</td></tr>
-    <tr><td>PostHog (PostHog Inc.), stored in the EU</td><td>Anonymous usage counts and, on the website only, page views, clicks, page speed, errors and session replays of the page and what is typed, with passwords and codes hidden, as described in <a href="#p4">section 4</a></td><td>Seeing which parts of Matix are used and finding website errors</td></tr>
+    <tr><td>PostHog (PostHog Inc.), stored in the EU</td><td>Error reports, anonymous usage counts and, on the website only, page views, clicks, page speed and session replays of the page and what is typed, with passwords and codes hidden, as described in <a href="#p4">section 4</a></td><td>Finding and fixing bugs and crashes, and seeing which parts of Matix are used</td></tr>
     <tr><td>Google STUN servers (Google LLC)</td><td>Your device’s public network address, only while a call is connecting</td><td>Lets two devices find each other for a direct call (no audio or video passes through them)</td></tr>
     <tr><td>YouTube (Google LLC), privacy-enhanced mode</td><td>The network address of the teacher’s class screen, only while a live quiz question with a video the teacher added is shown</td><td>Playing that video</td></tr>
     <tr><td>Cloudflare cdnjs</td><td>Your device’s network address, only when a teacher uploads an Excel or CSV sheet</td><td>Loading the tool that reads the sheet on the teacher’s device</td></tr>
@@ -228,7 +227,7 @@
     <li>Account and club data are kept while your account exists.</li>
     <li>One-time email codes expire after 15 minutes and are deleted when used.</li>
     <li>Live quiz players, answers and scores are deleted when the teacher closes the game.</li>
-    <li>Error reports, anonymous usage counts and website session replays are kept by Sentry and PostHog for a limited time under their own retention rules, then deleted. They are not linked to your account.</li>
+    <li>Error reports, anonymous usage counts and website session replays are kept by PostHog for a limited time under its own retention rules, then deleted. They are not linked to your account.</li>
     <li>When an account is deleted, a backup is kept for up to 30 days so a mistaken deletion can be undone, and is then deleted.</li>
   </ul>
   <p><a class="top" href="#top">↑ Back to top</a></p>

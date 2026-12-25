@@ -57,7 +57,7 @@ function token(){
       if(/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/.test(e.code||'')){
         ls(RT_KEY+u,null);
         /* signed out everywhere (a password reset, "sign out of all devices"): the page asks to sign in again
-           instead of going on with every database call refused (Sentry MATIX-WEB-5, MAT-46) */
+           instead of going on with every database call refused (MAT-46) */
         try{W.dispatchEvent(new CustomEvent('mx-auth-lost',{detail:{u:u}}));}catch(_){}
       }
       return null;

@@ -752,7 +752,7 @@ function home(c) {
   adVideo();
 }
 /* pause the ad before the page changes: iPhone Safari reports an error when a video that is still
-   loading or playing is taken off the page (Sentry MATIX-WEB-3) */
+   loading or playing is taken off the page */
 function stopAd() { try { var v = $('mxAd'); if (v && !v.paused) v.pause(); } catch (e) {} }
 W.addEventListener('pagehide', stopAd);
 /* the 45-second ad: one video per screen shape (phone, tablet, foldable, laptop) */
