@@ -138,6 +138,7 @@
     <li><b>Homework:</b> for students in a class, the homework their teacher gives and their homework scores.</li>
     <li><b>Social activity:</b> friends, friend requests, follows, notifications, online status (“online now”) and typing indicators in Math Chat.</li>
     <li><b>Call set-up:</b> when you start or accept a voice or video call, the short-lived connection details needed to connect the two devices are passed through our database.</li>
+    <li><b>Reports and blocks:</b> when you report a post, comment, chat message or member, we store who sent the report, who and what it is about, the reason and your note. For a chat message, the app sends us the text of that one message, because we cannot read your chats. When you block someone, your list of blocked people is saved in your account.</li>
     <li><b>Error reports and anonymous usage counts:</b> see <a href="#p4">section 4</a>.</li>
     <li><b>On-device settings:</b> language, theme, text size, the usage stats switch and similar preferences are stored only on your device.</li>
   </ul>
@@ -164,7 +165,7 @@
     <li>To save your progress, and to sync your game scores between the apps and the website.</li>
     <li>To send account emails (codes only; we do not send marketing emails).</li>
     <li>To find and fix bugs and crashes, and to see which parts of Matix are used, so we know what to improve first (<a href="#p4">section 4</a>).</li>
-    <li>To keep the club safe: to let the owner ban or remove accounts that break the rules.</li>
+    <li>To keep the club safe: to check reports, and to let the owners delete posts and ban or remove accounts that break the <a href="/terms/#club-rules">club rules</a>. Only the club owners can see reports. The person you report or block is not told.</li>
   </ul>
   <p><a class="top" href="#top">↑ Back to top</a></p>
 
@@ -213,6 +214,7 @@
     <tr><th>Service</th><th>What it receives</th><th>Why</th></tr>
     <tr><td>Google Firebase Realtime Database (Google LLC)</td><td>Account, profile, posts, ideas, progress, scores and live quiz games (and chat messages only as end-to-end encrypted text it cannot read)</td><td>Stores and syncs the club’s data</td></tr>
     <tr><td>EmailJS</td><td>Your email address, username and a one-time code</td><td>Sends verification and password-reset emails</td></tr>
+    <tr><td>Vercel (Vercel Inc.)</td><td>What you send when you reset a password, report something or delete your account, and your device’s network address</td><td>Runs the small server that does these three things</td></tr>
     <tr><td>PostHog (PostHog Inc.), stored in the EU</td><td>Error reports, anonymous usage counts and, on the website only, page views, clicks, page speed and session replays of the page and what is typed, with passwords and codes hidden, as described in <a href="#p4">section 4</a></td><td>Finding and fixing bugs and crashes, and seeing which parts of Matix are used</td></tr>
     <tr><td>Google STUN servers (Google LLC)</td><td>Your device’s public network address, only while a call is connecting</td><td>Lets two devices find each other for a direct call (no audio or video passes through them)</td></tr>
     <tr><td>YouTube (Google LLC), privacy-enhanced mode</td><td>The network address of the teacher’s class screen, only while a live quiz question with a video the teacher added is shown</td><td>Playing that video</td></tr>
@@ -228,14 +230,16 @@
     <li>One-time email codes expire after 15 minutes and are deleted when used.</li>
     <li>Live quiz players, answers and scores are deleted when the teacher closes the game.</li>
     <li>Error reports, anonymous usage counts and website session replays are kept by PostHog for a limited time under its own retention rules, then deleted. They are not linked to your account.</li>
-    <li>When an account is deleted, a backup is kept for up to 30 days so a mistaken deletion can be undone, and is then deleted.</li>
+    <li>When you delete your own account in the app, it is deleted straight away and no backup is kept. When an owner, teacher or school deletes an account for you, a backup is kept for up to 30 days so a mistaken deletion can be undone, and is then deleted.</li>
+    <li>Reports are deleted 90 days after an owner has handled them, and reports about you are deleted with your account. If an account was suspended, its username stays on the list of suspended names.</li>
   </ul>
   <p><a class="top" href="#top">↑ Back to top</a></p>
 
   <h2 id="p7"><span id="delete-account"></span>7. Deleting your account and data</h2>
   <p>Step-by-step instructions and the full list of what is deleted: <a href="/delete-account/">matixthemathclub.com/delete-account</a>.</p>
-  <p>You can ask us to delete your Matix account and the data linked to it (account, email, profile, posts, scores and friends) at any time:</p>
+  <p>You can delete your Matix account and the data linked to it (account, email, profile, posts, scores and friends) at any time:</p>
   <ul>
+    <li>in the Matix apps (version 1.3.0 and newer): My User → Delete my account, then type your password. It is deleted straight away, or</li>
     <li>email <a href="mailto:ghadimatix@gmail.com?subject=Delete%20my%20Matix%20account">ghadimatix@gmail.com</a> from the email on your account, with the subject “Delete my Matix account” and your username, or</li>
     <li>report it from the Bugs page in the app.</li>
   </ul>

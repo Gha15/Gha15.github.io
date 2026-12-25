@@ -1,5 +1,6 @@
 {
   "functions": {
-    "api/reset/*.js": { "includeFiles": "assets/matix-crypt.js", "maxDuration": 15 }
+    "api/reset/*.js": { "includeFiles": "assets/matix-crypt.js", "maxDuration": 15 },
+    "api/safety/*.js": { "includeFiles": "assets/matix-crypt.js", "maxDuration": 60 }
   }
 }

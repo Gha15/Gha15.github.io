@@ -9,6 +9,16 @@ Runs on **Vercel** (project `gha15-github-io`). GitHub Pages ignores this folder
 | `POST /api/reset/finish` | `{username, code, newPassword}` | Checks the code (15 min, 5 tries), sets the Firebase Auth password and `/members` fields, signs every device out. |
 | `POST /api/reset/set-for` | `{username, newPassword}` + `Authorization: Bearer <ID token>` | "New password" for someone else: owners for anyone; teachers / school admins only for accounts they made (`/members/<u>/madeBy`). |
 
+## Safety service (`api/safety`)
+
+Same project, settings and limits. Every call needs `Authorization: Bearer <ID token>`. Used by the app's `js/matix-safety.js`.
+
+| Endpoint | Body | What it does |
+|---|---|---|
+| `POST /api/safety/report` | `{kind, user, ref, text, why, note}` | Saves a report in `/reports` (not in the rules: only this server can read it) and tells the three owners. |
+| `POST /api/safety/reports` | `{do: list / done / remove, id}` | Owners only: read reports, mark one as handled, delete the reported post. Handled reports are erased after 90 days. |
+| `POST /api/safety/delete-account` | `{confirm: own username}` | Deletes the caller's own account and data for good. The password must have been typed in the last 5 minutes. |
+
 Environment variables (Vercel → Settings → Environment Variables, Production; never in the code):
 
 - `FIREBASE_SERVICE_ACCOUNT`: the whole service-account JSON for project `matix-1d538`
