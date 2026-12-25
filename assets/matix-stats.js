@@ -215,6 +215,14 @@ function privateUrl(u){
 var RE_NODE=/(\/(?:members|authCodes|emailIndex|emailAccounts|profiles|roles|bans|points|follows|friends|friendReq|chats|notifications|e2eKeys|teachers|school_admins|student_of|site_prefs|deletion_backups|member_notes|profile_comments|progress|learn|schools|classes|live|present|school|users))\/[^\s"'<>:)]*/g;
 var RE_URL=/https?:\/\/[^\s"'<>()]+/g;
 var RE_AT=/(^|[^A-Za-z0-9_])@[A-Za-z0-9._\-]{2,}/g;
+/* same as matix-sentry.js: sign-in tokens, and 8-character codes typed without the dash (a word counts
+   as a code only with a digit in it or all in capitals). Messages only: a function name can look like a code. */
+var RE_BEARER=/(Bearer\s+)[A-Za-z0-9._\-]+/gi;
+var RE_CODE8=/\b[2-9A-HJKMNP-Za-hjkmnp-z]{8}\b/g;
+function errMsg(s){
+  s=errText(s);
+  return typeof s!=='string'?s:s.replace(RE_BEARER,'$1[filtered]').replace(RE_CODE8,function(m){return(/[0-9]/.test(m)||m===m.toUpperCase())?'[code]':m;});
+}
 function errText(s){
   if(typeof s!=='string'||!s)return s;
   return text(s.replace(RE_URL,function(m){
@@ -225,7 +233,7 @@ function errText(s){
 function cleanError(list){
   if(!Array.isArray(list))return [];
   return list.slice(0,5).map(function(x){
-    var o={type:errText(x&&x.type),value:errText(x&&x.value),mechanism:x&&x.mechanism};
+    var o={type:errMsg(x&&x.type),value:errMsg(x&&x.value),mechanism:x&&x.mechanism};
     var fr=x&&x.stacktrace&&x.stacktrace.frames;
     if(Array.isArray(fr))o.stacktrace={type:x.stacktrace.type,frames:fr.map(function(f){
       var g={};['platform','lineno','colno','in_app','chunk_id'].forEach(function(k){if(f[k]!=null)g[k]=f[k];});
