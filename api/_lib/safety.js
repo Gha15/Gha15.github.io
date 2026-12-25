@@ -1,9 +1,9 @@
 /* =====================================================================
-   Matix safety service: reports about posts and members, and deleting your own account.
+   Matix safety service: reports about posts and members, private ideas and bug reports, and deleting your own account.
    Same server, settings and limits as the password reset service (reset.js).
 
-   /reports is not in the database rules, so only this server can read or write it:
-   members never see who reported whom.
+   /reports and /ideaBox are not in the database rules, so only this server can read or write them:
+   members never see who reported whom, or what someone else sent to the owners.
    ===================================================================== */
 'use strict';
 const crypto = require('crypto');
@@ -15,7 +15,7 @@ const WHY = ['rude', 'bully', 'private', 'unsafe', 'spam', 'other'];
 /* the only places a report may point at (and an owner may delete from) */
 const REFS = { idea: /^ideas\/[^\/.#$\[\]]{1,80}$/, bug: /^bugs\/[^\/.#$\[\]]{1,80}$/,
   reply: /^bugs\/[^\/.#$\[\]]{1,80}\/replies\/[^\/.#$\[\]]{1,80}$/, comment: /^profile_comments\/[a-z0-9_]{1,24}\/[^\/.#$\[\]]{1,80}$/ };
-const LIMITS = { report: 20, reports: 300, erase: 10 };   /* per member per hour */
+const LIMITS = { report: 20, reports: 300, idea: 15, ideas: 300, erase: 10 };   /* per member per hour */
 const FRESH_S = 300;   /* deleting an account needs a password typed in the last 5 minutes */
 
 const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
@@ -83,10 +83,10 @@ async function eraseMember(u) {
   each(fq, (k, v) => { if (is(obj(v).a) || is(obj(v).b)) drop('learn/fq/' + k); });
 
   /* posts, and votes on other people's posts */
-  const [ideas, bugs, comments, notes, memes, requests, hints, games, reports] = await Promise.all(
-    ['ideas', 'bugs', 'profile_comments', 'notifications', 'funny_memes', 'point_requests', 'hints', 'hubprojects', 'reports'].map((p) => R.val('/' + p)));
+  const [ideas, bugs, comments, notes, memes, requests, hints, games, reports, ideaBox] = await Promise.all(
+    ['ideas', 'bugs', 'profile_comments', 'notifications', 'funny_memes', 'point_requests', 'hints', 'hubprojects', 'reports', 'ideaBox'].map((p) => R.val('/' + p)));
   const by = (v) => is(obj(v).by) || is(obj(v).author) || is(obj(v).createdBy) || is(obj(v).postedBy);
-  each({ ideas, bugs, hints, funny_memes: memes, hubprojects: games }, (p, all) => each(all, (k, v) => {
+  each({ ideas, bugs, ideaBox, hints, funny_memes: memes, hubprojects: games }, (p, all) => each(all, (k, v) => {
     if (by(v)) return drop(p + '/' + k);
     if (obj(obj(v).voters)[u] !== undefined) drop(p + '/' + k + '/voters/' + u);
     if (obj(obj(v).likes)[u] !== undefined) drop(p + '/' + k + '/likes/' + u);

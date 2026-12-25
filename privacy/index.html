@@ -128,7 +128,7 @@
     <li><b>Email address:</b> used to verify your account, to sign in with your email, and to send you one-time codes (verification, password reset, email change). Only a hash of each code is stored, and codes expire after 15 minutes. The same email can be used on more than one account. You can also add a backup email, used only for these codes and for signing in.</li>
     <li><b>Two-step sign-in (optional):</b> if you turn it on, we store hashes of your backup codes and, if you use an authenticator app, the setup key that app shares with us, in scrambled form. No phone number is needed.</li>
     <li><b>Profile:</b> display name, a short bio, an avatar emoji or a profile picture you choose to upload, and a favourite colour. These are visible to other members.</li>
-    <li><b>Posts:</b> discussions, ideas, comments, bug reports and lesson requests you write. These are not encrypted and are visible to club members.</li>
+    <li><b>Ideas and bug reports:</b> what you write and your username. In the apps from version 1.3.0, only the club owners can read them. They are not encrypted. Ideas, bug reports and comments posted in older versions can still be seen by members who have not updated the app.</li>
     <li><b>Accounts made by a teacher:</b> a teacher can make student accounts for their class, by typing them in or by uploading an Excel or CSV sheet. The teacher gives the student’s first name; we store it with a username, a password, the class name and the school name. No email is needed for these accounts. An uploaded sheet is read on the teacher’s own device; the file itself is not sent to us.</li>
     <li><b>Live quizzes (Matix Present):</b> to join a teacher’s live quiz with a Game PIN, a player picks a name and a math avatar. We store that name, the avatar, the player’s answers and scores while the game is open, and delete them when the teacher closes the game (old games are also cleaned up). Teachers’ saved quizzes are kept in their account.</li>
   </ul>
@@ -138,7 +138,7 @@
     <li><b>Homework:</b> for students in a class, the homework their teacher gives and their homework scores.</li>
     <li><b>Social activity:</b> friends, friend requests, follows, notifications, online status (“online now”) and typing indicators in Math Chat.</li>
     <li><b>Call set-up:</b> when you start or accept a voice or video call, the short-lived connection details needed to connect the two devices are passed through our database.</li>
-    <li><b>Reports and blocks:</b> when you report a post, comment, chat message or member, we store who sent the report, who and what it is about, the reason and your note. For a chat message, the app sends us the text of that one message, because we cannot read your chats. When you block someone, your list of blocked people is saved in your account.</li>
+    <li><b>Reports and blocks:</b> when you report a chat message or a member, we store who sent the report, who and what it is about, the reason and your note. For a chat message, the app sends us the text of that one message, because we cannot read your chats. When you block someone, your list of blocked people is saved in your account.</li>
     <li><b>Error reports and anonymous usage counts:</b> see <a href="#p4">section 4</a>.</li>
     <li><b>On-device settings:</b> language, theme, text size, the usage stats switch and similar preferences are stored only on your device.</li>
   </ul>
@@ -214,7 +214,7 @@
     <tr><th>Service</th><th>What it receives</th><th>Why</th></tr>
     <tr><td>Google Firebase Realtime Database (Google LLC)</td><td>Account, profile, posts, ideas, progress, scores and live quiz games (and chat messages only as end-to-end encrypted text it cannot read)</td><td>Stores and syncs the club’s data</td></tr>
     <tr><td>EmailJS</td><td>Your email address, username and a one-time code</td><td>Sends verification and password-reset emails</td></tr>
-    <tr><td>Vercel (Vercel Inc.)</td><td>What you send when you reset a password, report something or delete your account, and your device’s network address</td><td>Runs the small server that does these three things</td></tr>
+    <tr><td>Vercel (Vercel Inc.)</td><td>What you send when you reset a password, send an idea or a bug report, report something or delete your account, and your device’s network address</td><td>Runs the small server that does these things</td></tr>
     <tr><td>PostHog (PostHog Inc.), stored in the EU</td><td>Error reports, anonymous usage counts and, on the website only, page views, clicks, page speed and session replays of the page and what is typed, with passwords and codes hidden, as described in <a href="#p4">section 4</a></td><td>Finding and fixing bugs and crashes, and seeing which parts of Matix are used</td></tr>
     <tr><td>Google STUN servers (Google LLC)</td><td>Your device’s public network address, only while a call is connecting</td><td>Lets two devices find each other for a direct call (no audio or video passes through them)</td></tr>
     <tr><td>YouTube (Google LLC), privacy-enhanced mode</td><td>The network address of the teacher’s class screen, only while a live quiz question with a video the teacher added is shown</td><td>Playing that video</td></tr>
@@ -231,6 +231,7 @@
     <li>Live quiz players, answers and scores are deleted when the teacher closes the game.</li>
     <li>Error reports, anonymous usage counts and website session replays are kept by PostHog for a limited time under its own retention rules, then deleted. They are not linked to your account.</li>
     <li>When you delete your own account in the app, it is deleted straight away and no backup is kept. When an owner, teacher or school deletes an account for you, a backup is kept for up to 30 days so a mistaken deletion can be undone, and is then deleted.</li>
+    <li>Ideas and bug reports are kept until an owner deletes them or you delete your account.</li>
     <li>Reports are deleted 90 days after an owner has handled them, and reports about you are deleted with your account. If an account was suspended, its username stays on the list of suspended names.</li>
   </ul>
   <p><a class="top" href="#top">↑ Back to top</a></p>

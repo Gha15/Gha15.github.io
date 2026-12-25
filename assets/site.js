@@ -736,7 +736,7 @@ function home(c) {
     + feat('/arcade/img/bg_space.jpg', '/arcade/img/ship.png', '🎮 A game for every chapter', 'Banana Catch, Pizza Maker, Cash Register, Thermometer, Path Runner, Balance Scale, Grid Builder, Lava Jump and Asteroid Blaster, each made for its topic.')
     + feat('/assets/posters/add_intro.jpg', '', '🎬 103 videos for phones', 'One-minute lessons from Grade 1 to college that fill a phone screen, and switch when you unfold a foldable like the Galaxy Z Fold.')
     + feat('', '', '🔒 Encrypted Math Chat', 'Chat with friends, send equations and stickers, and get a notification when a friend writes. Messages are end-to-end encrypted: only you and your friend can read them.', '💬')
-    + feat('/arcade/img/bg_sky.jpg', '/arcade/img/owl0.png', '🤝 Friends & points', 'Add friends, earn points, climb the leaderboard and share ideas with the club.')
+    + feat('/arcade/img/bg_sky.jpg', '/arcade/img/owl0.png', '🤝 Friends & points', 'Add friends, earn points, climb the leaderboard and send your ideas to the owners.')
     + feat('', '', '♿ Easy for everyone', 'Bigger text, high contrast, bigger buttons, dark mode and reduced motion, plus Arabic, French and Spanish.', '🧭')
     + feat('/assets/posters/matrices.jpg', '', '🆘 Need help?', 'Stuck in a lesson? A Need help? button drops in. Tap Help in steps for the method in words, not the answer.')
     + '</div></section>'

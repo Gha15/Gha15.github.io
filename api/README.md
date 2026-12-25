@@ -17,6 +17,8 @@ Same project, settings and limits. Every call needs `Authorization: Bearer <ID t
 |---|---|---|
 | `POST /api/safety/report` | `{kind, user, ref, text, why, note}` | Saves a report in `/reports` (not in the rules: only this server can read it) and tells the three owners. |
 | `POST /api/safety/reports` | `{do: list / done / remove, id}` | Owners only: read reports, mark one as handled, delete the reported post. Handled reports are erased after 90 days. |
+| `POST /api/safety/ideas` | `{do: send, kind: idea / bug, title, text}` | A member sends a private idea or bug report. Saved in `/ideaBox` (not in the rules: only this server can read it), and the three owners are told, without names. |
+| `POST /api/safety/ideas` | `{do: list / done / open / remove, kind, id, old}` | Owners only: read ideas or bug reports, mark or delete one. `old: true` is a post from before 1.3.0 (`/ideas`, `/bugs`). |
 | `POST /api/safety/delete-account` | `{confirm: own username}` | Deletes the caller's own account and data for good. The password must have been typed in the last 5 minutes. |
 
 Environment variables (Vercel → Settings → Environment Variables, Production; never in the code):
