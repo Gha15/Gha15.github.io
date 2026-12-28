@@ -716,7 +716,30 @@ function gamesRow() {
       return '<a class="hgame" href="#/games/' + enc(g.id) + '" style="background:linear-gradient(160deg,' + k[0] + ',' + k[1] + ')"><span aria-hidden="true">' + (g.img ? '<img alt="" src="' + esc(g.img) + '">' : g.icon) + '</span><b>' + esc(typeof W.tr === 'function' ? W.tr(g.name) : g.name) + '</b></a>';
     }).join('') + '</div></section>';
 }
+/* On a second visit the page is ready before the database has answered. So the page remembers how much room the event
+   banners took last time (same screen width, last 3 days) and keeps it free until they are here. */
+var HOLD_KEY = 'mx_ban_room', HOLD_MO = null;
+function holdBanners(c) {
+  var hero = c.querySelector('.hero'), top = $('top'), s = null, d;
+  if (HOLD_MO) { HOLD_MO.disconnect(); HOLD_MO = null; }
+  if (!hero || !top) return;
+  try { s = JSON.parse(localStorage.getItem(HOLD_KEY) || 'null'); } catch (e) {}
+  var want = s && s.w === W.innerWidth && Date.now() - s.t < 3 * 86400000 ? Number(s.h) || 0 : 0, room = 0;
+  d = D.createElement('div'); d.setAttribute('aria-hidden', 'true'); c.insertBefore(d, hero);
+  function used() { return Math.round(hero.getBoundingClientRect().top + W.pageYOffset - top.offsetHeight - room); }
+  function fit() { var r = Math.max(0, want - used()); if (r !== room) { room = r; d.style.height = r + 'px'; } }
+  if (want) { fit(); if (W.MutationObserver) { HOLD_MO = new MutationObserver(fit); HOLD_MO.observe(c, { childList: true, subtree: true }); } }
+  var mo = HOLD_MO;
+  EARLY_DONE.then(function () {
+    if (!d.isConnected) return;
+    if (mo) mo.disconnect();
+    want = 0; fit();
+    try { localStorage.setItem(HOLD_KEY, JSON.stringify({ h: used(), w: W.innerWidth, t: Date.now() })); } catch (e) {}
+  });
+}
 function home(c) {
+  /* the event banners (matix-season.js, matix-xmas.js) stay when the page is drawn again, so it does not jump */
+  var bans = [].filter.call(c.children, function (x) { return x.id === 'xmBan' || x.id === 'nyBan'; });
   c.innerHTML =
     '<section class="hero"><div class="hero-in"><div>'
     + '<img class="hero-logo" src="/assets/matix-logo-light.svg" alt="MATIX" height="44">'
@@ -750,6 +773,8 @@ function home(c) {
     + '</div></section>'
     + '<section class="cta"><h2>Get Matix</h2><p class="sub" style="margin:0 auto">Install it and start with any grade.</p>' + storeButtons() + '</section>';
   adVideo();
+  bans.reverse().forEach(function (b) { c.insertBefore(b, c.firstChild); });
+  holdBanners(c);
 }
 /* pause the ad before the page changes: iPhone Safari reports an error when a video that is still
    loading or playing is taken off the page */
@@ -1174,7 +1199,25 @@ W.addEventListener('mx-auth-lost', function (e) {
   if (!ME || !e || !e.detail || e.detail.u !== ME) return;
   signOut(); openAuth('signin'); toast('Please sign in again.');
 });
-W.mxSite = { passFields: passFields, fbGet: fbGet, fbPut: fbPut, fbPatch: fbPatch, fbPost: fbPost, toast: toast, me: function () { return ME; }, isOwner: isOwner, isTeacher: isTeacher, isAdmin: isAdmin, deleteAccount: deleteAccount };
+/* the event banners on Home need these two: ask now, while the other files still load, so the banners come with the page.
+   Each answer is used once and only when it is fresh; after that every read goes to the database as before. */
+var EARLY = {}, EARLY_DONE;
+(function () {
+  var m = new Date().getMonth(), t = Date.now();
+  (m === 11 || m === 0 ? ['/events/xmas', '/events/newyear'] : ['/events/xmas']).forEach(function (p) {
+    var a = fbGet(p); a.catch(function () {}); EARLY[p] = { a: a, t: t };
+  });
+  /* the answers are in (or 8 seconds went by), and the banners had a moment to be drawn */
+  var wait = Object.keys(EARLY).map(function (p) { return EARLY[p].a.catch(function () {}); });
+  EARLY_DONE = Promise.race([Promise.all(wait), new Promise(function (ok) { setTimeout(ok, 8000); })])
+    .then(function () { return new Promise(function (ok) { setTimeout(ok, 700); }); });
+})();
+function siteGet(path, raw) {
+  var e = EARLY[path];
+  if (e) { delete EARLY[path]; if (!raw && Date.now() - e.t < 15000) return e.a; }
+  return fbGet(path, raw);
+}
+W.mxSite = { passFields: passFields, fbGet: siteGet, fbPut: fbPut, fbPatch: fbPatch, fbPost: fbPost, toast: toast, me: function () { return ME; }, isOwner: isOwner, isTeacher: isTeacher, isAdmin: isAdmin, deleteAccount: deleteAccount };
 function boot() {
   wireModal();
   ME = getUser();
