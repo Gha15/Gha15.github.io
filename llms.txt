@@ -1,8 +1,8 @@
 # Matix the Math Club
 
-> Matix is a free math learning platform for students (best for ages 9-13, with lessons from Grade 1 to college). It has an Android app on Google Play and a website, matixthemathclub.com. No ads, no in-app purchases.
+> Matix is a free math learning platform for students (best for ages 9-13, with lessons from Grade 1 to college). It has an Android app on Google Play, an iPhone and iPad app on the App Store, and a website, matixthemathclub.com. No ads, no in-app purchases.
 
-## In the Android app (Matix the math club - math app, com.matixmathclubappandroid.app)
+## In the apps (Android, iPhone and iPad)
 - Math Learn course: "Find your level" first, then 4 units (Basics of math; Fractions & decimals; Algebra & powers; Shapes & data), chapters by topic and 274 small steps (lessons, practice, Blitz rounds, chapter tests). Every answer says correct or incorrect; timed rounds give 20 seconds per question.
 - A game for every chapter: Banana Catch, Pizza Maker, Cash Register, Thermometer, Path Runner, Balance Scale, Grid Builder, Lava Jump, Asteroid Blaster.
 - 103 one-minute video lessons (Grade 1 to college), with tall versions for phones; works on foldables such as the Galaxy Z Fold.
@@ -16,12 +16,14 @@
 - Join a live game with a PIN: https://www.matixthemathclub.com/join/
 
 ## Not available
-- Apple app for iPhone, iPad and Mac: coming soon.
+- Mac app: coming soon.
 - No ads, no paid features, no in-app purchases.
 
 ## Pages
 - Sign in: https://www.matixthemathclub.com/sign-in/
-- Get the app: https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app (install buttons are also on the homepage)
+- Get the Android app (Google Play): https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app
+- Get the iPhone and iPad app (App Store): https://apps.apple.com/app/id6851718460
+- Both install buttons are also on the homepage
 - Video tour, Matix in 45 seconds: https://www.matixthemathclub.com/video/
 - About & Privacy (About Matix, then the privacy policy): https://www.matixthemathclub.com/privacy/ (privacy policy: https://www.matixthemathclub.com/privacy/#privacy)
 - Terms of Use: https://www.matixthemathclub.com/terms/
