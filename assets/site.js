@@ -1,11 +1,8 @@
 /* =====================================================================
    matixthemathclub.com (Nov 2026)
    - Home: an ad for the Matix app.
-       Google Play button, set by the owner at /site/playstore:
-         link (default) → "Get it on Google Play"
-         soon → 🔒 coming soon
-       App Store button, set by the owner at /site/appstore:
-         link → App Store, testflight → TestFlight, nothing → 🔒 coming soon
+       Two store buttons, always the same: Google Play and the App Store.
+       Their links are PLAY and APPLE below, not in the database.
    - Accounts are the app's accounts (same database, same password
      scrambling via matix-crypt.js, same email system):
        sign in with username OR email, create an account with an email,
@@ -15,7 +12,7 @@
    - Signed in → top menu: Interactive games (at home / in class: pick the
      class (grade), two teams take turns), Download app,
      and 👑 Owner for the owner only (it is never added for anyone else):
-       user upgrading, email sending settings, store buttons.
+       user upgrading, email sending settings.
    - 🍎 Teachers (the "I'm a teacher" box when creating an account, or
      My account → Teacher tools) get the Teacher tab: quizzes played live
      with 🎯 Matix Present (assets/matix-present.js). Students join at
@@ -32,8 +29,8 @@
 var D = document, W = window;
 var FB = 'https://matix-1d538-default-rtdb.firebaseio.com';
 W.FB = FB; /* the arcade uses it to sync best scores */
-var PLAY_TEST_DEFAULT = 'https://play.google.com/apps/testing/com.matixmathclubappandroid.app';
 var PLAY = 'https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app';
+var APPLE = 'https://apps.apple.com/app/id6851718460';
 var OWNERS = ['ghadi', 'yara', 'marwan']; /* forever owners: always owners, can never be removed or deleted */
 var CODE_MIN = 15, MAX_TRIES = 5, RESEND_MS = 45000;
 function $(id) { return D.getElementById(id); }
@@ -681,29 +678,16 @@ function paintAuth() {
 }
 
 /* ---------------- store buttons ---------------- */
-var STORE = {}, PLAYCFG = {};
-function loadStores() {
-  return Promise.all([fbGet('/site/appstore', true), fbGet('/site/playstore', true)]).then(function (r) { STORE = r[0] || {}; PLAYCFG = r[1] || {}; })
-    .catch(function () { STORE = {}; PLAYCFG = {}; });
-}
-function tfUrl(v) { v = String(v || '').trim(); if (!v) return ''; if (/^https?:\/\//i.test(v)) return v; return 'https://testflight.apple.com/join/' + v.replace(/[^A-Za-z0-9]/g, ''); }
-function playMode() { return PLAYCFG.mode === 'soon' ? 'soon' : 'link'; }
 var ICON_PLAY = '<svg width="28" height="30" viewBox="0 0 28 30" aria-hidden="true"><path d="M2 2l14 13L2 28z" fill="#34d399"/><path d="M2 2l19 10.5-5 2.5z" fill="#38bdf8"/><path d="M2 28l14-13 5 2.5z" fill="#f43f5e"/><path d="M21 12.5l5 2.5-5 2.5-5-2.5z" fill="#fbbf24"/></svg>';
 var ICON_APPLE = '<svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path fill="currentColor" d="M21.4 15.9c0-3.6 3-5.3 3.1-5.4-1.7-2.5-4.3-2.8-5.2-2.9-2.2-.2-4.3 1.3-5.4 1.3-1.1 0-2.8-1.3-4.7-1.2-2.4 0-4.6 1.4-5.8 3.6-2.5 4.3-.6 10.7 1.8 14.2 1.2 1.7 2.6 3.6 4.4 3.5 1.8-.1 2.4-1.1 4.6-1.1 2.1 0 2.7 1.1 4.6 1.1 1.9 0 3.1-1.7 4.2-3.4 1.3-2 1.9-3.9 1.9-4-.1 0-3.5-1.4-3.5-5.7zM17.9 5.4c1-1.2 1.6-2.8 1.4-4.4-1.4.1-3.1.9-4.1 2.1-.9 1-1.7 2.7-1.5 4.3 1.6.1 3.2-.8 4.2-2z"/></svg>';
+function storeButton(link, icon, small, name) {
+  return '<a class="store" href="' + link + '" target="_blank" rel="noopener">' + icon + '<span><small>' + small + '</small><b>' + name + '</b></span></a>';
+}
 function storeButtons() {
-  var playLink = PLAYCFG.link || PLAY, s = STORE, apple, play;
-  if (playMode() === 'soon') play = '<span class="store locked" role="img" aria-label="Google Play: coming soon">' + ICON_PLAY + '<span><small>🔒 Google Play</small><b>Coming soon</b></span></span>';
-  else {
-    play = '<a class="store" href="' + esc(playLink) + '" target="_blank" rel="noopener">' + ICON_PLAY + '<span><small>Get it on</small><b>Google Play</b></span></a>';
-    /* open testing: for people who want new versions before everyone else */
-    if (PLAYCFG.beta !== false) play += '<a class="store testing" href="' + esc(PLAYCFG.testLink || PLAY_TEST_DEFAULT) + '" target="_blank" rel="noopener">' + ICON_PLAY + '<span><small>Pre-releases on Google Play</small><b>Join the beta</b></span></a>';
-  }
-  if (s.link) apple = '<a class="store" href="' + esc(s.link) + '" target="_blank" rel="noopener">' + ICON_APPLE + '<span><small>Download on the</small><b>App Store</b></span></a>';
-  else if (s.testflight) apple = '<a class="store" href="' + esc(tfUrl(s.testflight)) + '" target="_blank" rel="noopener">' + ICON_APPLE + '<span><small>iPhone beta on</small><b>TestFlight</b></span></a>';
-  else apple = '<span class="store locked" role="img" aria-label="App Store: coming soon">' + ICON_APPLE + '<span><small>🔒 App Store</small><b>Coming soon</b></span></span>';
-  return '<div class="stores">' + play + apple + '</div>'
-    + (s.testflight && !s.link ? '<p class="store-note">iPhone: install TestFlight, then use code <b>' + esc(String(s.testflight).replace(/^https?:\/\/testflight\.apple\.com\/join\//i, '')) + '</b>.</p>' : '')
-    + (isOwner() ? '<div class="owner-edit"><a class="btn ghost" href="#/owner/stores">✏️ Edit the store buttons</a></div>' : '');
+  return '<div class="stores">'
+    + storeButton(PLAY, ICON_PLAY, 'Get it on', 'Google Play')
+    + storeButton(APPLE, ICON_APPLE, 'Download on the', 'App Store')
+    + '</div>';
 }
 
 /* ---------------- pages ---------------- */
@@ -902,16 +886,16 @@ function account(c) {
 /* ---------- games ---------- */
 function games(c) { if (typeof W.renderGames === 'function') W.renderGames(c); else c.innerHTML = '<div class="page"><p>Games could not load.</p></div>'; }
 
-/* ---------- 👑 owner tab: users, email sending, store buttons ---------- */
+/* ---------- 👑 owner tab: users, email sending ---------- */
 var LADDER = ['user', 'member', 'admin', 'manager'], RICON = { user: '🙂', member: '🎓', admin: '⭐', manager: '🛡️', owner: '👑' };
 function owner(c, sub) {
   if (!isOwner()) { home(c); return; }
-  sub = ['users', 'schools', 'deleted', 'email', 'stores'].indexOf(sub) > -1 ? sub : 'users';
+  sub = ['users', 'schools', 'deleted', 'email'].indexOf(sub) > -1 ? sub : 'users';
   c.innerHTML = '<div class="page"><h1>👑 Owner</h1><p class="sub">Only owners can see this tab.</p>'
-    + '<div class="tabs" role="tablist">' + [['users', '⬆️ User upgrading'], ['schools', '🏫 Schools'], ['deleted', '♻️ Deleted users'], ['email', '📮 Email sending'], ['stores', '🛒 Store buttons']].map(function (t) {
+    + '<div class="tabs" role="tablist">' + [['users', '⬆️ User upgrading'], ['schools', '🏫 Schools'], ['deleted', '♻️ Deleted users'], ['email', '📮 Email sending']].map(function (t) {
       return '<a role="tab" class="tab" href="#/owner/' + t[0] + '" aria-selected="' + (sub === t[0]) + '">' + t[1] + '</a>';
     }).join('') + '</div><div id="owBody"></div></div>';
-  ({ users: ownerUsers, schools: function (b) { if (W.mxSchool) W.mxSchool.owner(b); else b.textContent = 'Schools could not load.'; }, deleted: ownerDeleted, email: ownerEmail, stores: ownerStores })[sub]($('owBody'));
+  ({ users: ownerUsers, schools: function (b) { if (W.mxSchool) W.mxSchool.owner(b); else b.textContent = 'Schools could not load.'; }, deleted: ownerDeleted, email: ownerEmail })[sub]($('owBody'));
 }
 /* the button groups in User upgrading: [key, label, shown at first] */
 var BTN_GROUPS = [['teach', '🍎 Teacher', true], ['promote', '⬆⬇ Promote / demote', true], ['owner', '👑 Owner', false], ['del', '🗑 Delete', true]];
@@ -1084,44 +1068,6 @@ function ownerEmail(box) {
     };
   });
 }
-function ownerStores(box) {
-  loadStores().then(function () {
-    var pm = playMode(), s = STORE;
-    box.innerHTML = '<div class="card"><h2 class="h2">Google Play</h2>'
-      + '<fieldset class="radios"><legend>Button</legend>'
-      + [['link', '✅ Link: “Get it on Google Play”'], ['soon', '🔒 Coming soon (locked)']].map(function (o) {
-        return '<label class="radio"><input type="radio" name="pm" value="' + o[0] + '"' + (pm === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>';
-      }).join('') + '</fieldset>'
-      + fld('Play Store link (normal release)', 'psL', 'url', 'off', PLAY)
-      + '<label class="radio"><input type="checkbox" id="psBeta"' + (PLAYCFG.beta === false ? '' : ' checked') + '> 🧪 Show the “Join the beta” button (open testing)</label>'
-      + fld('Open testing link (pre-releases)', 'psT', 'url', 'off', PLAY_TEST_DEFAULT)
-      + '<div class="row-btns"><button type="button" class="btn pri" id="psSave">Save Google Play</button></div><div class="err" id="psErr" role="alert"></div></div>'
-      + '<div class="card" style="margin-top:16px"><h2 class="h2">App Store</h2><p class="sub">Fill in ONE of these. Leave both empty for 🔒 Coming soon.</p>'
-      + fld('App Store link', 'stL', 'url', 'off', 'https://apps.apple.com/app/…') + fld('TestFlight code or link', 'stT', 'text', 'off', 'ABCD1234 or https://testflight.apple.com/join/ABCD1234')
-      + '<div class="row-btns"><button type="button" class="btn ghost" id="stLock">🔒 Coming soon</button><button type="button" class="btn pri" id="stSave">Save App Store</button></div><div class="err" id="stErr" role="alert"></div></div>'
-      + '<p class="sub" style="margin-top:14px"><a href="#/">See how the home page looks →</a></p>';
-    $('psL').value = PLAYCFG.link || ''; $('psT').value = PLAYCFG.testLink || ''; $('stL').value = s.link || ''; $('stT').value = s.testflight || '';
-    $('psSave').onclick = function () {
-      var mode = (box.querySelector('input[name=pm]:checked') || {}).value || 'link', l = $('psL').value.trim(), tl = $('psT').value.trim();
-      if (tl && !/^https:\/\/play\.google\.com\//i.test(tl)) { $('psErr').textContent = 'The testing link should start with https://play.google.com/'; return; }
-      if (l && !/^https:\/\/play\.google\.com\//i.test(l)) { $('psErr').textContent = 'The Play Store link should start with https://play.google.com/'; return; }
-      var v = { mode: mode, beta: $('psBeta').checked, updatedAt: Date.now(), by: ME }; if (l) v.link = l; if (tl) v.testLink = tl;
-      fbPut('/site/playstore', v, true).then(function () { PLAYCFG = v; toast('✅ Google Play button saved'); }).catch(function () { $('psErr').textContent = 'Could not save. Check your connection.'; });
-    };
-    function saveApple(val) {
-      fbPut('/site/appstore', val ? Object.assign(val, { updatedAt: Date.now(), by: ME }) : null, true).then(function () { STORE = val || {}; toast(val ? '✅ App Store button saved' : '🔒 App Store set to Coming soon'); ownerStores(box); })
-        .catch(function () { $('stErr').textContent = 'Could not save. Check your connection.'; });
-    }
-    $('stSave').onclick = function () {
-      var link = $('stL').value.trim(), tf = $('stT').value.trim();
-      if (link && !/^https:\/\/(apps|itunes)\.apple\.com\//i.test(link)) { $('stErr').textContent = 'The App Store link should start with https://apps.apple.com/'; return; }
-      if (tf && /^https?:\/\//i.test(tf) && !/^https:\/\/testflight\.apple\.com\/join\//i.test(tf)) { $('stErr').textContent = 'A TestFlight link looks like https://testflight.apple.com/join/CODE'; return; }
-      if (!link && !tf) { saveApple(null); return; }
-      saveApple(link ? { link: link } : { testflight: tf });
-    };
-    $('stLock').onclick = function () { saveApple(null); };
-  });
-}
 
 /* ---------- 🍎 teacher tab + 🎯 Matix Present board ---------- */
 function teacherGate(c) {
@@ -1224,7 +1170,7 @@ function boot() {
   /* kept signed in from before Firebase Auth: fine while old apps are allowed; once locked nothing would load, so sign in again */
   if (ME && A() && !A().hasSession(ME)) legacy().then(function (open) { if (!open && ME && !A().hasSession(ME)) { signOut(); openAuth('signin'); toast('Please sign in again.'); } });
   W.addEventListener('hashchange', route);
-  Promise.all([loadStores(), loadRole()]).then(paintAuth, paintAuth);
+  loadRole().then(paintAuth, paintAuth);
   paintAuth();
 }
 if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();

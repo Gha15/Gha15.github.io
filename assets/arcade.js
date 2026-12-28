@@ -2082,11 +2082,9 @@ W.addEventListener('popstate',function(){if(G){G.pushed=false;stopGame();}});
   function run(){
     get('/config/oldAppNotice').then(function(v){
       if(v!=='soft'&&v!=='hard')return;
-      var play='https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app',site='https://www.matixthemathclub.com/';
+      var play='https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app';
       if(!apple){show(v==='hard',play);return;}
-      get('/site/appstore').then(function(s){
-        var a=String((s&&s.link)||'');show(v==='hard',/^https:\/\/(apps|itunes)\.apple\.com\/[^\s"'<>]+$/i.test(a)?a:site);
-      });
+      show(v==='hard','https://apps.apple.com/app/id6851718460');
     });
   }
   if(D.body)setTimeout(run,1200);else W.addEventListener('load',function(){setTimeout(run,1200);});
