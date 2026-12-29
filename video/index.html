@@ -15,7 +15,7 @@
 <meta property="og:description" content="A quick video tour of the free Matix math app.">
 <meta property="og:url" content="https://www.matixthemathclub.com/video/">
 <meta property="og:image" content="https://www.matixthemathclub.com/assets/ad/matix-ad-laptop-16x9.jpg?v=2">
-<meta property="og:video" content="https://www.matixthemathclub.com/assets/ad/matix-ad-laptop-16x9.mp4?v=2">
+<meta property="og:video" content="https://www.matixthemathclub.com/assets/ad/matix-ad-laptop-16x9.mp4?v=3">
 <meta property="og:video:type" content="video/mp4">
 <meta property="og:video:width" content="1920">
 <meta property="og:video:height" content="1080">
@@ -38,7 +38,7 @@
   ],
   "uploadDate": "2026-12-29T08:00:00+00:00",
   "duration": "PT35S",
-  "contentUrl": "https://www.matixthemathclub.com/assets/ad/matix-ad-phone-9x16.mp4?v=2",
+  "contentUrl": "https://www.matixthemathclub.com/assets/ad/matix-ad-phone-9x16.mp4?v=3",
   "url": "https://www.matixthemathclub.com/video/",
   "inLanguage": "en",
   "isFamilyFriendly": true,
@@ -88,7 +88,7 @@
   <div class="adbox" id="adBox" style="--ar:9/16">
     <video id="mxAd" controls playsinline preload="metadata" width="1080" height="1920"
       poster="/assets/ad/matix-ad-phone-9x16.jpg?v=2"
-      src="/assets/ad/matix-ad-phone-9x16.mp4?v=2"
+      src="/assets/ad/matix-ad-phone-9x16.mp4?v=3"
       title="Matix in 35 seconds: a video tour of the Matix math app"></video>
   </div>
   <script>
@@ -104,7 +104,7 @@
       var t = v.currentTime || 0, playing = !v.paused; cur = p[0];
       box.style.setProperty('--ar', p[1]);
       v.poster = '/assets/ad/matix-ad-' + p[0] + '.jpg?v=2';
-      v.src = '/assets/ad/matix-ad-' + p[0] + '.mp4?v=2';
+      v.src = '/assets/ad/matix-ad-' + p[0] + '.mp4?v=3';
       if (t || playing) v.addEventListener('loadedmetadata', function f() { v.removeEventListener('loadedmetadata', f); if (t) v.currentTime = t; if (playing) v.play().catch(function () {}); });
     }
     var tm; addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(load, 300); });
