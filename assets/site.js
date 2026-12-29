@@ -778,7 +778,7 @@ function adVideo() {
     var t = v.currentTime || 0, playing = !v.paused; cur = p[0];
     v.parentNode.style.setProperty('--ar', p[1]);
     v.poster = '/assets/ad/matix-ad-' + p[0] + '.jpg?v=3';
-    v.src = '/assets/ad/matix-ad-' + p[0] + '.mp4?v=4';
+    v.src = '/assets/ad/matix-ad-' + p[0] + '.mp4?v=5';
     if (t || playing) v.addEventListener('loadedmetadata', function f() { v.removeEventListener('loadedmetadata', f); if (t) v.currentTime = t; if (playing && D.body.contains(v)) v.play().catch(function () {}); });
   }
   var tm; function onR() { clearTimeout(tm); tm = setTimeout(load, 300); }
