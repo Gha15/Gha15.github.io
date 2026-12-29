@@ -734,7 +734,7 @@ function home(c) {
     + '</div>'
     + '<div class="phone"><div class="scr shot"><img src="/assets/shots/home.jpg?v=3" alt="The Matix app Home screen"></div></div>'
     + '</div></section>'
-    + '<section class="sec adsec" id="ad"><h2>Matix in 45 seconds</h2><p class="sub">Turn the sound on for a quick tour of the app.</p>'
+    + '<section class="sec adsec" id="ad"><h2>Matix in 35 seconds</h2><p class="sub">Turn the sound on for a quick tour of the app.</p>'
     + '<div class="adbox"><video id="mxAd" controls playsinline preload="none"></video></div>'
     + '<p class="adlink"><a class="btn ghost" href="/video/">▶️ Watch the video on its own page</a></p></section>'
     + gamesRow()
@@ -764,7 +764,7 @@ function home(c) {
    loading or playing is taken off the page */
 function stopAd() { try { var v = $('mxAd'); if (v && !v.paused) v.pause(); } catch (e) {} }
 W.addEventListener('pagehide', stopAd);
-/* the 45-second ad: one video per screen shape (phone, tablet, foldable, laptop) */
+/* the 35-second ad: one video per screen shape (phone, tablet, foldable, laptop) */
 function adVideo() {
   var v = $('mxAd'); if (!v) return;
   var cur = '';
@@ -777,8 +777,8 @@ function adVideo() {
     var p = pick(); if (p[0] === cur) return;
     var t = v.currentTime || 0, playing = !v.paused; cur = p[0];
     v.parentNode.style.setProperty('--ar', p[1]);
-    v.poster = '/assets/ad/matix-ad-' + p[0] + '.jpg';
-    v.src = '/assets/ad/matix-ad-' + p[0] + '.mp4?v=1';
+    v.poster = '/assets/ad/matix-ad-' + p[0] + '.jpg?v=2';
+    v.src = '/assets/ad/matix-ad-' + p[0] + '.mp4?v=2';
     if (t || playing) v.addEventListener('loadedmetadata', function f() { v.removeEventListener('loadedmetadata', f); if (t) v.currentTime = t; if (playing && D.body.contains(v)) v.play().catch(function () {}); });
   }
   var tm; function onR() { clearTimeout(tm); tm = setTimeout(load, 300); }

@@ -24,7 +24,7 @@
 - Get the Android app (Google Play): https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app
 - Get the iPhone and iPad app (App Store): https://apps.apple.com/app/id6851718460
 - Both install buttons are also on the homepage
-- Video tour, Matix in 45 seconds: https://www.matixthemathclub.com/video/
+- Video tour, Matix in 35 seconds: https://www.matixthemathclub.com/video/
 - About & Privacy (About Matix, then the privacy policy): https://www.matixthemathclub.com/privacy/ (privacy policy: https://www.matixthemathclub.com/privacy/#privacy)
 - Terms of Use: https://www.matixthemathclub.com/terms/
 - Delete your account: https://www.matixthemathclub.com/delete-account/

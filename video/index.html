@@ -3,19 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Matix in 45 seconds · Video tour of the Matix math app</title>
+<title>Matix in 35 seconds · Video tour of the Matix math app</title>
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="What is in the Matix app and website">
-<meta name="description" content="Watch Matix in 45 seconds: a quick video tour of Matix the Math Club, the free math app with a real course from Grade 1 to college, one-minute video lessons, math games, encrypted chat and friends.">
+<meta name="description" content="Watch Matix in 35 seconds: a quick video tour of Matix the Math Club, the free math app with a real course from Grade 1 to college, one-minute video lessons, math games, encrypted chat and friends.">
 <meta name="theme-color" content="#0b0c18">
 <link rel="icon" href="/assets/matix-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/matix-icon.svg">
 <meta property="og:type" content="video.other">
-<meta property="og:title" content="Matix in 45 seconds">
+<meta property="og:title" content="Matix in 35 seconds">
 <meta property="og:description" content="A quick video tour of the free Matix math app.">
 <meta property="og:url" content="https://www.matixthemathclub.com/video/">
-<meta property="og:image" content="https://www.matixthemathclub.com/assets/ad/matix-ad-laptop-16x9.jpg">
-<meta property="og:video" content="https://www.matixthemathclub.com/assets/ad/matix-ad-laptop-16x9.mp4?v=1">
+<meta property="og:image" content="https://www.matixthemathclub.com/assets/ad/matix-ad-laptop-16x9.jpg?v=2">
+<meta property="og:video" content="https://www.matixthemathclub.com/assets/ad/matix-ad-laptop-16x9.mp4?v=2">
 <meta property="og:video:type" content="video/mp4">
 <meta property="og:video:width" content="1920">
 <meta property="og:video:height" content="1080">
@@ -28,17 +28,17 @@
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
-  "name": "Matix in 45 seconds",
+  "name": "Matix in 35 seconds",
   "description": "A quick video tour of Matix the Math Club, the free math app: find your level, follow a real course from Grade 1 to college, watch one-minute video lessons, play a math game for every chapter, and chat with friends.",
   "thumbnailUrl": [
-    "https://www.matixthemathclub.com/assets/ad/matix-ad-phone-9x16.jpg",
-    "https://www.matixthemathclub.com/assets/ad/matix-ad-laptop-16x9.jpg",
-    "https://www.matixthemathclub.com/assets/ad/matix-ad-tablet-landscape-4x3.jpg",
-    "https://www.matixthemathclub.com/assets/ad/matix-ad-foldable-1x1.jpg"
+    "https://www.matixthemathclub.com/assets/ad/matix-ad-phone-9x16.jpg?v=2",
+    "https://www.matixthemathclub.com/assets/ad/matix-ad-laptop-16x9.jpg?v=2",
+    "https://www.matixthemathclub.com/assets/ad/matix-ad-tablet-landscape-4x3.jpg?v=2",
+    "https://www.matixthemathclub.com/assets/ad/matix-ad-foldable-1x1.jpg?v=2"
   ],
-  "uploadDate": "2026-12-12T14:10:54+00:00",
-  "duration": "PT45S",
-  "contentUrl": "https://www.matixthemathclub.com/assets/ad/matix-ad-phone-9x16.mp4?v=1",
+  "uploadDate": "2026-12-29T08:00:00+00:00",
+  "duration": "PT35S",
+  "contentUrl": "https://www.matixthemathclub.com/assets/ad/matix-ad-phone-9x16.mp4?v=2",
   "url": "https://www.matixthemathclub.com/video/",
   "inLanguage": "en",
   "isFamilyFriendly": true,
@@ -83,13 +83,13 @@
 </header>
 
 <main id="content" tabindex="-1" class="watch">
-  <h1>Matix in 45 seconds</h1>
+  <h1>Matix in 35 seconds</h1>
   <p class="sub">Turn the sound on for a quick tour of the free Matix math app.</p>
   <div class="adbox" id="adBox" style="--ar:9/16">
-    <video id="mxAd" controls playsinline preload="metadata" width="960" height="1706"
-      poster="/assets/ad/matix-ad-phone-9x16.jpg"
-      src="/assets/ad/matix-ad-phone-9x16.mp4?v=1"
-      title="Matix in 45 seconds: a video tour of the Matix math app"></video>
+    <video id="mxAd" controls playsinline preload="metadata" width="1080" height="1920"
+      poster="/assets/ad/matix-ad-phone-9x16.jpg?v=2"
+      src="/assets/ad/matix-ad-phone-9x16.mp4?v=2"
+      title="Matix in 35 seconds: a video tour of the Matix math app"></video>
   </div>
   <script>
   /* one video per screen shape (phone, tablet, foldable, laptop); switches when the screen turns or resizes */
@@ -103,8 +103,8 @@
       var p = pick(); if (p[0] === cur) return;
       var t = v.currentTime || 0, playing = !v.paused; cur = p[0];
       box.style.setProperty('--ar', p[1]);
-      v.poster = '/assets/ad/matix-ad-' + p[0] + '.jpg';
-      v.src = '/assets/ad/matix-ad-' + p[0] + '.mp4?v=1';
+      v.poster = '/assets/ad/matix-ad-' + p[0] + '.jpg?v=2';
+      v.src = '/assets/ad/matix-ad-' + p[0] + '.mp4?v=2';
       if (t || playing) v.addEventListener('loadedmetadata', function f() { v.removeEventListener('loadedmetadata', f); if (t) v.currentTime = t; if (playing) v.play().catch(function () {}); });
     }
     var tm; addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(load, 300); });
@@ -114,13 +114,14 @@
 
   <section class="about" aria-labelledby="aboutVid">
     <h2 id="aboutVid">What the video shows</h2>
-    <p>Matix the Math Club is a free math app for students, with lessons from Grade 1 to college. In 45 seconds the video walks through:</p>
+    <p>Matix the Math Club is a free math app for students, with lessons from Grade 1 to college. In 35 seconds the video walks through:</p>
     <ul>
-      <li>Find your level, then follow a real course of units, chapters and small lessons</li>
-      <li>103 one-minute video lessons made for phones</li>
-      <li>A math game for every chapter</li>
-      <li>End-to-end encrypted chat with friends, points and a leaderboard</li>
-      <li>Step-by-step help in every lesson, and it works offline once installed</li>
+      <li>Find your level, then learn step by step from Grade 1 to college</li>
+      <li>103 one-minute videos for when you are stuck</li>
+      <li>Learning by playing: more than 100 math games</li>
+      <li>End-to-end encrypted chat with friends</li>
+      <li>Live quizzes that teachers run on the big screen</li>
+      <li>Your own 3D hero</li>
     </ul>
     <div class="stores">
       <a class="store" href="https://play.google.com/store/apps/details?id=com.matixmathclubappandroid.app" target="_blank" rel="noopener"><svg width="28" height="30" viewBox="0 0 28 30" aria-hidden="true"><path d="M2 2l14 13L2 28z" fill="#34d399"/><path d="M2 2l19 10.5-5 2.5z" fill="#38bdf8"/><path d="M2 28l14-13 5 2.5z" fill="#f43f5e"/><path d="M21 12.5l5 2.5-5 2.5-5-2.5z" fill="#fbbf24"/></svg><span><small>Get it on</small><b>Google Play</b></span></a>
