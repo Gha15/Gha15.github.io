@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matix news: sign up</title>
+<meta name="description" content="Get news from Matix the Math Club: new games, updates and events, by email.">
+<meta name="theme-color" content="#0b0c18">
+<link rel="icon" href="/assets/matix-icon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://www.matixthemathclub.com/news/">
+<link rel="stylesheet" href="/news/news.css?v=1">
+</head>
+<body class="signup">
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="bar">
+    <a class="home" href="/" aria-label="Matix home"><span class="logo word"></span></a>
+    <a class="go" href="/">Open Matix</a>
+  </header>
+  <main>
+    <div>
+      <h1>New in Matix? <em>Know it first.</em></h1>
+      <p class="lead">Get an email when there is a new game, a big update or an event in Matix, the free math app.</p>
+      <div class="box">
+        <form id="f" action="https://app.kit.com/forms/10406250/subscriptions" method="post">
+          <label for="email">Your email</label>
+          <div class="row">
+            <input id="email" name="email_address" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" required>
+            <button class="cta" type="submit">Sign me up</button>
+          </div>
+          <p class="small"><b>Under 16?</b> Ask a parent to sign up for you. You can unsubscribe at any time. <a href="/privacy/">Privacy</a></p>
+        </form>
+      </div>
+    </div>
+    <div class="stage" aria-hidden="true">
+      <div class="ring">
+        <b style="--a:0deg;--c:#fbbf24"><span>π</span></b><b style="--a:72deg;--c:#38bdf8"><span>+</span></b><b style="--a:144deg;--c:#ff7ab8"><span>√</span></b><b style="--a:216deg;--c:#4ade80"><span>×</span></b><b style="--a:288deg;--c:#a78bfa"><span>7</span></b>
+      </div>
+      <div class="ring in">
+        <b style="--a:40deg;--c:#fb923c"><span>÷</span></b><b style="--a:160deg;--c:#a78bfa"><span>=</span></b><b style="--a:280deg;--c:#38bdf8"><span>3</span></b>
+      </div>
+      <div class="core"><span class="logo icon"></span></div>
+    </div>
+  </main>
+  <footer><span>© 2026 Matix the Math Club</span><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://kit.com" target="_blank" rel="noopener">Built with Kit</a></footer>
+</div>
+<script>
+document.addEventListener("contextmenu",function(e){if(e.target.closest(".stage,.home"))e.preventDefault()});
+</script>
+</body>
+</html>

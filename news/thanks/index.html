@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Almost there: check your email</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0c18">
+<link rel="icon" href="/assets/matix-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/news/news.css?v=1">
+</head>
+<body class="thanks">
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<canvas id="party" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="bar">
+    <a class="home" href="/" aria-label="Matix home"><span class="logo word"></span></a>
+    <a class="go" href="/">Open Matix</a>
+  </header>
+  <main>
+    <div class="badge" aria-hidden="true">
+      <span class="logo icon"></span>
+      <svg class="tick" viewBox="0 0 40 40"><path d="M11 21l6 6 12-13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h1 id="h">Thank you! <em>One more step.</em></h1>
+    <p class="lead" id="lead">We sent you an email. Click the button in it and you are on the list.</p>
+    <ol class="steps" id="steps">
+      <li style="--c:#fbbf24"><b>Open your email</b><span>Can't see it? Look in spam.</span></li>
+      <li style="--c:#ff7ab8"><b>Click the button</b><span>It tells us the email is really yours.</span></li>
+      <li style="--c:#38bdf8"><b>Done</b><span>Matix news will come to you.</span></li>
+    </ol>
+    <div class="acts"><a class="cta" href="/games/">Play a math game</a><a class="cta quiet" href="https://linktr.ee/ghadimatix">All Matix links</a></div>
+  </main>
+  <footer><span>© 2026 Matix the Math Club</span><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></footer>
+</div>
+<script>
+/* Kit sends people back here with ?in=1 after they click the button in the email */
+if(new URLSearchParams(location.search).get("in")==="1"){
+  document.title="You're in! Matix news";
+  document.getElementById("h").innerHTML="You're in! <em>Welcome to Matix news.</em>";
+  document.getElementById("lead").textContent="Your email is confirmed. We will write to you when there is something new in Matix.";
+  document.getElementById("steps").innerHTML=
+    '<li style="--c:#fbbf24"><b>New games</b><span>Know about them first.</span></li>'+
+    '<li style="--c:#ff7ab8"><b>Big updates</b><span>See what changed in the app.</span></li>'+
+    '<li style="--c:#38bdf8"><b>Events</b><span>Do not miss the next one.</span></li>';
+}
+document.addEventListener("contextmenu",function(e){if(e.target.closest(".badge,.home"))e.preventDefault()});
+/* one short burst of math signs, then it stops */
+(function(){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  var c=document.getElementById("party"),x=c.getContext("2d"),d=Math.min(devicePixelRatio||1,2),W=innerWidth,H=innerHeight;
+  c.width=W*d;c.height=H*d;x.scale(d,d);
+  var signs="+−×÷=π√∞123789".split(""),cols=["#fbbf24","#ff7ab8","#38bdf8","#4ade80","#a78bfa","#fb923c"],p=[];
+  for(var i=0;i<90;i++){var a=-Math.PI/2+(Math.random()-.5)*2.3,s=420+Math.random()*560;
+    p.push({x:W/2,y:H*.34,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:Math.random()*6,vr:(Math.random()-.5)*8,t:signs[i%signs.length],c:cols[i%cols.length],z:18+Math.random()*20})}
+  var t0=0,last=0;
+  function step(t){if(!t0)t0=last=t;var dt=Math.min((t-last)/1000,.05),age=(t-t0)/1000;last=t;x.clearRect(0,0,W,H);
+    if(age>3.6)return;
+    x.globalAlpha=Math.min(1,(3.6-age)/.9);x.textAlign="center";x.textBaseline="middle";
+    p.forEach(function(q){q.vy+=900*dt;q.vx*=.992;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=q.vr*dt;
+      x.save();x.translate(q.x,q.y);x.rotate(q.r);x.fillStyle=q.c;x.font="900 "+q.z+"px system-ui,sans-serif";x.fillText(q.t,0,0);x.restore()});
+    requestAnimationFrame(step)}
+  setTimeout(function(){requestAnimationFrame(step)},450);
+})();
+</script>
+</body>
+</html>
