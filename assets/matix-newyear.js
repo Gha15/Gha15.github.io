@@ -315,6 +315,8 @@ function livePath(u){return '/eventPlays/'+K.enc(EV.id)+'-live/'+K.enc(u);}
 function dbUrl(p){var u=(W.FB||'https://matix-1d538-default-rtdb.firebaseio.com')+p+'.json';return W.mxDbUrl?Promise.resolve(W.mxDbUrl(u)):Promise.resolve(u);}
 /* write without an answer from the database, so it costs almost nothing */
 function send(p,v){return dbUrl(p).then(function(u){return fetch(u+(u.indexOf('?')<0?'?':'&')+'print=silent',{method:'PUT',body:JSON.stringify(v),keepalive:true});}).then(function(r){return r.ok;},function(){return false;});}
+/* leaving: on bad internet it can get lost and the others keep seeing you, so it is sent again until it works. Not when you are back in the same room */
+function bye(p,n){send(p,null).then(function(ok){if(ok||n>7)return;setTimeout(function(){if(NETNOW&&NETNOW.path()===p)return;bye(p,(n||0)+1);},1500);});}
 /* one open line to the database: only what changes comes in. When it does not work, it asks every 2.5 seconds instead */
 function listen(p,cb){
   var es=null,poll=null,got=false,off=false;
@@ -346,7 +348,7 @@ function net(mode,rid,start,watch){
     clearTimeout(tm);tm=0;if(closed||sim||watch)return;if(busy&&Date.now()-at<4000){again=true;return;}
     busy=true;again=false;last=want;at=Date.now();var my=++seq,p=base+'/'+K.enc(me());
     send(p,{p:want,at:{'.sv':'timestamp'}}).then(function(ok){
-      if(closed){send(p,null);return;}if(my!==seq)return;busy=false;if(!ok)last='';
+      if(closed){if(!NETNOW||NETNOW.path()!==p)bye(p);return;}if(my!==seq)return;busy=false;if(!ok)last='';
       if((again||!ok)&&want!==last){again=false;if(!tm){due=Date.now()+(ok?0:1500);tm=setTimeout(flush,ok?0:1500);}}
     });
   }
@@ -383,11 +385,11 @@ function net(mode,rid,start,watch){
     /* my place in the room: from 8 on it is too full */
     rank:function(){var n=now();return Object.keys(raw).filter(function(u){return raw[u]&&n-Number(raw[u].at)<45000;}).sort().indexOf(me());},
     start:function(){return start;},
-    move:function(r,s){if(stop)stop();if(!SIM)send(base+'/'+K.enc(me()),null);rid=api.room=r;start=s;base='/eventPlays/'+K.enc(EV.id)+'-r-'+K.enc(r);raw={};last='';seq++;busy=false;stop=listen(base,on);flush();},
+    move:function(r,s){if(stop)stop();var b0=base;rid=api.room=r;start=s;base='/eventPlays/'+K.enc(EV.id)+'-r-'+K.enc(r);if(!SIM&&b0!==base)bye(b0+'/'+K.enc(me()));raw={};last='';seq++;busy=false;stop=listen(base,on);flush();},
     /* nobody came: play with robots */
     fill:function(){t0=Date.now();if(!sim&&!watch&&mode!=='party'&&api.list().length===0)bots=BOTS.map(robot);bots.forEach(function(b){b.next=t0+rnd(2500,6000);});},
     send:function(a,quick){want=a.join('|');if(SIM||watch||closed||want===last)return;var n=Date.now(),w=at+(quick===2?350:quick?250:800)-n;if(w<=0)flush();else if(!tm||n+w<due-20){clearTimeout(tm);due=n+w;tm=setTimeout(flush,w);}},
-    close:function(){if(closed)return;closed=true;clearTimeout(tm);clearInterval(iv);if(stop)stop();if(!sim&&!watch)send(base+'/'+K.enc(me()),null);if(NETNOW===api)NETNOW=null;}};
+    close:function(){if(closed)return;closed=true;clearTimeout(tm);clearInterval(iv);if(stop)stop();if(NETNOW===api)NETNOW=null;if(!sim&&!watch)bye(base+'/'+K.enc(me()));},path:function(){return sim||watch?'':base+'/'+K.enc(me());}};
   api.born=Date.now();
   if(sim){bots=FAKE.slice(0,5).map(robot);if(watch&&!bots.some(function(b){return b.u===watch;}))bots[0]=robot(watch,0);if(watch)t0=Date.now();}
   else{stop=listen(base,on);want=mode==='square'?'0|34|0|0|0|0':mode==='party'?'0|0|0|-1|0|0|0':'0|0|0|0|';flush();}
